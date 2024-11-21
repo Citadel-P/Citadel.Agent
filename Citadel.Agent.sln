@@ -16,6 +16,14 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Citadel.Agent.SDK", "Citade
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Citadel.Agent.WebApi", "Citadel.Agent.WebApi\Citadel.Agent.WebApi.csproj", "{79F2E67B-BC82-4EF0-B305-D43B666833B2}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "submodule", "submodule", "{02EA681E-C7D8-13C7-8484-4AC65E1B71E8}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Citadel.Contracts.Broker", "Citadel.Contracts\Citadel.Contracts.Broker\Citadel.Contracts.Broker.csproj", "{4DF113D8-532C-A2E2-5EBF-8F4320E98AD3}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Citadel.Hosting", "Citadel.Contracts\Citadel.Hosting\Citadel.Hosting.csproj", "{57B88A6E-21A8-D0E9-F19A-3CA83F56E1D9}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Citadel.Hosting.Common", "Citadel.Contracts\Citadel.Hosting.Common\Citadel.Hosting.Common.csproj", "{9BF6E0C7-3C27-2C02-0171-70578B2E0A00}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -34,12 +42,27 @@ Global
 		{79F2E67B-BC82-4EF0-B305-D43B666833B2}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{79F2E67B-BC82-4EF0-B305-D43B666833B2}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{79F2E67B-BC82-4EF0-B305-D43B666833B2}.Release|Any CPU.Build.0 = Release|Any CPU
+		{4DF113D8-532C-A2E2-5EBF-8F4320E98AD3}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{4DF113D8-532C-A2E2-5EBF-8F4320E98AD3}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{4DF113D8-532C-A2E2-5EBF-8F4320E98AD3}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{4DF113D8-532C-A2E2-5EBF-8F4320E98AD3}.Release|Any CPU.Build.0 = Release|Any CPU
+		{57B88A6E-21A8-D0E9-F19A-3CA83F56E1D9}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{57B88A6E-21A8-D0E9-F19A-3CA83F56E1D9}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{57B88A6E-21A8-D0E9-F19A-3CA83F56E1D9}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{57B88A6E-21A8-D0E9-F19A-3CA83F56E1D9}.Release|Any CPU.Build.0 = Release|Any CPU
+		{9BF6E0C7-3C27-2C02-0171-70578B2E0A00}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{9BF6E0C7-3C27-2C02-0171-70578B2E0A00}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{9BF6E0C7-3C27-2C02-0171-70578B2E0A00}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{9BF6E0C7-3C27-2C02-0171-70578B2E0A00}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{D86DAA22-7B1C-452B-8D0E-594BCA933A09} = {89041C1A-CFE1-4AED-952C-58CDE9CAA8DE}
+		{4DF113D8-532C-A2E2-5EBF-8F4320E98AD3} = {02EA681E-C7D8-13C7-8484-4AC65E1B71E8}
+		{57B88A6E-21A8-D0E9-F19A-3CA83F56E1D9} = {02EA681E-C7D8-13C7-8484-4AC65E1B71E8}
+		{9BF6E0C7-3C27-2C02-0171-70578B2E0A00} = {02EA681E-C7D8-13C7-8484-4AC65E1B71E8}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {4988DE2C-F01A-49E8-B262-D791ED639C1C}
