@@ -1,0 +1,3 @@
+[submodule "Citadel.contracts"]
+	path = Citadel.contracts
+	url = https://github.com/Citadel/Citadel.contracts.git

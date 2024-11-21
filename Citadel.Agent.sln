@@ -1,0 +1,47 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.5.33414.496
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{89041C1A-CFE1-4AED-952C-58CDE9CAA8DE}"
+	ProjectSection(SolutionItems) = preProject
+		.gitignore = .gitignore
+		Directory.Build.props = Directory.Build.props
+		nuget.config = nuget.config
+	EndProjectSection
+EndProject
+Project("{E53339B2-1760-4266-BCC7-CA923CBCF16C}") = "docker-compose", "docker-compose.dcproj", "{D86DAA22-7B1C-452B-8D0E-594BCA933A09}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Citadel.Agent.SDK", "Citadel.Agent.SDK\Citadel.Agent.SDK.csproj", "{674CF66D-9898-4385-BDFA-531B84FDD882}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Citadel.Agent.WebApi", "Citadel.Agent.WebApi\Citadel.Agent.WebApi.csproj", "{79F2E67B-BC82-4EF0-B305-D43B666833B2}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{D86DAA22-7B1C-452B-8D0E-594BCA933A09}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{D86DAA22-7B1C-452B-8D0E-594BCA933A09}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{D86DAA22-7B1C-452B-8D0E-594BCA933A09}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{D86DAA22-7B1C-452B-8D0E-594BCA933A09}.Release|Any CPU.Build.0 = Release|Any CPU
+		{674CF66D-9898-4385-BDFA-531B84FDD882}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{674CF66D-9898-4385-BDFA-531B84FDD882}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{674CF66D-9898-4385-BDFA-531B84FDD882}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{674CF66D-9898-4385-BDFA-531B84FDD882}.Release|Any CPU.Build.0 = Release|Any CPU
+		{79F2E67B-BC82-4EF0-B305-D43B666833B2}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{79F2E67B-BC82-4EF0-B305-D43B666833B2}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{79F2E67B-BC82-4EF0-B305-D43B666833B2}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{79F2E67B-BC82-4EF0-B305-D43B666833B2}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{D86DAA22-7B1C-452B-8D0E-594BCA933A09} = {89041C1A-CFE1-4AED-952C-58CDE9CAA8DE}
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {4988DE2C-F01A-49E8-B262-D791ED639C1C}
+	EndGlobalSection
+EndGlobal

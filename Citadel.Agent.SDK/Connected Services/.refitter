@@ -1,0 +1,10 @@
+{
+    "openApiPath": "./v1.45.yaml",
+    "namespace": "SDK",
+    "outputFilename": "./DockerClientApi.cs",
+    "naming": {
+        "useOpenApiTitle": false,
+        "interfaceName": "DockerClient"
+    },
+    "useCancellationTokens": true
+}
