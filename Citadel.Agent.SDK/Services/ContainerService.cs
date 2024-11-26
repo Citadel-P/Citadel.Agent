@@ -1,0 +1,78 @@
+﻿using System.Text.Json;
+using Contracts.Broker.EventMessaging.Publisher;
+using Contracts.Broker.Models;
+using SDK.Mappers;
+
+namespace SDK.Services;
+
+public interface IContainerService
+{
+    Task<ContainerStat> GetStats(string containerId, CancellationToken cancellationToken);
+    Task HandleEvent(EventMessage @event, CancellationToken cancellationToken);
+}
+
+internal class ContainerService(IDockerClient dockerClient, IPublisher publisher, ICacheService cacheService) : IContainerService
+{
+    public async Task<ContainerStat> GetStats(string containerId, CancellationToken cancellationToken)
+    {
+        ContainerStatsResponse response = await dockerClient.ContainerStats(containerId, false, false, cancellationToken);
+
+        // Calculate the memory usage of the container
+        var memoryUsage = response.MemoryStats.Usage - response.MemoryStats.Stats["cache"];
+        var memoryLimit = response.MemoryStats.Limit;
+
+        // Calculate the Cpu usage of the container
+        double cpuDelta = response.CPUStats.CPUUsage.TotalUsage - response.PreCPUStats.CPUUsage.TotalUsage;
+        double systemCpuDelta = response.CPUStats.SystemUsage - response.PreCPUStats.SystemUsage;
+        double numberCpus = response.CPUStats.OnlineCPUs;
+        double cpuUsage = (cpuDelta / systemCpuDelta) * numberCpus * 100.0;
+
+        ulong rxBytes = 0, txBytes = 0;
+        // Calculate the network usage
+        foreach (var network in response.Networks)
+        {
+            rxBytes += network.Value.RxBytes;
+            txBytes += network.Value.TxBytes;
+        }
+        return new (MemoryUsage: memoryUsage, MemoryLimit: memoryLimit, CpuUsage: cpuUsage, RxBytes: rxBytes, TxBytes: txBytes);
+    }
+
+    public async Task HandleEvent(EventMessage @event, CancellationToken cancellationToken)
+    {
+        if (@event.Action == "kill" || @event.Action == "die")
+        {
+            return;
+        }
+        ContainerStat containerStat = (@event.Action == "stop" || @event.Action == "pause")
+                    ? new ContainerStat(0, 0, 0, 0, 0)
+                    : await GetStats(@event.Actor.ID, cancellationToken);
+
+        var filters = new Dictionary<string, List<string>>
+        {
+            ["id"] = [@event.Actor.ID]
+        };
+
+        var container = ContainerMapper.Map((await dockerClient.ContainerList(true, null, null, JsonSerializer.Serialize(filters), cancellationToken)).Single());
+
+        container.ContainerStat = new ContainerStatMessage()
+        {
+            MemoryLimit = containerStat.MemoryLimit,
+            MemoryUsage = containerStat.MemoryUsage,
+            CpuUsage = containerStat.CpuUsage,
+            RxBytes = containerStat.RxBytes,
+            TxBytes = containerStat.TxBytes
+        };
+
+        var message = new ContainerEventMessage() 
+        {
+            ID = await cacheService.GetDaemonId(cancellationToken),
+            Action = @event.Action,
+            ContainerId = @event.Actor.ID,
+            ContainerInfo = container
+        };
+
+        await publisher.PublishAsync(message, cancellationToken);
+    }
+}
+
+public record ContainerStat(double MemoryUsage, double MemoryLimit, double CpuUsage, ulong RxBytes, ulong TxBytes);

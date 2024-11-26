@@ -7,9 +7,12 @@ namespace SDK.JobTasks;
 /// <summary>
 /// A background job that start monitoring the Daemon events - tigers only at application startup
 /// </summary>
-internal sealed class MonitorEventsJob(IDockerClient dockerClient, ISchedulerFactory schedulerFactory, IStreamUtilService streamUtilService, ILogger<MonitorEventsJob> logger) : IJob
+internal sealed class MonitorEventsJob(
+    IDockerClient dockerClient, 
+    IContainerService containerService,
+    IStreamUtilService streamUtilService, 
+    ILogger<MonitorEventsJob> logger) : IJob
 {
-    private IScheduler _scheduler;
 
     public static readonly JobKey JobKey = new(nameof(MonitorEventsJob), "DockerEvents");
 
@@ -18,12 +21,11 @@ internal sealed class MonitorEventsJob(IDockerClient dockerClient, ISchedulerFac
     {
         try
         {
-            _scheduler = await schedulerFactory.GetScheduler();
             Task<Stream> tsc = dockerClient.SystemEvents(null, null, null, context.CancellationToken);
             var events = streamUtilService.MonitorStreamForMessagesAsync<EventMessage>(tsc, context.CancellationToken);
             await foreach (var ev in events)
             {
-                HandleEvent(ev);
+                HandleEvent(ev, context.CancellationToken);
             }
         }
         catch (OperationCanceledException ex)
@@ -37,13 +39,13 @@ internal sealed class MonitorEventsJob(IDockerClient dockerClient, ISchedulerFac
         }
     }
 
-    private void HandleEvent(EventMessage message)
+    private void HandleEvent(EventMessage message, CancellationToken cancellationToken)
     {
         if (message == null) return;
 
         switch (message.Type)
         {
-            case EventMessageType.Container: HandleContainerEvent(message); break;
+            case EventMessageType.Container: containerService.HandleEvent(message, cancellationToken); break;
             case EventMessageType.Network: HandleNetworkEvent(message); break;
             case EventMessageType.Volume: HandleVolumeEvent(message); break;
             case EventMessageType.Image: HandleImageEvent(message); break;
@@ -51,23 +53,6 @@ internal sealed class MonitorEventsJob(IDockerClient dockerClient, ISchedulerFac
             case EventMessageType.Node: HandleNodeEvent(message); break;
             case EventMessageType.Secret: HandleSecretEvent(message); break;
             case EventMessageType.Config: HandleConfigEvent(message); break;
-        }
-    }
-
-    private async void HandleContainerEvent(EventMessage message)
-    {
-        switch (message.Action)
-        {
-            case "start":
-            case "restart":
-            case "pause":
-            case "unpause":
-            //case "create": daemon will follow with start action
-            case "destroy":
-            case "stop":
-                await Task.Delay(500);
-                await _scheduler.TriggerJob(ContainersInfoJob.JobKey);
-                break;
         }
     }
 

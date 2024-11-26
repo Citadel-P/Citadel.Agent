@@ -39,7 +39,8 @@ public static class Configuration
             })
             .AddSingleton(typeof(IPipelineBehavior<,>), typeof(ValidatorBehaviour<,>))
             .AddSingleton<ICacheService, CacheService>()
-            .AddSingleton<IStreamUtilService, StreamUtilService>();
+            .AddSingleton<IStreamUtilService, StreamUtilService>()
+            .AddSingleton<IContainerService, ContainerService>();
 
         return services;
     }

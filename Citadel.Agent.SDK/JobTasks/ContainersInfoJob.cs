@@ -11,7 +11,11 @@ namespace SDK.JobTasks;
 /// <summary>
 /// A background job that fetches the containers info and publish them to the bus
 /// </summary>
-internal sealed class ContainersInfoJob(IDockerClient dockerClient, IPublisher publisher, ICacheService cacheService, ILogger<ContainersInfoJob> logger) : IJob
+internal sealed class ContainersInfoJob(
+    IDockerClient dockerClient, 
+    IPublisher publisher, 
+    IContainerService containerService, 
+    ICacheService cacheService, ILogger<ContainersInfoJob> logger) : IJob
 {
     public static readonly JobKey JobKey = new (nameof(ContainersInfoJob), "Containers");
 
@@ -20,17 +24,24 @@ internal sealed class ContainersInfoJob(IDockerClient dockerClient, IPublisher p
     {
         try
         {
-            ContainersInfoMessage message = new()
+            ContainerListMessage message = new()
             {
                 CreatedAtUtc = DateTime.UtcNow,
                 ID = await cacheService.GetDaemonId(context.CancellationToken),
-                ContainerListMessages = ContainersMapper.ResponseToMessage(await dockerClient.ContainerList(true, null, null, null, context.CancellationToken))
+                ContainersInfo = ContainerMapper.Map(await dockerClient.ContainerList(true, null, null, null, context.CancellationToken))
             };
 
-            // Get the Cpu and memory usage for running containers
-            await Parallel.ForEachAsync(message.ContainerListMessages.Where(s => s.State == Constants.ContainerStatRunning), async (container, token) =>
+            await Parallel.ForEachAsync(message.ContainersInfo.Where(s => s.State == Constants.ContainerStatRunning), async (container, token) =>
             {
-                await GetContainerStat(container, context.CancellationToken);
+                var stats = await containerService.GetStats(container.Id, context.CancellationToken);
+                container.ContainerStat = new ContainerStatMessage()
+                {
+                    MemoryUsage = stats.MemoryUsage,
+                    MemoryLimit = stats.MemoryLimit,
+                    CpuUsage = stats.CpuUsage,
+                    RxBytes = stats.RxBytes,
+                    TxBytes = stats.TxBytes
+                };
             });
 
             await publisher.PublishAsync(message, context.CancellationToken);
@@ -45,33 +56,4 @@ internal sealed class ContainersInfoJob(IDockerClient dockerClient, IPublisher p
         }
     }
 
-    /// <summary>
-    /// Set the container stat (Cpu and memory usage)
-    /// </summary>
-    private async Task GetContainerStat(ContainerListMessage container, CancellationToken cancellationToken)
-    {
-        ContainerStatsResponse response = await dockerClient.ContainerStats(container.Id, false, false, cancellationToken);
-        if (response.MemoryStats.Stats is null) return;
-
-        container.ContainerStat = new ();
-        // Calculate the memory usage of the container
-        double usedMemory = response.MemoryStats.Usage - response.MemoryStats.Stats["cache"];
-        double availableMemory = response.MemoryStats.Limit;
-        container.ContainerStat.MemoryUsage = (usedMemory / availableMemory) * 100.0;
-        container.ContainerStat.MemoryLimit = availableMemory;
-
-        // Calculate the cpu usage of the container
-        double cpuDelta = response.CPUStats.CPUUsage.TotalUsage - response.PreCPUStats.CPUUsage.TotalUsage;
-        var systemCpuDelta = response.CPUStats.SystemUsage - response.PreCPUStats.SystemUsage;
-        double numberCpus = response.CPUStats.OnlineCPUs;
-        container.ContainerStat.CpuUsage = (cpuDelta / systemCpuDelta) * numberCpus * 100.0;
-
-        // Calculate the network usage
-        foreach (var network in response.Networks)
-        {
-            container.ContainerStat.RxBytes += network.Value.RxBytes;
-            container.ContainerStat.TxBytes += network.Value.TxBytes;
-        }
-        container.ContainerStat.CreatedAtUtc = DateTime.UtcNow;
-    }
 }
