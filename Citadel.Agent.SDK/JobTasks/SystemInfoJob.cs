@@ -29,9 +29,9 @@ internal sealed class SystemInfoJob(IDockerClient dockerClient, IPublisher publi
 
             SystemInfoMessage message = SystemInfoMapper.ResponseToMessage(sysInfo);
             message.AgentVersion = Constants.GetAssemblyVersion;
-            message.CreatedAtUtc = DateTime.UtcNow;
             message.MemoryUsage = stats.Result.memUsage ?? 0;
             message.CpuUsage = stats.Result.cpuUsage ?? 0;
+            message.Created = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             message.NetworksCount = Convert.ToInt16(networks.Result.Count);
             message.VolumesCount = Convert.ToInt16(volumes.Result.Volumes.Count);
 
@@ -58,7 +58,7 @@ internal sealed class SystemInfoJob(IDockerClient dockerClient, IPublisher publi
         // Get stats of the current container
         foreach (var container in containers)
         {
-            var response = await dockerClient.ContainerStats(container.Id, false, false, cancellationToken);
+            var response = await dockerClient.ContainerStats(container.Id, false, true, cancellationToken);
             if (response.MemoryStats.Stats is null) continue;
 
             // Calculate the memory usage of the container

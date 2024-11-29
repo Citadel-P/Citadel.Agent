@@ -18,7 +18,7 @@ internal class ContainerService(IDockerClient dockerClient, IPublisher publisher
         ContainerStatsResponse response = await dockerClient.ContainerStats(containerId, false, false, cancellationToken);
 
         // Calculate the memory usage of the container
-        var memoryUsage = response.MemoryStats.Usage - response.MemoryStats.Stats["cache"];
+        var memoryUsage = response.MemoryStats.Usage - (response.MemoryStats.Stats != null ?  response.MemoryStats.Stats["cache"] : 0);
         var memoryLimit = response.MemoryStats.Limit;
 
         // Calculate the Cpu usage of the container
@@ -29,30 +29,39 @@ internal class ContainerService(IDockerClient dockerClient, IPublisher publisher
 
         ulong rxBytes = 0, txBytes = 0;
         // Calculate the network usage
-        foreach (var network in response.Networks)
+        if (response.Networks != null)
         {
-            rxBytes += network.Value.RxBytes;
-            txBytes += network.Value.TxBytes;
+            foreach (var network in response.Networks)
+            {
+                rxBytes += network.Value.RxBytes;
+                txBytes += network.Value.TxBytes;
+            }
         }
+        
         return new (MemoryUsage: memoryUsage, MemoryLimit: memoryLimit, CpuUsage: cpuUsage, RxBytes: rxBytes, TxBytes: txBytes);
     }
+    private static bool IsContainerOffline(string action) => action == "stop" || action == "pause" || action == "destroy" || action == "create";
 
     public async Task HandleEvent(EventMessage @event, CancellationToken cancellationToken)
     {
-        if (@event.Action == "kill" || @event.Action == "die")
+        if (@event.Action == "kill" || @event.Action == "die" || @event.Action.StartsWith("exec_") )
         {
             return;
         }
-        ContainerStat containerStat = (@event.Action == "stop" || @event.Action == "pause")
-                    ? new ContainerStat(0, 0, 0, 0, 0)
-                    : await GetStats(@event.Actor.ID, cancellationToken);
 
-        var filters = new Dictionary<string, List<string>>
+        ContainerInfoMessage container = new() { Id = @event.Actor.ID };
+        ContainerStat containerStat = IsContainerOffline(@event.Action) ? new ContainerStat(0, 0, 0, 0, 0) : await GetStats(@event.Actor.ID, cancellationToken);
+
+        if (@event.Action != "destroy")
         {
-            ["id"] = [@event.Actor.ID]
-        };
-
-        var container = ContainerMapper.Map((await dockerClient.ContainerList(true, null, null, JsonSerializer.Serialize(filters), cancellationToken)).Single());
+            var filters = new Dictionary<string, List<string>>
+            {
+                ["id"] = [@event.Actor.ID]
+            };
+            container = await await Task
+                .Delay(500, cancellationToken)
+                .ContinueWith(async _ => ContainerMapper.Map(await dockerClient.ContainerList(true, null, null, JsonSerializer.Serialize(filters), cancellationToken)).Single());
+        }
 
         container.ContainerStat = new ContainerStatMessage()
         {

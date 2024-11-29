@@ -26,7 +26,7 @@ internal sealed class ContainersInfoJob(
         {
             ContainerListMessage message = new()
             {
-                CreatedAtUtc = DateTime.UtcNow,
+                Created = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
                 ID = await cacheService.GetDaemonId(context.CancellationToken),
                 ContainersInfo = ContainerMapper.Map(await dockerClient.ContainerList(true, null, null, null, context.CancellationToken))
             };
