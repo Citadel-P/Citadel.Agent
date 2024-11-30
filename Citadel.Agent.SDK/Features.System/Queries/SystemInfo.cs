@@ -1,22 +1,24 @@
-﻿using LightResults;
+﻿using Contracts.Broker.Models;
+using LightResults;
 using Mediator;
+using SDK.Services;
 
 namespace SDK.Features.System.Queries;
 
-public sealed record GetSystemInfo : IQuery<Result<SystemInfo>>;
+public sealed record GetSystemInfo : IQuery<Result<SystemInfoMessage>>;
 
-internal sealed class GetSystemInfoHandler(IDockerClient dockerClient) : IQueryHandler<GetSystemInfo, Result<SystemInfo>>
+internal sealed class GetSystemInfoHandler(ISystemInfoService systemInfoService) : IQueryHandler<GetSystemInfo, Result<SystemInfoMessage>>
 {
-    public async ValueTask<Result<SystemInfo>> Handle(GetSystemInfo query, CancellationToken cancellationToken)
+    public async ValueTask<Result<SystemInfoMessage>> Handle(GetSystemInfo query, CancellationToken cancellationToken)
     {
         try
         {
-            var response = await dockerClient.SystemInfo(cancellationToken);
+            var response = await systemInfoService.GetSystemInfo(cancellationToken);
             return Result.Ok(response);
         }
         catch (Exception ex)
         {
-            return Result.Fail<SystemInfo>(ex.Message);
+            return Result.Fail<SystemInfoMessage>(ex.Message);
         }
     }
 }

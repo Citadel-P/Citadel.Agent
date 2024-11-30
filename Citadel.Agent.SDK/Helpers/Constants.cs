@@ -1,6 +1,6 @@
-﻿namespace SDK.Helpers;
+﻿using System.Reflection;
 
-using System.Reflection;
+namespace SDK.Helpers;
 
 public static class Constants
 {
