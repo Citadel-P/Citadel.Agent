@@ -857,13 +857,6 @@
             "type": "string",
             "nullable": true
           },
-          "remoteManagers": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SwarmPeerView"
-            },
-            "nullable": true
-          },
           "nodes": {
             "type": "integer",
             "format": "int64"
@@ -871,6 +864,13 @@
           "managers": {
             "type": "integer",
             "format": "int64"
+          },
+          "remoteManagers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SwarmPeerView"
+            },
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -892,12 +892,15 @@
       "SystemInfoView": {
         "type": "object",
         "properties": {
-          "id": {
+          "daemonId": {
             "type": "string",
-            "description": "The Docker daemon ID, it identifies the agent instance in Citadel Api",
             "nullable": true
           },
           "created": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "memTotal": {
             "type": "integer",
             "format": "int64"
           },
@@ -981,11 +984,7 @@
             "type": "string",
             "nullable": true
           },
-          "nCPU": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "memTotal": {
+          "ncpu": {
             "type": "integer",
             "format": "int64"
           },

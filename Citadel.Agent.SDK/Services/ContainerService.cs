@@ -25,7 +25,7 @@ internal class ContainerService(IDockerClient dockerClient, IPublisher publisher
         double cpuDelta = response.CPUStats.CPUUsage.TotalUsage - response.PreCPUStats.CPUUsage.TotalUsage;
         double systemCpuDelta = response.CPUStats.SystemUsage - response.PreCPUStats.SystemUsage;
         double numberCpus = response.CPUStats.OnlineCPUs;
-        double cpuUsage = (cpuDelta / systemCpuDelta) * numberCpus * 100.0;
+        double cpuUsage = double.Round((cpuDelta / systemCpuDelta) * numberCpus * 100.0, 2);
 
         ulong rxBytes = 0, txBytes = 0;
         // Calculate the network usage

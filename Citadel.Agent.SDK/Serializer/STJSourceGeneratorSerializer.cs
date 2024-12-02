@@ -42,6 +42,7 @@ public sealed class STJSourceGeneratorSerializer(JsonSerializerOptions jsonSeria
 
         serializerOptions.Converters.Add(new ObjectToInferredTypesConverter());
         serializerOptions.Converters.Add(new JsonStringEnumConverter());
+        serializerOptions.NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals;
         return serializerOptions;
     }
 }
