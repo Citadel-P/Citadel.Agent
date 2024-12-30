@@ -48,19 +48,19 @@ internal sealed class PatchContainersHandler(IDockerClient dockerClient) : IComm
             {
                 await action(id, cancellationToken);
             }
-            return Result.Ok();
+            return Result.Success();
         }
         catch (ApiException ex)
         {
             return ex.StatusCode switch
             {
-                HttpStatusCode.InternalServerError => Result.Fail(ex.Message),
-                _ => Result.Ok() // for 304 and 404 errors we respond back as NoError
+                HttpStatusCode.InternalServerError => Result.Failure(ex.Message),
+                _ => Result.Success() // for 304 and 404 errors we respond back as NoError
             };
         }
         catch (Exception ex)
         {
-            return Result.Fail(ex.Message);
+            return Result.Failure(ex.Message);
         }
     }
 

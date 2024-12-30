@@ -14,11 +14,11 @@ internal sealed class GetSystemInfoHandler(ISystemInfoService systemInfoService)
         try
         {
             var response = await systemInfoService.GetSystemInfo(cancellationToken);
-            return Result.Ok(response);
+            return Result.Success(response);
         }
         catch (Exception ex)
         {
-            return Result.Fail<SystemInfoMessage>(ex.Message);
+            return Result.Failure<SystemInfoMessage>(ex.Message);
         }
     }
 }

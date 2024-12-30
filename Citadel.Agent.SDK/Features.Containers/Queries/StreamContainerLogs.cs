@@ -33,7 +33,7 @@ internal sealed class StreamContainerLogsHandler(ISchedulerFactory schedulerFact
             await scheduler.AbortContainerLogsJob(query.RequestId, logger, cancellationToken);
         }
 
-        return Result.Ok(ContainerLogsJobExtension.GetJobKey(query.RequestId).Name);
+        return Result.Success(ContainerLogsJobExtension.GetJobKey(query.RequestId).Name);
     }
 }
 

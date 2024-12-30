@@ -16,11 +16,11 @@ internal sealed class ListContainersHandler(IDockerClient dockerClient) : IQuery
         try
         {
             var response = await dockerClient.ContainerList(query.All, query.Limit, query.Size, query.Filters?.ToString(), cancellationToken);
-            return Result.Ok<IEnumerable<ContainerSummary>>(response);
+            return Result.Success<IEnumerable<ContainerSummary>>(response);
         }
         catch (Exception ex)
         {
-            return Result.Fail<IEnumerable<ContainerSummary>>(ex.Message);
+            return Result.Failure<IEnumerable<ContainerSummary>>(ex.Message);
         }
     }
 }
