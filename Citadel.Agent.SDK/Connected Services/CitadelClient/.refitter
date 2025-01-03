@@ -1,0 +1,10 @@
+{
+    "openApiPath": "./Citadel.WebApi_internal-v1.json",
+    "namespace": "SDK",
+    "outputFilename": "./CitadelClientApi.cs",
+    "naming": {
+        "useOpenApiTitle": false,
+        "interfaceName": "CitadelClient"
+    },
+    "useCancellationTokens": true
+}

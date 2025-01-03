@@ -1,6 +1,4 @@
 ﻿using System.Text.Json;
-using Contracts.Broker.EventMessaging.Publisher;
-using Contracts.Broker.Models;
 using SDK.Mappers;
 
 namespace SDK.Services;
@@ -11,7 +9,7 @@ public interface IContainerService
     Task HandleEvent(EventMessage @event, CancellationToken cancellationToken);
 }
 
-internal class ContainerService(IDockerClient dockerClient, IPublisher publisher, ICacheService cacheService) : IContainerService
+internal class ContainerService(IDockerClient dockerClient, ICitadelClient citadelClient, ICacheService cacheService) : IContainerService
 {
     public async Task<ContainerStat> GetStats(string containerId, CancellationToken cancellationToken)
     {
@@ -27,14 +25,14 @@ internal class ContainerService(IDockerClient dockerClient, IPublisher publisher
         double numberCpus = response.CPUStats.OnlineCPUs;
         double cpuUsage = double.Round((cpuDelta / systemCpuDelta) * numberCpus * 100.0, 2);
 
-        ulong rxBytes = 0, txBytes = 0;
+        long rxBytes = 0, txBytes = 0;
         // Calculate the network usage
         if (response.Networks != null)
         {
             foreach (var network in response.Networks)
             {
-                rxBytes += network.Value.RxBytes;
-                txBytes += network.Value.TxBytes;
+                rxBytes += (long)network.Value.RxBytes;
+                txBytes += (long)network.Value.TxBytes;
             }
         }
         
@@ -49,7 +47,7 @@ internal class ContainerService(IDockerClient dockerClient, IPublisher publisher
             return;
         }
 
-        ContainerInfoMessage container = new() { Id = @event.Actor.ID };
+        ContainerInfoRequest container = new() { Id = @event.Actor.ID };
         ContainerStat containerStat = IsContainerOffline(@event.Action) ? new ContainerStat(0, 0, 0, 0, 0) : await GetStats(@event.Actor.ID, cancellationToken);
 
         if (@event.Action != "destroy")
@@ -63,25 +61,25 @@ internal class ContainerService(IDockerClient dockerClient, IPublisher publisher
                 .ContinueWith(async _ => ContainerMapper.Map(await dockerClient.ContainerList(true, null, null, JsonSerializer.Serialize(filters), cancellationToken)).Single());
         }
 
-        container.ContainerStat = new ContainerStatMessage()
+        container.ContainerStat = new ContainerStatRequest()
         {
             MemoryLimit = containerStat.MemoryLimit,
             MemoryUsage = containerStat.MemoryUsage,
             CpuUsage = containerStat.CpuUsage,
-            RxBytes = containerStat.RxBytes,
-            TxBytes = containerStat.TxBytes
+            RxBytes = (ulong)containerStat.RxBytes,
+            TxBytes = (ulong)containerStat.TxBytes
         };
 
-        var message = new ContainerEventMessage() 
+        var message = new ContainerEventRequest() 
         {
-            ID = await cacheService.GetDaemonId(cancellationToken),
+            Id = await cacheService.GetDaemonId(cancellationToken),
             Action = @event.Action,
             ContainerId = @event.Actor.ID,
             ContainerInfo = container
         };
 
-        await publisher.PublishAsync(message, cancellationToken);
+        await citadelClient.ContainerEvent(message, cancellationToken);
     }
 }
 
-public record ContainerStat(double MemoryUsage, double MemoryLimit, double CpuUsage, ulong RxBytes, ulong TxBytes);
+public record ContainerStat(double MemoryUsage, double MemoryLimit, double CpuUsage, long RxBytes, long TxBytes);

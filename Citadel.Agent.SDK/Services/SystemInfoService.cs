@@ -1,16 +1,15 @@
-﻿using Contracts.Broker.Models;
-using SDK.Mappers;
+﻿using SDK.Mappers;
 using SDK.Helpers;
 
 namespace SDK.Services;
 
 public interface ISystemInfoService
 {
-    Task<SystemInfoMessage> GetSystemInfo(CancellationToken cancellationToken);
+    Task<SystemInfoRequest> GetSystemInfo(CancellationToken cancellationToken);
 }
 internal class SystemInfoService(IDockerClient dockerClient, IContainerService containerService) : ISystemInfoService
 {
-    public async Task<SystemInfoMessage> GetSystemInfo(CancellationToken cancellationToken)
+    public async Task<SystemInfoRequest> GetSystemInfo(CancellationToken cancellationToken)
     {
         var sysInfo = await dockerClient.SystemInfo(cancellationToken);
         var networks = dockerClient.NetworkList(null, cancellationToken);
@@ -19,7 +18,7 @@ internal class SystemInfoService(IDockerClient dockerClient, IContainerService c
 
         await Task.WhenAll(stats, networks, volumes);
 
-        SystemInfoMessage message = SystemInfoMapper.ResponseToMessage(sysInfo);
+        SystemInfoRequest message = SystemInfoMapper.ResponseToMessage(sysInfo);
         message.AgentVersion = Constants.GetAssemblyVersion;
         message.MemoryUsage = stats.Result.MemUsage ?? 0;
         message.CpuUsage = stats.Result.CpuUsage ?? 0;

@@ -1,12 +1,62 @@
-﻿using Contracts.Broker.Models;
-using Riok.Mapperly.Abstractions;
-using WebApi.Controllers.V1.Resources.System;
+﻿using Riok.Mapperly.Abstractions;
+using SDK;
+using SystemInfoView = WebApi.Controllers.V1.Resources.System.SystemInfoView;
+using SwarmInfoView = WebApi.Controllers.V1.Resources.System.SwarmInfoView;
+using SwarmPeerView = WebApi.Controllers.V1.Resources.System.SwarmPeerView;
 
 namespace WebApi.Controllers.V1.Resources;
 
-[Mapper(RequiredMappingStrategy = RequiredMappingStrategy.Target)]
+[Mapper]
 public static partial class Mapper
 {
-    [MapProperty(nameof(SystemInfoMessage.ID), nameof(SystemInfoView.DaemonId))]
-    public static partial SystemInfoView Map(SystemInfoMessage systemInfo);
+    //[MapProperty(nameof(SystemInfoRequest.Id), nameof(SystemInfoView.DaemonId))]
+    //public static partial SystemInfoView Map(SystemInfoRequest systemInfo);
+
+    public static SystemInfoView Map(SystemInfoRequest systemInfo) 
+        => new (
+            DaemonId: systemInfo.Id,
+            Created: systemInfo.Created,
+            MemTotal: systemInfo.MemTotal,
+            MemoryUsage: systemInfo.MemoryUsage,
+            CpuUsage: systemInfo.CpuUsage,
+            RxBytes: systemInfo.RxBytes,
+            TxBytes: systemInfo.TxBytes,
+            NetworksCount: (short)systemInfo.NetworksCount,
+            VolumesCount: (short)systemInfo.VolumesCount,
+            AgentVersion: systemInfo.AgentVersion,
+            Containers: systemInfo.Containers,
+            ContainersRunning: systemInfo.ContainersRunning,
+            ContainersPaused: systemInfo.ContainersPaused,
+            ContainersStopped: systemInfo.ContainersStopped,
+            Images: systemInfo.Images,
+            Driver: systemInfo.Driver,
+            DriverStatus: null,
+            OperatingSystem: systemInfo.OperatingSystem,
+            OsVersion: systemInfo.OsVersion,
+            OsType: systemInfo.OsType,
+            Architecture: systemInfo.Architecture,
+            Ncpu: systemInfo.Ncpu,
+            ServerVersion: systemInfo.ServerVersion,
+            Swarm: systemInfo.SwarmInfo.Map()
+        );
+
+    public static SwarmInfoView Map(this SwarmInfoRequest swarmInfo)
+        => new (
+            NodeID: swarmInfo.NodeID,
+            NodeAddr: swarmInfo.NodeAddr,
+            LocalNodeState: swarmInfo.LocalNodeState,
+            ControlAvailable: swarmInfo.ControlAvailable,
+            Error: swarmInfo.Error,
+            Nodes: swarmInfo.Nodes,
+            Managers: swarmInfo.Managers,
+            RemoteManagers: [.. swarmInfo.RemoteManagers.Map()]);
+            
+
+    public static IEnumerable<SwarmPeerView> Map(this IEnumerable<SwarmPeerRequest> swarmPeers) 
+        => swarmPeers.Select(Map);
+
+    public static SwarmPeerView Map(this SwarmPeerRequest swarmPeer) 
+        => new (
+            NodeID: swarmPeer.NodeID,
+            Addr: swarmPeer.Addr);
 }

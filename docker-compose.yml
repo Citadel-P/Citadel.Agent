@@ -8,10 +8,7 @@ services:
       context: .
       dockerfile: Citadel.Agent.WebApi/Dockerfile
     environment:
-     - BusConfiguration__Hosts__0__Host=192.168.1.28
-     - BusConfiguration__Hosts__0__Port=5672
-     - BusConfiguration__Transport__Username=rabbituser
-     - BusConfiguration__Transport__Password=r@bb1tPasS
+     - CitadelUrl=192.168.1.28
      - ASPNETCORE_ENVIRONMENT=Development
     mem_limit: 400m
     volumes:

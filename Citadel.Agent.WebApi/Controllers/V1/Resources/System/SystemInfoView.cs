@@ -20,10 +20,10 @@ public sealed record SystemInfoView(
     string Driver,
     IList<string[]> DriverStatus,
     string OperatingSystem,
-    string OSVersion,
-    string OSType,
+    string OsVersion,
+    string OsType,
     string Architecture,
-    long NCPU,
+    long Ncpu,
     string ServerVersion,
     SwarmInfoView Swarm
     );

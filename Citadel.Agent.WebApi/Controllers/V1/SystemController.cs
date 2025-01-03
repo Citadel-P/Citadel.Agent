@@ -10,9 +10,9 @@ using WebApi.Controllers.V1.Resources;
 
 namespace WebApi.Controllers.V1;
 
-///// <summary>
-///// Manages the System (Docker host) requests
-///// </summary>
+/// <summary>
+/// Manages the System (Docker host) requests
+/// </summary>
 [ApiController]
 [ApiVersion("1.0")]
 [Produces("application/json")]

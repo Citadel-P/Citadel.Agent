@@ -19,6 +19,7 @@ public static class Configuration
     /// </summary>
     public static IServiceCollection RegisterSdkModule(this IServiceCollection services, IConfiguration configuration)
     {
+        var citadelUrl = configuration.GetRequiredSection("CitadelUrl").Value;
         services
             .AddRefitClient<IDockerClient>(new RefitSettings()
             {
@@ -31,6 +32,16 @@ public static class Configuration
             .ConfigurePrimaryHttpMessageHandler(SocketFactory.CreateMessageHandler);
 
         services
+           .AddRefitClient<ICitadelClient>(new RefitSettings()
+           {
+               ContentSerializer = new STJSourceGeneratorSerializer()
+           })
+           .ConfigureHttpClient(c =>
+           {
+               c.BaseAddress = new Uri(citadelUrl);
+           });
+
+       services
             .AddTaskJobs(configuration)
             .AddValidatorsFromAssembly(Assembly.GetExecutingAssembly(), includeInternalTypes: true, lifetime: ServiceLifetime.Singleton)
             .AddMediator(options =>

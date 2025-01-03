@@ -1,7 +1,5 @@
-using Contracts.Broker.EventMessaging;
 using Hosting;
 using SDK;
-using WebApi;
 using WebApi.Controllers.V1.STJContext;
 using WebApi.Helpers;
 using Microsoft.AspNetCore.Mvc;
@@ -17,9 +15,9 @@ DTWebApplicationBuilder.Create(args, new DTWebApplicationOptions()
 void WithServices(WebApplicationBuilder builder)
 {
     builder.Services
-        .RegisterWebApiModule(builder.Configuration)
+        .AddMemoryCache()
         .RegisterSdkModule(builder.Configuration)
-        .AddHealthChecks().AddCheck<BrockerHealthCheck>("Event Bus");
+        .AddHealthChecks();
 }
 
 // Configures the HTTP request pipeline.

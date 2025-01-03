@@ -1,15 +1,14 @@
-﻿using Contracts.Broker.Models;
-using LightResults;
+﻿using LightResults;
 using Mediator;
 using SDK.Services;
 
 namespace SDK.Features.System.Queries;
 
-public sealed record GetSystemInfo : IQuery<Result<SystemInfoMessage>>;
+public sealed record GetSystemInfo : IQuery<Result<SystemInfoRequest>>;
 
-internal sealed class GetSystemInfoHandler(ISystemInfoService systemInfoService) : IQueryHandler<GetSystemInfo, Result<SystemInfoMessage>>
+internal sealed class GetSystemInfoHandler(ISystemInfoService systemInfoService) : IQueryHandler<GetSystemInfo, Result<SystemInfoRequest>>
 {
-    public async ValueTask<Result<SystemInfoMessage>> Handle(GetSystemInfo query, CancellationToken cancellationToken)
+    public async ValueTask<Result<SystemInfoRequest>> Handle(GetSystemInfo query, CancellationToken cancellationToken)
     {
         try
         {
@@ -18,7 +17,7 @@ internal sealed class GetSystemInfoHandler(ISystemInfoService systemInfoService)
         }
         catch (Exception ex)
         {
-            return Result.Failure<SystemInfoMessage>(ex.Message);
+            return Result.Failure<SystemInfoRequest>(ex.Message);
         }
     }
 }

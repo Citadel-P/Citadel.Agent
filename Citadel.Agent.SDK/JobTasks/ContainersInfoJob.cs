@@ -1,6 +1,4 @@
-﻿using Contracts.Broker.EventMessaging.Publisher;
-using Contracts.Broker.Models;
-using Microsoft.Extensions.Logging;
+﻿using Microsoft.Extensions.Logging;
 using Quartz;
 using SDK.Helpers;
 using SDK.Mappers;
@@ -12,8 +10,8 @@ namespace SDK.JobTasks;
 /// A background job that fetches the containers info and publish them to the bus
 /// </summary>
 internal sealed class ContainersInfoJob(
-    IDockerClient dockerClient, 
-    IPublisher publisher, 
+    IDockerClient dockerClient,
+    ICitadelClient citadelClient, 
     IContainerService containerService, 
     ICacheService cacheService, ILogger<ContainersInfoJob> logger) : IJob
 {
@@ -24,27 +22,27 @@ internal sealed class ContainersInfoJob(
     {
         try
         {
-            ContainerListMessage message = new()
+            ContainersInfoRequest message = new()
             {
                 Created = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
-                ID = await cacheService.GetDaemonId(context.CancellationToken),
+                Id = await cacheService.GetDaemonId(context.CancellationToken),
                 ContainersInfo = ContainerMapper.Map(await dockerClient.ContainerList(true, null, null, null, context.CancellationToken))
             };
 
             await Parallel.ForEachAsync(message.ContainersInfo.Where(s => s.State == Constants.ContainerStatRunning), async (container, token) =>
             {
                 var stats = await containerService.GetStats(container.Id, context.CancellationToken);
-                container.ContainerStat = new ContainerStatMessage()
+                container.ContainerStat = new ContainerStatRequest()
                 {
                     MemoryUsage = stats.MemoryUsage,
                     MemoryLimit = stats.MemoryLimit,
                     CpuUsage = stats.CpuUsage,
-                    RxBytes = stats.RxBytes,
-                    TxBytes = stats.TxBytes
+                    RxBytes = (ulong)stats.RxBytes,
+                    TxBytes = (ulong)stats.TxBytes
                 };
             });
 
-            await publisher.PublishAsync(message, context.CancellationToken);
+            await citadelClient.ContainerInfo(message, context.CancellationToken);
         }
         catch (OperationCanceledException ex)
         {

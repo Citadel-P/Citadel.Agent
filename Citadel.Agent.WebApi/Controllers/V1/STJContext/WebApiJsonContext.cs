@@ -1,7 +1,6 @@
 ﻿using System.Text.Json.Serialization;
 using SDK;
 using WebApi.Controllers.V1.Resources.Containers;
-using WebApi.Controllers.V1.Resources.System;
 
 namespace WebApi.Controllers.V1.STJContext;
 
@@ -29,9 +28,9 @@ namespace WebApi.Controllers.V1.STJContext;
 [JsonSerializable(typeof(EndpointSettings))]
 [JsonSerializable(typeof(LogView))]
 [JsonSerializable(typeof(StreamLogsRequest))]
-[JsonSerializable(typeof(SystemInfoView))]
-[JsonSerializable(typeof(SwarmPeerView))]
-[JsonSerializable(typeof(SwarmInfoView))]
+[JsonSerializable(typeof(Resources.System.SystemInfoView))]
+[JsonSerializable(typeof(Resources.System.SwarmPeerView))]
+[JsonSerializable(typeof(Resources.System.SwarmInfoView))]
 internal partial class WebApiJsonContext : JsonSerializerContext
 {
 }

@@ -16,7 +16,6 @@
   <ItemGroup>
 	<ProjectReference Include="..\Citadel.contracts\Citadel.Hosting\Citadel.Hosting.csproj" />
     <ProjectReference Include="..\Citadel.contracts\Citadel.Hosting.Common\Citadel.Hosting.Common.csproj" />
-	<ProjectReference Include="..\Citadel.contracts\Citadel.Contracts.Broker\Citadel.Contracts.Broker.csproj" />
   </ItemGroup>
 
 </Project>
