@@ -1,3 +1,3 @@
-﻿namespace WebApi.Controllers.V1.Resources.System;
+﻿namespace WebApi.Routes.Endpoints.Resources.System;
 
 public sealed record SwarmPeerView(string NodeID, string Addr);

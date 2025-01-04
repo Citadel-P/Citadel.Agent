@@ -19,6 +19,7 @@ internal class SystemInfoService(IDockerClient dockerClient, IContainerService c
         await Task.WhenAll(stats, networks, volumes);
 
         SystemInfoRequest message = SystemInfoMapper.ResponseToMessage(sysInfo);
+        message.Id = sysInfo.ID;
         message.AgentVersion = Constants.GetAssemblyVersion;
         message.MemoryUsage = stats.Result.MemUsage ?? 0;
         message.CpuUsage = stats.Result.CpuUsage ?? 0;

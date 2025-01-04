@@ -1,8 +1,11 @@
 using Hosting;
+using Hosting.OpenApi;
+using Microsoft.AspNetCore.Http.Json;
 using SDK;
-using WebApi.Controllers.V1.STJContext;
+using SDK.Serializer;
 using WebApi.Helpers;
-using Microsoft.AspNetCore.Mvc;
+using WebApi.Routes;
+using WebApi.Routes.Endpoints.STJContext;
 
 DTWebApplicationBuilder.Create(args, new DTWebApplicationOptions()
 {
@@ -15,6 +18,12 @@ DTWebApplicationBuilder.Create(args, new DTWebApplicationOptions()
 void WithServices(WebApplicationBuilder builder)
 {
     builder.Services
+        .AddOpenApi(cfg =>
+        {
+            cfg.AddSchemaTransformer<EnumSchemaFilter>();
+            cfg.AddDocumentTransformer<ServerTransformer>();
+            cfg.AddOperationTransformer<ProblemDetailDocumentFilter>();
+        })
         .AddMemoryCache()
         .RegisterSdkModule(builder.Configuration)
         .AddHealthChecks();
@@ -23,9 +32,21 @@ void WithServices(WebApplicationBuilder builder)
 // Configures the HTTP request pipeline.
 void Configure(WebApplication app)
 {
-    app.MapControllers();
+    if (app.Environment.IsDevelopment())
+    {
+        app.MapOpenApi();
+        app.UseSwaggerUI(options => {
+            options.AddCustomSwaggerUIOptions(app.Environment.IsDevelopment());
+            options.SwaggerEndpoint($"/openapi/v1.json", "v1");
+        });
+    }
+
+    app.MapPublicEndpoints();
     app.MapHealthChecks("/health", HealthCheckOptionsHelper.GetHealthCheckOptions());
 }
 
 void AdditionalJsonOptions(JsonOptions options)
-    => options.JsonSerializerOptions.TypeInfoResolver = WebApiJsonContext.Default;
+{
+    options.SerializerOptions.TypeInfoResolverChain.Add(WebApiJsonContext.Default);
+    SDKContext.RegisterContexts(options.SerializerOptions.TypeInfoResolverChain);
+}

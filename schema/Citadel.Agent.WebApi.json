@@ -1,17 +1,8 @@
 {
   "openapi": "3.0.1",
   "info": {
-    "title": "DT RESTful API",
-    "description": "Citadel Platform - DT Backend Module RESTful.",
-    "contact": {
-      "name": "Citadel Support",
-      "url": "https://www.test.com/"
-    },
-    "license": {
-      "name": "MIT License",
-      "url": "https://www.test.com/"
-    },
-    "version": "1.0"
+    "title": "Citadel.Agent.WebApi | v1",
+    "version": "1.0.0"
   },
   "paths": {
     "/api/v1/containers/list": {
@@ -21,55 +12,7 @@
         ],
         "summary": "Returns a list of containers",
         "operationId": "Containers_List",
-        "parameters": [
-          {
-            "name": "All",
-            "in": "query",
-            "schema": {
-              "type": "boolean"
-            }
-          },
-          {
-            "name": "Limit",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "format": "int32"
-            }
-          },
-          {
-            "name": "Size",
-            "in": "query",
-            "schema": {
-              "type": "boolean"
-            }
-          },
-          {
-            "name": "Filters",
-            "in": "query",
-            "schema": {
-              "type": "object",
-              "additionalProperties": {
-                "type": "object",
-                "additionalProperties": {
-                  "type": "boolean"
-                },
-                "nullable": true
-              }
-            }
-          }
-        ],
         "responses": {
-          "500": {
-            "description": "Internal Server Error",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
           "200": {
             "description": "OK",
             "content": {
@@ -82,6 +25,49 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error"
           }
         }
       }
@@ -94,19 +80,8 @@
         "summary": "Request to (start/stop) stream container logs",
         "operationId": "Containers_StreamContainerLogs",
         "requestBody": {
-          "description": "Request params",
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/StreamLogsRequest"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/StreamLogsRequest"
-              }
-            },
-            "application/*+json": {
               "schema": {
                 "$ref": "#/components/schemas/StreamLogsRequest"
               }
@@ -114,16 +89,6 @@
           }
         },
         "responses": {
-          "500": {
-            "description": "Internal Server Error",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
           "200": {
             "description": "OK",
             "content": {
@@ -133,6 +98,49 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error"
           }
         }
       }
@@ -153,28 +161,25 @@
                   "type": "string"
                 }
               }
-            },
-            "text/json": {
-              "schema": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              }
             }
           }
         },
         "responses": {
-          "500": {
-            "description": "Internal Server Error",
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -183,8 +188,28 @@
               }
             }
           },
-          "204": {
-            "description": "No Content"
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error"
           }
         }
       }
@@ -205,28 +230,25 @@
                   "type": "string"
                 }
               }
-            },
-            "text/json": {
-              "schema": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              }
             }
           }
         },
         "responses": {
-          "500": {
-            "description": "Internal Server Error",
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -235,8 +257,28 @@
               }
             }
           },
-          "204": {
-            "description": "No Content"
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error"
           }
         }
       }
@@ -257,28 +299,25 @@
                   "type": "string"
                 }
               }
-            },
-            "text/json": {
-              "schema": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              }
             }
           }
         },
         "responses": {
-          "500": {
-            "description": "Internal Server Error",
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -287,8 +326,28 @@
               }
             }
           },
-          "204": {
-            "description": "No Content"
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error"
           }
         }
       }
@@ -309,28 +368,25 @@
                   "type": "string"
                 }
               }
-            },
-            "text/json": {
-              "schema": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              }
             }
           }
         },
         "responses": {
-          "500": {
-            "description": "Internal Server Error",
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -339,8 +395,28 @@
               }
             }
           },
-          "204": {
-            "description": "No Content"
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error"
           }
         }
       }
@@ -350,7 +426,7 @@
         "tags": [
           "Containers"
         ],
-        "summary": "Pause a container(s)",
+        "summary": "Restart a container(s)",
         "operationId": "Containers_RestartContainers",
         "requestBody": {
           "content": {
@@ -361,28 +437,25 @@
                   "type": "string"
                 }
               }
-            },
-            "text/json": {
-              "schema": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              }
             }
           }
         },
         "responses": {
-          "500": {
-            "description": "Internal Server Error",
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -391,8 +464,28 @@
               }
             }
           },
-          "204": {
-            "description": "No Content"
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error"
           }
         }
       }
@@ -413,28 +506,25 @@
                   "type": "string"
                 }
               }
-            },
-            "text/json": {
-              "schema": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              }
             }
           }
         },
         "responses": {
-          "500": {
-            "description": "Internal Server Error",
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -443,8 +533,28 @@
               }
             }
           },
-          "204": {
-            "description": "No Content"
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error"
           }
         }
       }
@@ -455,10 +565,30 @@
           "System"
         ],
         "summary": "Returns the system info",
-        "operationId": "System_GetSystemInfo",
+        "operationId": "Containers_GetSystemInfo",
         "responses": {
-          "500": {
-            "description": "Internal Server Error",
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemInfoView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -467,23 +597,28 @@
               }
             }
           },
-          "200": {
-            "description": "OK",
-            "headers": {
-              "agent-version": {
-                "description": "The current agent version",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
+          "403": {
+            "description": "Forbidden",
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SystemInfoView"
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error"
           }
         }
       }
@@ -542,8 +677,7 @@
           "Labels": {
             "type": "object",
             "additionalProperties": {
-              "type": "string",
-              "nullable": true
+              "type": "string"
             },
             "nullable": true
           },
@@ -568,8 +702,7 @@
             },
             "nullable": true
           }
-        },
-        "additionalProperties": false
+        }
       },
       "EndpointIPAMConfig": {
         "type": "object",
@@ -590,7 +723,7 @@
             "nullable": true
           }
         },
-        "additionalProperties": false
+        "nullable": true
       },
       "EndpointSettings": {
         "type": "object",
@@ -653,8 +786,7 @@
           "DriverOpts": {
             "type": "object",
             "additionalProperties": {
-              "type": "string",
-              "nullable": true
+              "type": "string"
             },
             "nullable": true
           },
@@ -665,8 +797,7 @@
             },
             "nullable": true
           }
-        },
-        "additionalProperties": false
+        }
       },
       "HostConfig2": {
         "type": "object",
@@ -676,23 +807,60 @@
             "nullable": true
           }
         },
-        "additionalProperties": false
+        "nullable": true
+      },
+      "HttpValidationProblemDetails": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "nullable": true
+          },
+          "title": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "detail": {
+            "type": "string",
+            "nullable": true
+          },
+          "instance": {
+            "type": "string",
+            "nullable": true
+          },
+          "errors": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
       },
       "LogView": {
+        "required": [
+          "jobId"
+        ],
         "type": "object",
         "properties": {
           "jobId": {
             "type": "string",
             "nullable": true
           }
-        },
-        "additionalProperties": false
+        }
       },
       "MountPoint": {
         "type": "object",
         "properties": {
           "Type": {
-            "$ref": "#/components/schemas/MountPointType"
+            "$ref": "#/components/schemas/NullableOfMountPointType"
           },
           "Name": {
             "type": "string",
@@ -722,18 +890,7 @@
             "type": "string",
             "nullable": true
           }
-        },
-        "additionalProperties": false
-      },
-      "MountPointType": {
-        "enum": [
-          "Bind",
-          "Volume",
-          "Tmpfs",
-          "Npipe",
-          "Cluster"
-        ],
-        "type": "string"
+        }
       },
       "NetworkSettings2": {
         "type": "object",
@@ -746,7 +903,18 @@
             "nullable": true
           }
         },
-        "additionalProperties": false
+        "nullable": true
+      },
+      "NullableOfMountPointType": {
+        "enum": [
+          "Bind",
+          "Volume",
+          "Tmpfs",
+          "Npipe",
+          "Cluster",
+          null
+        ],
+        "nullable": true
       },
       "Port": {
         "required": [
@@ -770,8 +938,7 @@
           "Type": {
             "$ref": "#/components/schemas/PortType"
           }
-        },
-        "additionalProperties": false
+        }
       },
       "PortType": {
         "enum": [
@@ -805,8 +972,7 @@
             "type": "string",
             "nullable": true
           }
-        },
-        "additionalProperties": { }
+        }
       },
       "RequestedLogAction": {
         "enum": [
@@ -816,26 +982,37 @@
         "type": "string"
       },
       "StreamLogsRequest": {
+        "required": [
+          "containerId",
+          "requestId",
+          "requestedLogAction"
+        ],
         "type": "object",
         "properties": {
           "containerId": {
             "type": "string",
-            "description": "Container id",
             "nullable": true
           },
           "requestId": {
             "type": "string",
-            "description": "Unique id of the request",
             "format": "uuid"
           },
           "requestedLogAction": {
             "$ref": "#/components/schemas/RequestedLogAction"
           }
-        },
-        "additionalProperties": false,
-        "description": ""
+        }
       },
       "SwarmInfoView": {
+        "required": [
+          "nodeID",
+          "nodeAddr",
+          "localNodeState",
+          "controlAvailable",
+          "error",
+          "nodes",
+          "managers",
+          "remoteManagers"
+        ],
         "type": "object",
         "properties": {
           "nodeID": {
@@ -873,9 +1050,13 @@
             "nullable": true
           }
         },
-        "additionalProperties": false
+        "nullable": true
       },
       "SwarmPeerView": {
+        "required": [
+          "nodeID",
+          "addr"
+        ],
         "type": "object",
         "properties": {
           "nodeID": {
@@ -886,10 +1067,35 @@
             "type": "string",
             "nullable": true
           }
-        },
-        "additionalProperties": false
+        }
       },
       "SystemInfoView": {
+        "required": [
+          "daemonId",
+          "created",
+          "memTotal",
+          "memoryUsage",
+          "cpuUsage",
+          "rxBytes",
+          "txBytes",
+          "networksCount",
+          "volumesCount",
+          "agentVersion",
+          "containers",
+          "containersRunning",
+          "containersPaused",
+          "containersStopped",
+          "images",
+          "driver",
+          "driverStatus",
+          "operatingSystem",
+          "osVersion",
+          "osType",
+          "architecture",
+          "ncpu",
+          "serverVersion",
+          "swarm"
+        ],
         "type": "object",
         "properties": {
           "daemonId": {
@@ -924,11 +1130,11 @@
           },
           "networksCount": {
             "type": "integer",
-            "format": "int32"
+            "format": "int16"
           },
           "volumesCount": {
             "type": "integer",
-            "format": "int32"
+            "format": "int16"
           },
           "agentVersion": {
             "type": "string",
@@ -995,9 +1201,16 @@
           "swarm": {
             "$ref": "#/components/schemas/SwarmInfoView"
           }
-        },
-        "additionalProperties": false
+        }
       }
     }
-  }
+  },
+  "tags": [
+    {
+      "name": "Containers"
+    },
+    {
+      "name": "System"
+    }
+  ]
 }

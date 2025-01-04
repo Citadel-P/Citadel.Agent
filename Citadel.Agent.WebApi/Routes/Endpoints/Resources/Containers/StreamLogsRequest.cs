@@ -1,7 +1,7 @@
 ﻿using SDK.Features.Containers.Queries;
 using System.ComponentModel.DataAnnotations;
 
-namespace WebApi.Controllers.V1.Resources.Containers;
+namespace WebApi.Routes.Endpoints.Resources.Containers;
 
 /// <summary>
 /// 
@@ -11,6 +11,6 @@ namespace WebApi.Controllers.V1.Resources.Containers;
 /// <param name="RequestedLogAction">Action to execute</param>
 public sealed record StreamLogsRequest([Required] string ContainerId, [Required] Guid RequestId, RequestedLogAction RequestedLogAction)
 {
-    internal StreamContainerLogs ToCommand() 
-        => new (ContainerId, RequestId, RequestedLogAction);
+    internal StreamContainerLogs ToCommand()
+        => new(ContainerId, RequestId, RequestedLogAction);
 }

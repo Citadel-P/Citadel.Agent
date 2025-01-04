@@ -122,7 +122,7 @@ namespace SDK
         Task ContainerLogs([Body] ContainerLogRequest body, CancellationToken cancellationToken = default);
 
         /// <summary>Updates a new system info entry</summary>
-        /// <returns>OK</returns>
+        /// <returns>A <see cref="Task"/> that completes when the request is finished.</returns>
         /// <exception cref="ApiException">
         /// Thrown when the request returns a non-success status code:
         /// <list type="table">
@@ -152,9 +152,9 @@ namespace SDK
         /// </item>
         /// </list>
         /// </exception>
-        [Headers("Accept: application/json, application/problem+json")]
+        [Headers("Accept: application/problem+json")]
         [Put("/api/v1/internal/platforms/_info")]
-        Task<ContainersInfoView> SystemInfo([Body] SystemInfoRequest body, CancellationToken cancellationToken = default);
+        Task SystemInfo([Body] SystemInfoRequest body, CancellationToken cancellationToken = default);
 
 
     }
@@ -269,43 +269,47 @@ namespace SDK
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.2.0.0 (NJsonSchema v11.1.0.0 (Newtonsoft.Json v13.0.0.0))")]
-    public partial class ContainerInfoView
+    public partial class ContainerInfoRequest2
     {
 
         [JsonPropertyName("id")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public System.Guid Id { get; set; }
-
-        [JsonPropertyName("containerId")]
-        public string ContainerId { get; set; }
-
-        [JsonPropertyName("name")]
-        public string Name { get; set; }
+        public string Id { get; set; }
 
         [JsonPropertyName("image")]
         public string Image { get; set; }
 
-        [JsonPropertyName("created")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public System.DateTimeOffset Created { get; set; }
+        [JsonPropertyName("imageID")]
+        public string ImageID { get; set; }
 
-        [JsonPropertyName("state")]
-        public string State { get; set; }
+        [JsonPropertyName("command")]
+        public string Command { get; set; }
+
+        [JsonPropertyName("created")]
+        public int Created { get; set; }
+
+        [JsonPropertyName("sizeRw")]
+        public long SizeRw { get; set; }
 
         [JsonPropertyName("status")]
         public string Status { get; set; }
 
-        [JsonPropertyName("stats")]
-        public ICollection<ContainerStatView> Stats { get; set; }
+        [JsonPropertyName("state")]
+        public string State { get; set; }
+
+        [JsonPropertyName("sizeRootFs")]
+        public long SizeRootFs { get; set; }
+
+        [JsonPropertyName("names")]
+        public ICollection<string> Names { get; set; }
 
         [JsonPropertyName("ports")]
-        public ICollection<PortView> Ports { get; set; }
+        public ICollection<PortRequest> Ports { get; set; }
+
+        [JsonPropertyName("containerStat")]
+        public ContainerStatRequest ContainerStat { get; set; }
 
         [JsonPropertyName("labels")]
         public IDictionary<string, string> Labels { get; set; }
-
-        [JsonPropertyName("platform")]
-        public PlatformView Platform { get; set; }
 
         private IDictionary<string, object> _additionalProperties;
 
@@ -370,24 +374,6 @@ namespace SDK
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.2.0.0 (NJsonSchema v11.1.0.0 (Newtonsoft.Json v13.0.0.0))")]
-    public partial class ContainersInfoView
-    {
-
-        [JsonPropertyName("containers")]
-        public ICollection<ContainerInfoView> Containers { get; set; }
-
-        private IDictionary<string, object> _additionalProperties;
-
-        [JsonExtensionData]
-        public IDictionary<string, object> AdditionalProperties
-        {
-            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
-            set { _additionalProperties = value; }
-        }
-
-    }
-
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.2.0.0 (NJsonSchema v11.1.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ContainerStatRequest
     {
 
@@ -405,39 +391,6 @@ namespace SDK
 
         [JsonPropertyName("txBytes")]
         public ulong TxBytes { get; set; }
-
-        private IDictionary<string, object> _additionalProperties;
-
-        [JsonExtensionData]
-        public IDictionary<string, object> AdditionalProperties
-        {
-            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
-            set { _additionalProperties = value; }
-        }
-
-    }
-
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.2.0.0 (NJsonSchema v11.1.0.0 (Newtonsoft.Json v13.0.0.0))")]
-    public partial class ContainerStatView
-    {
-
-        [JsonPropertyName("memoryUsage")]
-        public double? MemoryUsage { get; set; }
-
-        [JsonPropertyName("cpuUsage")]
-        public double? CpuUsage { get; set; }
-
-        [JsonPropertyName("memoryLimit")]
-        public double? MemoryLimit { get; set; }
-
-        [JsonPropertyName("rxBytes")]
-        public ulong? RxBytes { get; set; }
-
-        [JsonPropertyName("txBytes")]
-        public ulong? TxBytes { get; set; }
-
-        [JsonPropertyName("created")]
-        public string Created { get; set; }
 
         private IDictionary<string, object> _additionalProperties;
 
@@ -484,67 +437,6 @@ namespace SDK
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.2.0.0 (NJsonSchema v11.1.0.0 (Newtonsoft.Json v13.0.0.0))")]
-    public partial class PlatformStatView
-    {
-
-        [JsonPropertyName("memoryUsage")]
-        public double MemoryUsage { get; set; }
-
-        [JsonPropertyName("cpuUsage")]
-        public double CpuUsage { get; set; }
-
-        [JsonPropertyName("created")]
-        public long Created { get; set; }
-
-        [JsonPropertyName("rxBytes")]
-        public double RxBytes { get; set; }
-
-        [JsonPropertyName("txBytes")]
-        public double TxBytes { get; set; }
-
-        private IDictionary<string, object> _additionalProperties;
-
-        [JsonExtensionData]
-        public IDictionary<string, object> AdditionalProperties
-        {
-            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
-            set { _additionalProperties = value; }
-        }
-
-    }
-
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.2.0.0 (NJsonSchema v11.1.0.0 (Newtonsoft.Json v13.0.0.0))")]
-    public partial class PlatformView
-    {
-
-        [JsonPropertyName("id")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public System.Guid Id { get; set; }
-
-        [JsonPropertyName("name")]
-        public string Name { get; set; }
-
-        [JsonPropertyName("address")]
-        public string Address { get; set; }
-
-        [JsonPropertyName("systemInfo")]
-        public SystemInfoView SystemInfo { get; set; }
-
-        [JsonPropertyName("stats")]
-        public ICollection<PlatformStatView> Stats { get; set; }
-
-        private IDictionary<string, object> _additionalProperties;
-
-        [JsonExtensionData]
-        public IDictionary<string, object> AdditionalProperties
-        {
-            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
-            set { _additionalProperties = value; }
-        }
-
-    }
-
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.2.0.0 (NJsonSchema v11.1.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class PortRequest
     {
 
@@ -559,30 +451,6 @@ namespace SDK
 
         [JsonPropertyName("type")]
         public string Type { get; set; }
-
-        private IDictionary<string, object> _additionalProperties;
-
-        [JsonExtensionData]
-        public IDictionary<string, object> AdditionalProperties
-        {
-            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
-            set { _additionalProperties = value; }
-        }
-
-    }
-
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.2.0.0 (NJsonSchema v11.1.0.0 (Newtonsoft.Json v13.0.0.0))")]
-    public partial class PortView
-    {
-
-        [JsonPropertyName("ip")]
-        public string Ip { get; set; }
-
-        [JsonPropertyName("privatePort")]
-        public int PrivatePort { get; set; }
-
-        [JsonPropertyName("publicPort")]
-        public int PublicPort { get; set; }
 
         private IDictionary<string, object> _additionalProperties;
 
@@ -665,71 +533,7 @@ namespace SDK
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.2.0.0 (NJsonSchema v11.1.0.0 (Newtonsoft.Json v13.0.0.0))")]
-    public partial class SwarmInfoView
-    {
-
-        [JsonPropertyName("id")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public System.Guid Id { get; set; }
-
-        [JsonPropertyName("nodeID")]
-        public string NodeID { get; set; }
-
-        [JsonPropertyName("nodeAddr")]
-        public string NodeAddr { get; set; }
-
-        [JsonPropertyName("localNodeState")]
-        public string LocalNodeState { get; set; }
-
-        [JsonPropertyName("controlAvailable")]
-        public bool ControlAvailable { get; set; }
-
-        [JsonPropertyName("error")]
-        public string Error { get; set; }
-
-        [JsonPropertyName("nodes")]
-        public long Nodes { get; set; }
-
-        [JsonPropertyName("managers")]
-        public long Managers { get; set; }
-
-        [JsonPropertyName("remoteManagers")]
-        public ICollection<SwarmPeerView> RemoteManagers { get; set; }
-
-        private IDictionary<string, object> _additionalProperties;
-
-        [JsonExtensionData]
-        public IDictionary<string, object> AdditionalProperties
-        {
-            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
-            set { _additionalProperties = value; }
-        }
-
-    }
-
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.2.0.0 (NJsonSchema v11.1.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class SwarmPeerRequest
-    {
-
-        [JsonPropertyName("nodeID")]
-        public string NodeID { get; set; }
-
-        [JsonPropertyName("addr")]
-        public string Addr { get; set; }
-
-        private IDictionary<string, object> _additionalProperties;
-
-        [JsonExtensionData]
-        public IDictionary<string, object> AdditionalProperties
-        {
-            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
-            set { _additionalProperties = value; }
-        }
-
-    }
-
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.2.0.0 (NJsonSchema v11.1.0.0 (Newtonsoft.Json v13.0.0.0))")]
-    public partial class SwarmPeerView
     {
 
         [JsonPropertyName("nodeID")]
@@ -824,79 +628,6 @@ namespace SDK
 
         [JsonPropertyName("swarmInfo")]
         public SwarmInfoRequest SwarmInfo { get; set; }
-
-        private IDictionary<string, object> _additionalProperties;
-
-        [JsonExtensionData]
-        public IDictionary<string, object> AdditionalProperties
-        {
-            get { return _additionalProperties ?? (_additionalProperties = new Dictionary<string, object>()); }
-            set { _additionalProperties = value; }
-        }
-
-    }
-
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.2.0.0 (NJsonSchema v11.1.0.0 (Newtonsoft.Json v13.0.0.0))")]
-    public partial class SystemInfoView
-    {
-
-        [JsonPropertyName("id")]
-        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        public System.Guid Id { get; set; }
-
-        [JsonPropertyName("daemonId")]
-        public string DaemonId { get; set; }
-
-        [JsonPropertyName("networksCount")]
-        public int NetworksCount { get; set; }
-
-        [JsonPropertyName("volumesCount")]
-        public int VolumesCount { get; set; }
-
-        [JsonPropertyName("containers")]
-        public long Containers { get; set; }
-
-        [JsonPropertyName("containersRunning")]
-        public long ContainersRunning { get; set; }
-
-        [JsonPropertyName("containersPaused")]
-        public long ContainersPaused { get; set; }
-
-        [JsonPropertyName("containersStopped")]
-        public long ContainersStopped { get; set; }
-
-        [JsonPropertyName("images")]
-        public long Images { get; set; }
-
-        [JsonPropertyName("driver")]
-        public string Driver { get; set; }
-
-        [JsonPropertyName("operatingSystem")]
-        public string OperatingSystem { get; set; }
-
-        [JsonPropertyName("osVersion")]
-        public string OsVersion { get; set; }
-
-        [JsonPropertyName("osType")]
-        public string OsType { get; set; }
-
-        [JsonPropertyName("architecture")]
-        public string Architecture { get; set; }
-
-        [JsonPropertyName("ncpu")]
-        public long Ncpu { get; set; }
-
-        [JsonPropertyName("memTotal")]
-        public long MemTotal { get; set; }
-
-        [JsonPropertyName("serverVersion")]
-        public string ServerVersion { get; set; }
-
-        [JsonPropertyName("agentVersion")]
-        public string AgentVersion { get; set; }
-
-        [JsonPropertyName("swarmInfo")]
-        public SwarmInfoView SwarmInfo { get; set; }
 
         private IDictionary<string, object> _additionalProperties;
 

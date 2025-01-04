@@ -1,8 +1,8 @@
 ﻿using System.Text.Json.Serialization;
 using SDK;
-using WebApi.Controllers.V1.Resources.Containers;
+using WebApi.Routes.Endpoints.Resources.Containers;
 
-namespace WebApi.Controllers.V1.STJContext;
+namespace WebApi.Routes.Endpoints.STJContext;
 
 [JsonSourceGenerationOptions(GenerationMode = JsonSourceGenerationMode.Default)]
 [JsonSerializable(typeof(string[]))]
@@ -31,6 +31,7 @@ namespace WebApi.Controllers.V1.STJContext;
 [JsonSerializable(typeof(Resources.System.SystemInfoView))]
 [JsonSerializable(typeof(Resources.System.SwarmPeerView))]
 [JsonSerializable(typeof(Resources.System.SwarmInfoView))]
+[JsonSerializable(typeof(ContainersListRequest))]
 internal partial class WebApiJsonContext : JsonSerializerContext
 {
 }

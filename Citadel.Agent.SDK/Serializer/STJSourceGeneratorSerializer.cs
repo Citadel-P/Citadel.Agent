@@ -37,8 +37,9 @@ public sealed class STJSourceGeneratorSerializer(JsonSerializerOptions jsonSeria
         {
             PropertyNameCaseInsensitive = false,
             PropertyNamingPolicy = null,
-            TypeInfoResolver = JsonTypeInfoResolver.Combine(SystemContext.Default, VolumeContext.Default, NetworkContext.Default, ContainersContext.Default)
         };
+
+        SDKContext.RegisterContexts(serializerOptions.TypeInfoResolverChain);
 
         serializerOptions.Converters.Add(new ObjectToInferredTypesConverter());
         serializerOptions.Converters.Add(new JsonStringEnumConverter());

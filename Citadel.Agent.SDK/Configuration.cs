@@ -19,7 +19,7 @@ public static class Configuration
     /// </summary>
     public static IServiceCollection RegisterSdkModule(this IServiceCollection services, IConfiguration configuration)
     {
-        var citadelUrl = configuration.GetRequiredSection("CitadelUrl").Value;
+        var citadelUrl = Environment.GetEnvironmentVariable("CitadelUrl");
         services
             .AddRefitClient<IDockerClient>(new RefitSettings()
             {

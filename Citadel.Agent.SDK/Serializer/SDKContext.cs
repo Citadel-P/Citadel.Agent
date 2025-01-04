@@ -1,4 +1,6 @@
 ﻿using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
+using Microsoft.AspNetCore.Http.Json;
 
 namespace SDK.Serializer;
 
@@ -73,4 +75,34 @@ internal partial class NetworkContext : JsonSerializerContext
 [JsonSerializable(typeof(EventActor))]
 internal partial class JsonStreamContext : JsonSerializerContext
 {
+}
+
+[JsonSourceGenerationOptions(GenerationMode = JsonSourceGenerationMode.Default)]
+[JsonSerializable(typeof(ContainersInfoRequest))]
+[JsonSerializable(typeof(ContainerInfoRequest))]
+[JsonSerializable(typeof(PortRequest))]
+[JsonSerializable(typeof(ContainerStatRequest))]
+[JsonSerializable(typeof(SystemInfoRequest))]
+[JsonSerializable(typeof(SwarmInfoRequest))]
+[JsonSerializable(typeof(SwarmPeerRequest))]
+[JsonSerializable(typeof(Dictionary<string, string>))]
+[JsonSerializable(typeof(Dictionary<string, object>))]
+[JsonSerializable(typeof(List<List<string>>))]
+[JsonSerializable(typeof(ContainerLogRequest))]
+[JsonSerializable(typeof(ContainerEventRequest))]
+public partial class CustomTypesContext : JsonSerializerContext
+{
+}
+
+public static class SDKContext
+{
+    public static void RegisterContexts(IList<IJsonTypeInfoResolver> typeInfoResolverChain)
+    {
+        typeInfoResolverChain.Add(ContainersContext.Default);
+        typeInfoResolverChain.Add(SystemContext.Default);
+        typeInfoResolverChain.Add(VolumeContext.Default);
+        typeInfoResolverChain.Add(NetworkContext.Default);
+        typeInfoResolverChain.Add(JsonStreamContext.Default);
+        typeInfoResolverChain.Add(CustomTypesContext.Default);
+    }
 }

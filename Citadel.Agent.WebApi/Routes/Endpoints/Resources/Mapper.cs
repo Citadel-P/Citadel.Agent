@@ -1,8 +1,8 @@
 ﻿using Riok.Mapperly.Abstractions;
 using SDK;
-using SystemInfoView = WebApi.Controllers.V1.Resources.System.SystemInfoView;
-using SwarmInfoView = WebApi.Controllers.V1.Resources.System.SwarmInfoView;
-using SwarmPeerView = WebApi.Controllers.V1.Resources.System.SwarmPeerView;
+using SystemInfoView = WebApi.Routes.Endpoints.Resources.System.SystemInfoView;
+using SwarmInfoView = WebApi.Routes.Endpoints.Resources.System.SwarmInfoView;
+using SwarmPeerView = WebApi.Routes.Endpoints.Resources.System.SwarmPeerView;
 
 namespace WebApi.Controllers.V1.Resources;
 
@@ -42,14 +42,14 @@ public static partial class Mapper
 
     public static SwarmInfoView Map(this SwarmInfoRequest swarmInfo)
         => new (
-            NodeID: swarmInfo.NodeID,
-            NodeAddr: swarmInfo.NodeAddr,
-            LocalNodeState: swarmInfo.LocalNodeState,
-            ControlAvailable: swarmInfo.ControlAvailable,
-            Error: swarmInfo.Error,
-            Nodes: swarmInfo.Nodes,
-            Managers: swarmInfo.Managers,
-            RemoteManagers: [.. swarmInfo.RemoteManagers.Map()]);
+            NodeID: swarmInfo?.NodeID,
+            NodeAddr: swarmInfo?.NodeAddr,
+            LocalNodeState: swarmInfo?.LocalNodeState,
+            ControlAvailable: swarmInfo?.ControlAvailable ?? false,
+            Error: swarmInfo?.Error,
+            Nodes: swarmInfo?.Nodes ?? 0,
+            Managers: swarmInfo?.Managers ?? 0,
+            RemoteManagers: [.. swarmInfo?.RemoteManagers?.Map() ?? []]);
             
 
     public static IEnumerable<SwarmPeerView> Map(this IEnumerable<SwarmPeerRequest> swarmPeers) 
