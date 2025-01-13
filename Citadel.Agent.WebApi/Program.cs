@@ -7,7 +7,7 @@ using WebApi.Helpers;
 using WebApi.Routes;
 using WebApi.Routes.Endpoints.STJContext;
 
-DTWebApplicationBuilder.Create(args, new DTWebApplicationOptions()
+CitadelWebApplicationBuilder.Create(args, new CitadelWebApplicationOptions()
 {
     Configure = Configure,
     WithServices = WithServices,

@@ -17,6 +17,6 @@ public static class SystemEndpoint
     {
         request.Headers.Append(Constants.HeaderVersionKey, Constants.GetAssemblyVersion);
         var result = await mediator.Send(new GetSystemInfo(), cancellationToken);
-        return ControllerExtensions.HandleResult(result, Mapper.Map);
+        return EndpointHandlers.HandleResult(result, Mapper.Map);
     }
 }
