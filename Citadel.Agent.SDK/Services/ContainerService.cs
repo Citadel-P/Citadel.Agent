@@ -1,17 +1,18 @@
 ﻿using System.Text.Json;
+using Gcontainers;
 using SDK.Mappers;
 
 namespace SDK.Services;
 
 public interface IContainerService
 {
-    Task<ContainerStat> GetStats(string containerId, CancellationToken cancellationToken);
+    Task<ContainerStatMessage> GetStats(string containerId, CancellationToken cancellationToken);
     Task HandleEvent(EventMessage @event, CancellationToken cancellationToken);
 }
 
-internal class ContainerService(IDockerClient dockerClient, ICitadelClient citadelClient, ICacheService cacheService) : IContainerService
+internal class ContainerService(IDockerClient dockerClient, gContainers.gContainersClient client, ICacheService cacheService) : IContainerService
 {
-    public async Task<ContainerStat> GetStats(string containerId, CancellationToken cancellationToken)
+    public async Task<ContainerStatMessage> GetStats(string containerId, CancellationToken cancellationToken)
     {
         ContainerStatsResponse response = await dockerClient.ContainerStats(containerId, false, false, cancellationToken);
 
@@ -35,8 +36,8 @@ internal class ContainerService(IDockerClient dockerClient, ICitadelClient citad
                 txBytes += (long)network.Value.TxBytes;
             }
         }
-        
-        return new (MemoryUsage: memoryUsage, MemoryLimit: memoryLimit, CpuUsage: cpuUsage, RxBytes: rxBytes, TxBytes: txBytes);
+
+        return new ContainerStatMessage () { MemoryUsage = memoryUsage, MemoryLimit = memoryLimit, CpuUsage = cpuUsage, RxBytes = rxBytes, TxBytes = txBytes };
     }
     private static bool IsContainerOffline(string action) => action == "stop" || action == "pause" || action == "destroy" || action == "create";
 
@@ -47,8 +48,10 @@ internal class ContainerService(IDockerClient dockerClient, ICitadelClient citad
             return;
         }
 
-        ContainerInfoRequest container = new() { Id = @event.Actor.ID };
-        ContainerStat containerStat = IsContainerOffline(@event.Action) ? new ContainerStat(0, 0, 0, 0, 0) : await GetStats(@event.Actor.ID, cancellationToken);
+        ContainerInfoMessage container = new() { Id = @event.Actor.ID };
+        ContainerStatMessage containerStat = IsContainerOffline(@event.Action) 
+            ? new ContainerStatMessage() { CpuUsage = 0, MemoryLimit = 0, MemoryUsage = 0, RxBytes = 0, TxBytes = 0 } 
+            : await GetStats(@event.Actor.ID, cancellationToken);
 
         if (@event.Action != "destroy")
         {
@@ -58,19 +61,19 @@ internal class ContainerService(IDockerClient dockerClient, ICitadelClient citad
             };
             container = await await Task
                 .Delay(500, cancellationToken)
-                .ContinueWith(async _ => ContainerMapper.Map(await dockerClient.ContainerList(true, null, null, JsonSerializer.Serialize(filters), cancellationToken)).Single());
+                .ContinueWith(async _ => ContainerMapper.Maps(await dockerClient.ContainerList(true, null, null, JsonSerializer.Serialize(filters), cancellationToken)).Single());
         }
 
-        container.ContainerStat = new ContainerStatRequest()
+        container.ContainerStatMessage = new ContainerStatMessage()
         {
             MemoryLimit = containerStat.MemoryLimit,
             MemoryUsage = containerStat.MemoryUsage,
             CpuUsage = containerStat.CpuUsage,
-            RxBytes = (ulong)containerStat.RxBytes,
-            TxBytes = (ulong)containerStat.TxBytes
+            RxBytes = containerStat.RxBytes,
+            TxBytes = containerStat.TxBytes
         };
 
-        var message = new ContainerEventRequest() 
+        var message = new ContainerEventMessage() 
         {
             Id = await cacheService.GetDaemonId(cancellationToken),
             Action = @event.Action,
@@ -78,8 +81,6 @@ internal class ContainerService(IDockerClient dockerClient, ICitadelClient citad
             ContainerInfo = container
         };
 
-        await citadelClient.ContainerEvent(message, cancellationToken);
+        await client.ContainerEventAsync(message, cancellationToken: cancellationToken);
     }
 }
-
-public record ContainerStat(double MemoryUsage, double MemoryLimit, double CpuUsage, long RxBytes, long TxBytes);

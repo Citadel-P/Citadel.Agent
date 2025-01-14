@@ -1,15 +1,16 @@
 ﻿using SDK.Mappers;
 using SDK.Helpers;
+using Gcontainers;
 
 namespace SDK.Services;
 
 public interface ISystemInfoService
 {
-    Task<SystemInfoRequest> GetSystemInfo(CancellationToken cancellationToken);
+    Task<SystemInfoMessage> GetSystemInfo(CancellationToken cancellationToken);
 }
 internal class SystemInfoService(IDockerClient dockerClient, IContainerService containerService) : ISystemInfoService
 {
-    public async Task<SystemInfoRequest> GetSystemInfo(CancellationToken cancellationToken)
+    public async Task<SystemInfoMessage> GetSystemInfo(CancellationToken cancellationToken)
     {
         var sysInfo = await dockerClient.SystemInfo(cancellationToken);
         var networks = dockerClient.NetworkList(null, cancellationToken);
@@ -18,7 +19,7 @@ internal class SystemInfoService(IDockerClient dockerClient, IContainerService c
 
         await Task.WhenAll(stats, networks, volumes);
 
-        SystemInfoRequest message = SystemInfoMapper.ResponseToMessage(sysInfo);
+        SystemInfoMessage message = SystemInfoMapper.ResponseToMessage(sysInfo);
         message.Id = sysInfo.ID;
         message.AgentVersion = Constants.GetAssemblyVersion;
         message.MemoryUsage = stats.Result.MemUsage ?? 0;

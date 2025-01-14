@@ -1,14 +1,15 @@
-﻿using LightResults;
+﻿using Gcontainers;
+using LightResults;
 using Mediator;
 using SDK.Services;
 
 namespace SDK.Features.System.Queries;
 
-public sealed record GetSystemInfo : IQuery<Result<SystemInfoRequest>>;
+public sealed record GetSystemInfo : IQuery<Result<SystemInfoMessage>>;
 
-internal sealed class GetSystemInfoHandler(ISystemInfoService systemInfoService) : IQueryHandler<GetSystemInfo, Result<SystemInfoRequest>>
+internal sealed class GetSystemInfoHandler(ISystemInfoService systemInfoService) : IQueryHandler<GetSystemInfo, Result<SystemInfoMessage>>
 {
-    public async ValueTask<Result<SystemInfoRequest>> Handle(GetSystemInfo query, CancellationToken cancellationToken)
+    public async ValueTask<Result<SystemInfoMessage>> Handle(GetSystemInfo query, CancellationToken cancellationToken)
     {
         try
         {
@@ -17,7 +18,7 @@ internal sealed class GetSystemInfoHandler(ISystemInfoService systemInfoService)
         }
         catch (Exception ex)
         {
-            return Result.Failure<SystemInfoRequest>(ex.Message);
+            return Result.Failure<SystemInfoMessage>(ex.Message);
         }
     }
 }

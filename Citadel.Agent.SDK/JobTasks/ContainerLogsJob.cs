@@ -1,11 +1,17 @@
-﻿using Microsoft.Extensions.Logging;
+﻿using Gcontainers;
+using Microsoft.Extensions.Logging;
 using Quartz;
 using SDK.Helpers;
 using SDK.Services;
 
 namespace SDK.JobTasks;
 
-internal sealed class ContainerLogsJob(IDockerClient dockerClient, ICacheService cacheService, ICitadelClient citadelClient, IStreamUtilService streamUtilService, ILogger<ContainerLogsJob> logger) : IJob
+internal sealed class ContainerLogsJob(
+    IDockerClient dockerClient, 
+    ICacheService cacheService,
+    gContainers.gContainersClient client, 
+    IStreamUtilService streamUtilService,
+    ILogger<ContainerLogsJob> logger) : IJob
 {
     const int Job_Cancels_After = 60 * 60; // seconds
     const int Send_Logs_After = 5 * 1000; // ms
@@ -32,14 +38,15 @@ internal sealed class ContainerLogsJob(IDockerClient dockerClient, ICacheService
 
                 if (messages.Count >= Max_Queue_Size || timeoutTask.IsCompleted)
                 {
-                    var containerLogsMessage = new ContainerLogRequest()
+                    var containerLogsMessage = new ContainerLogMessage()
                     {
                         Id = daemonId,
-                        Messages = messages,
+                        Messages = { messages },
                         RequestId = requestId,
                         ContainerId = containerId
                     };
-                    await citadelClient.ContainerLogs(containerLogsMessage, cst.Token);
+
+                    await client.ContainerLogsAsync(containerLogsMessage, cancellationToken: cst.Token);
 
                     // Reset
                     messages.Clear();

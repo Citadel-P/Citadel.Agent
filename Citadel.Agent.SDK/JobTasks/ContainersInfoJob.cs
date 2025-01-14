@@ -1,4 +1,5 @@
-﻿using Microsoft.Extensions.Logging;
+﻿using Gcontainers;
+using Microsoft.Extensions.Logging;
 using Quartz;
 using SDK.Helpers;
 using SDK.Mappers;
@@ -11,7 +12,7 @@ namespace SDK.JobTasks;
 /// </summary>
 internal sealed class ContainersInfoJob(
     IDockerClient dockerClient,
-    ICitadelClient citadelClient, 
+    gContainers.gContainersClient client,
     IContainerService containerService, 
     ICacheService cacheService, ILogger<ContainersInfoJob> logger) : IJob
 {
@@ -22,27 +23,27 @@ internal sealed class ContainersInfoJob(
     {
         try
         {
-            ContainersInfoRequest message = new()
+            ContainersInfoMessage message = new()
             {
                 Created = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
                 Id = await cacheService.GetDaemonId(context.CancellationToken),
-                ContainersInfo = ContainerMapper.Map(await dockerClient.ContainerList(true, null, null, null, context.CancellationToken))
+                ContainersInfo = { ContainerMapper.Maps(await dockerClient.ContainerList(true, null, null, null, context.CancellationToken)) }
             };
 
             await Parallel.ForEachAsync(message.ContainersInfo.Where(s => s.State == Constants.ContainerStatRunning), async (container, token) =>
             {
                 var stats = await containerService.GetStats(container.Id, context.CancellationToken);
-                container.ContainerStat = new ContainerStatRequest()
+                container.ContainerStatMessage = new ContainerStatMessage()
                 {
                     MemoryUsage = stats.MemoryUsage,
                     MemoryLimit = stats.MemoryLimit,
                     CpuUsage = stats.CpuUsage,
-                    RxBytes = (ulong)stats.RxBytes,
-                    TxBytes = (ulong)stats.TxBytes
+                    RxBytes = stats.RxBytes,
+                    TxBytes = stats.TxBytes
                 };
             });
 
-            await citadelClient.ContainerInfo(message, context.CancellationToken);
+            await client.ContainersInfoAsync(message, cancellationToken: context.CancellationToken);
         }
         catch (OperationCanceledException ex)
         {

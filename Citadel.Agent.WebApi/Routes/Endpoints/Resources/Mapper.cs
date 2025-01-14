@@ -3,6 +3,7 @@ using SDK;
 using SystemInfoView = WebApi.Routes.Endpoints.Resources.System.SystemInfoView;
 using SwarmInfoView = WebApi.Routes.Endpoints.Resources.System.SwarmInfoView;
 using SwarmPeerView = WebApi.Routes.Endpoints.Resources.System.SwarmPeerView;
+using Gcontainers;
 
 namespace WebApi.Controllers.V1.Resources;
 
@@ -12,7 +13,7 @@ public static partial class Mapper
     //[MapProperty(nameof(SystemInfoRequest.Id), nameof(SystemInfoView.DaemonId))]
     //public static partial SystemInfoView Map(SystemInfoRequest systemInfo);
 
-    public static SystemInfoView Map(SystemInfoRequest systemInfo) 
+    public static SystemInfoView Map(SystemInfoMessage systemInfo) 
         => new (
             DaemonId: systemInfo.Id,
             Created: systemInfo.Created,
@@ -40,7 +41,7 @@ public static partial class Mapper
             Swarm: systemInfo.SwarmInfo.Map()
         );
 
-    public static SwarmInfoView Map(this SwarmInfoRequest swarmInfo)
+    public static SwarmInfoView Map(this SwarmInfoMessage swarmInfo)
         => new (
             NodeID: swarmInfo?.NodeID,
             NodeAddr: swarmInfo?.NodeAddr,
@@ -52,10 +53,10 @@ public static partial class Mapper
             RemoteManagers: [.. swarmInfo?.RemoteManagers?.Map() ?? []]);
             
 
-    public static IEnumerable<SwarmPeerView> Map(this IEnumerable<SwarmPeerRequest> swarmPeers) 
+    public static IEnumerable<SwarmPeerView> Map(this IEnumerable<SwarmPeerMessage> swarmPeers) 
         => swarmPeers.Select(Map);
 
-    public static SwarmPeerView Map(this SwarmPeerRequest swarmPeer) 
+    public static SwarmPeerView Map(this SwarmPeerMessage swarmPeer) 
         => new (
             NodeID: swarmPeer.NodeID,
             Addr: swarmPeer.Addr);

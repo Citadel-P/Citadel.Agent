@@ -9,6 +9,7 @@ using Hosting.Common.Pipelines;
 using SDK.JobTasks;
 using Microsoft.Extensions.Configuration;
 using SDK.Services;
+using Gcontainers;
 
 namespace SDK;
 
@@ -31,15 +32,10 @@ public static class Configuration
             })
             .ConfigurePrimaryHttpMessageHandler(SocketFactory.CreateMessageHandler);
 
-        services
-           .AddRefitClient<ICitadelClient>(new RefitSettings()
-           {
-               ContentSerializer = new STJSourceGeneratorSerializer()
-           })
-           .ConfigureHttpClient(c =>
-           {
-               c.BaseAddress = new Uri(citadelUrl);
-           });
+        services.AddGrpcClient<gContainers.gContainersClient>(c =>
+        {
+            c.Address = new Uri(citadelUrl);
+        });
 
        services
             .AddTaskJobs(configuration)

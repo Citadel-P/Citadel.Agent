@@ -13,8 +13,14 @@
 	<PackageReference Include="Quartz.AspNetCore" Version="4.0.0-preview-20241209-2120" />
   </ItemGroup>
 
-  <ItemGroup>
-    <ProjectReference Include="..\Citadel.Contracts\Citadel.Hosting.Common\Citadel.Hosting.Common.csproj" />
+	<ItemGroup>
+		<PackageReference Include="Grpc.AspNetCore" Version="2.67.0" />
+		<PackageReference Include="Grpc.Net.ClientFactory" Version="2.67.0" />
+		<Protobuf Include="..\Citadel.Contracts\Citadel.Hosting.Common\Protos\containers.proto" GrpcServices="Client" Link="Protos\containers.proto" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\Citadel.Contracts\Citadel.Hosting.Common\Citadel.Hosting.Common.csproj" />
   </ItemGroup>
 
 </Project>
