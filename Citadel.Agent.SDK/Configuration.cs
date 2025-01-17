@@ -10,6 +10,7 @@ using SDK.JobTasks;
 using Microsoft.Extensions.Configuration;
 using SDK.Services;
 using Gcontainers;
+using Gplatform;
 
 namespace SDK;
 
@@ -32,10 +33,16 @@ public static class Configuration
             })
             .ConfigurePrimaryHttpMessageHandler(SocketFactory.CreateMessageHandler);
 
-        services.AddGrpcClient<gContainers.gContainersClient>(c =>
-        {
-            c.Address = new Uri(citadelUrl);
-        });
+        services
+            .AddGrpcClient<gContainers.gContainersClient>(c =>
+            {
+                c.Address = new Uri(citadelUrl);
+            });
+        services
+            .AddGrpcClient<gPlatform.gPlatformClient>(c =>
+            {
+                c.Address = new Uri(citadelUrl);
+            });
 
        services
             .AddTaskJobs(configuration)

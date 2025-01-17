@@ -15,11 +15,9 @@
             "launchBrowser": false,
             "launchUrl": "{Scheme}://{ServiceHost}:{ServicePort}",
             "publishAllPorts": true,
-            "httpPort": 8001,
             "environmentVariables": {
-                "ASPNETCORE_URLS": "http://+:8001",
                 "ASPNETCORE_ENVIRONMENT": "Development",
-                "CitadelUrl": "http://172.24.240.1:8000"
+                "CitadelUrl": "http://192.168.1.28:8001"
             }
         }
     }

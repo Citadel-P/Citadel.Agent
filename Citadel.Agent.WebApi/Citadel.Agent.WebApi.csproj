@@ -7,7 +7,7 @@
 	<OpenApiDocumentsDirectory>..\schema</OpenApiDocumentsDirectory>
 	<OpenApiGenerateDocuments>true</OpenApiGenerateDocuments>
 	<OpenApiGenerateDocumentsOnBuild>true</OpenApiGenerateDocumentsOnBuild>
-	<DockerfileRunArguments>-v "/var/run/docker.sock:/var/run/docker.sock"</DockerfileRunArguments>
+	<DockerfileRunArguments>-p 9000:9000 -p 9001:9001 -v "/var/run/docker.sock:/var/run/docker.sock"</DockerfileRunArguments>
   </PropertyGroup>
 
   <ItemGroup>
