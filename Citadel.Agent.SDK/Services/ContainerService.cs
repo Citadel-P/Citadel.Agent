@@ -61,7 +61,7 @@ internal class ContainerService(IDockerClient dockerClient, gContainers.gContain
             };
             container = await await Task
                 .Delay(500, cancellationToken)
-                .ContinueWith(async _ => ContainerMapper.Maps(await dockerClient.ContainerList(true, null, null, JsonSerializer.Serialize(filters), cancellationToken)).Single());
+                .ContinueWith(async _ => ContainerMapper.Map(await dockerClient.ContainerList(true, null, null, JsonSerializer.Serialize(filters), cancellationToken)).Single());
         }
 
         container.ContainerStatMessage = new ContainerStatMessage()

@@ -6,7 +6,7 @@ using Gplatform;
 namespace SDK.JobTasks;
 
 /// <summary>
-/// A background job that fetches the system info and publish it to the bus
+///Fetches the system info and publish the result to the Citadel server.
 /// </summary>
 internal sealed class SystemInfoJob(ISystemInfoService systemInfoService, gPlatform.gPlatformClient client, ILogger<SystemInfoJob> logger) : IJob
 {

@@ -8,7 +8,7 @@ using SDK.Services;
 namespace SDK.JobTasks;
 
 /// <summary>
-/// A background job that fetches the containers info and publish them to the bus
+/// Fetches the containers info and publish the result to the Citadel server.
 /// </summary>
 internal sealed class ContainersInfoJob(
     IDockerClient dockerClient,
@@ -27,7 +27,7 @@ internal sealed class ContainersInfoJob(
             {
                 Created = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
                 Id = await cacheService.GetDaemonId(context.CancellationToken),
-                ContainersInfo = { ContainerMapper.Maps(await dockerClient.ContainerList(true, null, null, null, context.CancellationToken)) }
+                ContainersInfo = { ContainerMapper.Map(await dockerClient.ContainerList(true, null, null, null, context.CancellationToken)) }
             };
 
             await Parallel.ForEachAsync(message.ContainersInfo.Where(s => s.State == Constants.ContainerStatRunning), async (container, token) =>
