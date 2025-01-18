@@ -9,8 +9,9 @@ using Hosting.Common.Pipelines;
 using SDK.JobTasks;
 using Microsoft.Extensions.Configuration;
 using SDK.Services;
-using Gcontainers;
-using Gplatform;
+using Citadel.Server.Gcontainers;
+using Citadel.Server.Gplatform;
+using Microsoft.AspNetCore.Builder;
 
 namespace SDK;
 
@@ -58,5 +59,10 @@ public static class Configuration
             .AddSingleton<ISystemInfoService, SystemInfoService>();
 
         return services;
+    }
+
+    public static void UseSdkModule(this WebApplication app)
+    {
+        app.MapGrpcService<ContainersGrpcService>();
     }
 }

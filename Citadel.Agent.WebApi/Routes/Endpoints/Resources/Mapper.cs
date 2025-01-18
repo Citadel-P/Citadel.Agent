@@ -2,7 +2,7 @@
 using SystemInfoView = WebApi.Routes.Endpoints.Resources.System.SystemInfoView;
 using SwarmInfoView = WebApi.Routes.Endpoints.Resources.System.SwarmInfoView;
 using SwarmPeerView = WebApi.Routes.Endpoints.Resources.System.SwarmPeerView;
-using Gplatform;
+using Citadel.Server.Gplatform;
 
 namespace WebApi.Controllers.V1.Resources;
 

@@ -1,7 +1,7 @@
 ﻿using Quartz;
 using Microsoft.Extensions.Logging;
 using SDK.Services;
-using Gplatform;
+using Citadel.Server.Gplatform;
 
 namespace SDK.JobTasks;
 
