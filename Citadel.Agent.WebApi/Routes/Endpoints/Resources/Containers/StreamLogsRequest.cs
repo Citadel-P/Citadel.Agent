@@ -1,5 +1,6 @@
 ﻿using SDK.Features.Containers.Queries;
 using System.ComponentModel.DataAnnotations;
+using Agent.Server.Containers;
 
 namespace WebApi.Routes.Endpoints.Resources.Containers;
 

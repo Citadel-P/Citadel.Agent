@@ -34,6 +34,7 @@ public static class Configuration
             })
             .ConfigurePrimaryHttpMessageHandler(SocketFactory.CreateMessageHandler);
 
+        services.AddGrpc();
         services
             .AddGrpcClient<gContainers.gContainersClient>(c =>
             {

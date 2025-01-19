@@ -1,4 +1,4 @@
-﻿using Citadel.Server.Gplatform;
+﻿using Citadel.Common;
 using Riok.Mapperly.Abstractions;
 
 namespace SDK.Mappers;

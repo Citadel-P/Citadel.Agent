@@ -1,4 +1,5 @@
-﻿using FluentValidation;
+﻿using Agent.Server.Containers;
+using FluentValidation;
 using Hosting.Common;
 using LightResults;
 using Mediator;
@@ -24,7 +25,7 @@ internal sealed class StreamContainerLogsHandler(ISchedulerFactory schedulerFact
     public async ValueTask<Result<string>> Handle(StreamContainerLogs query, CancellationToken cancellationToken)
     {
         var scheduler = await schedulerFactory.GetScheduler(cancellationToken);
-        if (query.RequestedLogAction == RequestedLogAction.START)
+        if (query.RequestedLogAction == RequestedLogAction.Start)
         {
             await scheduler.EnqueueContainerLogsJob(query.ContainerId, query.RequestId, logger, cancellationToken);
         }
@@ -35,10 +36,4 @@ internal sealed class StreamContainerLogsHandler(ISchedulerFactory schedulerFact
 
         return Result.Success(ContainerLogsJobExtension.GetJobKey(query.RequestId).Name);
     }
-}
-
-public enum RequestedLogAction
-{
-    START,
-    STOP
 }

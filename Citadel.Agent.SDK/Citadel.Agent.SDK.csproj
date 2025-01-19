@@ -16,14 +16,19 @@
 	<ItemGroup>
 		<PackageReference Include="Grpc.AspNetCore" Version="2.67.0" />
 		<PackageReference Include="Grpc.Net.ClientFactory" Version="2.67.0" />
-		<Protobuf Include="..\Citadel.Contracts\Citadel.Hosting.Common\Protos\Citadel.Server\containers.proto" GrpcServices="Client" Link="Protos\Citadel.Server\containers.proto" />
-		<Protobuf Include="..\Citadel.Contracts\Citadel.Hosting.Common\Protos\Citadel.Server\platform.proto" GrpcServices="Client" Link="Protos\Citadel.Server\platform.proto" />
+		<Protobuf Include="..\Citadel.Contracts\Citadel.Hosting.Common\Protos\citadel.containers.proto" GrpcServices="Client" Link="Protos\citadel.containers.proto" />
+		<Protobuf Include="..\Citadel.Contracts\Citadel.Hosting.Common\Protos\citadel.platform.proto" GrpcServices="Client" Link="Protos\citadel.platform.proto" />
 		
-		<Protobuf Include="..\Citadel.Contracts\Citadel.Hosting.Common\Protos\Agent.Server\a.containers.proto" GrpcServices="Server" Link="Protos\Agent.Server\a.containers.proto" />
+		<Protobuf Include="..\Citadel.Contracts\Citadel.Hosting.Common\Protos\agent.containers.proto" GrpcServices="Server" Link="Protos\agent.containers.proto" />
+		<Protobuf Include="..\Citadel.Contracts\Citadel.Hosting.Common\Protos\agent.platform.proto" GrpcServices="Server" Link="Protos\agent.platform.proto" />
+
+		<Protobuf Include="..\Citadel.Contracts\Citadel.Hosting.Common\Protos\Common\containers.proto" GrpcServices="None" Link="Protos\Common\containers.proto" />
+		<Protobuf Include="..\Citadel.Contracts\Citadel.Hosting.Common\Protos\Common\platforms.proto" GrpcServices="None" Link="Protos\Common\platforms.proto" />
 	</ItemGroup>
 
 	<ItemGroup>
 		<ProjectReference Include="..\Citadel.Contracts\Citadel.Hosting.Common\Citadel.Hosting.Common.csproj" />
+		<ProjectReference Include="..\Citadel.Contracts\Citadel.Hosting\Citadel.Hosting.csproj" />
   </ItemGroup>
 
 </Project>

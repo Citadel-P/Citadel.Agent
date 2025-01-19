@@ -1,4 +1,4 @@
-﻿using Citadel.Server.Gplatform;
+﻿using Citadel.Common;
 using LightResults;
 using Mediator;
 using SDK.Services;
