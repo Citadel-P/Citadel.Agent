@@ -1,7 +1,7 @@
 ﻿using Quartz;
 using Microsoft.Extensions.Logging;
 using SDK.Services;
-using Citadel.Server.Gplatform;
+using Citadel.Server.GPlatform;
 
 namespace SDK.JobTasks;
 
@@ -18,7 +18,7 @@ internal sealed class SystemInfoJob(ISystemInfoService systemInfoService, gPlatf
         try
         {
             var systemInfo = await systemInfoService.GetSystemInfo(context.CancellationToken);
-            await client.SystemInfoAsync(systemInfo, cancellationToken: context.CancellationToken);
+            await client.SystemInfoAsync(new Google.Protobuf.WellKnownTypes.Empty(), cancellationToken: context.CancellationToken);
         }
         catch (OperationCanceledException ex)
         {

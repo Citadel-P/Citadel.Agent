@@ -10,7 +10,7 @@ using SDK.JobTasks;
 using Microsoft.Extensions.Configuration;
 using SDK.Services;
 using Citadel.Server.Gcontainers;
-using Citadel.Server.Gplatform;
+using Citadel.Server.GPlatform;
 using Microsoft.AspNetCore.Builder;
 
 namespace SDK;
@@ -65,5 +65,6 @@ public static class Configuration
     public static void UseSdkModule(this WebApplication app)
     {
         app.MapGrpcService<ContainersGrpcService>();
+        app.MapGrpcService<PlatformGrpcService>();
     }
 }
