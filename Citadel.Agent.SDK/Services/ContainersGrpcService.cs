@@ -1,9 +1,9 @@
 ﻿using Agent.Server.Containers;
-using Citadel.Common;
 using Google.Protobuf.WellKnownTypes;
 using Grpc.Core;
 using Hosting.Extensions;
 using Mediator;
+using Microsoft.Extensions.Logging;
 using SDK.Features.Containers.Commands;
 using SDK.Features.Containers.Queries;
 
@@ -12,7 +12,12 @@ namespace SDK.Services;
 /// <summary>
 /// Grpc service for containers
 /// </summary>
-internal class ContainersGrpcService(IMediator mediator) : Containers.ContainersBase
+internal class ContainersGrpcService(
+    IMediator mediator, 
+    IDockerClient dockerClient, 
+    IStreamUtilService streamUtilService,
+    IMonitorEventsService monitorEventsService,
+    ILogger<ContainersGrpcService> logger) : Containers.ContainersBase
 {
     public override async Task<ContainersListReply> ListContainers(ContainersListMessage request, ServerCallContext context)
     {
@@ -28,14 +33,7 @@ internal class ContainersGrpcService(IMediator mediator) : Containers.Containers
         }
         var query = new ListContainers(request.All, request.Limit, request.Size, filters);
         var response = await mediator.Send(query, context.CancellationToken);
-        return GrpcEndpointHandlers.HandleResult(response, Mapper.Map);
-    }
-
-    public override async Task<StreamLogsReply> StreamContainerLogs(StreamLogsMessage request, ServerCallContext context)
-    {
-        var command = new StreamContainerLogs(request.ContainerId, Guid.Parse(request.RequestId), request.RequestedLogAction);
-        var result = await mediator.Send(command, context.CancellationToken);
-        return GrpcEndpointHandlers.HandleResult(result, Mapper.Map);
+        return GrpcEndpointHandlers.HandleResult(response, (v) => v);
     }
 
     public override async Task<Empty> StartContainers(ContainersId request, ServerCallContext context)
@@ -80,48 +78,45 @@ internal class ContainersGrpcService(IMediator mediator) : Containers.Containers
         return GrpcEndpointHandlers.HandleResultForNoContent<ContainersActionReply>(result);
     }
 
-}
-
-internal static class Mapper
-{
-    public static ContainersListReply Map(IEnumerable<ContainerSummary> containers)
+    /// <summary>
+    /// Monitoring the Daemon events
+    /// </summary>
+    public override async Task StreamDaemonEvent(Empty request, IServerStreamWriter<DaemonEventReply> responseStream, ServerCallContext context)
     {
-        return new ContainersListReply
+        try
         {
-            Containers = { containers.Select(Map) }
-        };
+            await foreach (var containerEvent in monitorEventsService.StreamEvents(context.CancellationToken))
+            {
+                if (containerEvent != null)
+                {
+                    await responseStream.WriteAsync(containerEvent, context.CancellationToken);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "{Message}", ex.Message);
+        }
     }
 
-    public static ContainerMessage Map(ContainerSummary container)
+    /// <summary>
+    /// Stream container logs
+    /// </summary>
+    public override async Task StreamContainerLogs(ContainerLogRequest request, IServerStreamWriter<ContainerLogReply> responseStream, ServerCallContext context)
     {
-        return new ContainerMessage
+        try
         {
-            Id = container.Id,
-            Name = container.Names.FirstOrDefault(),
-            Image = container.Image,
-            State = container.State,
-            Created = container.Created.Value,
-            Command = container.Command,
-            ImageID = container.ImageID,
-            SizeRootFs = container.SizeRootFs.Value,
-            SizeRw = container.SizeRw.Value,
-            Status = container.Status,
-            ContainerStatMessage = new ContainerStatMessage (),
-            Labels = { container.Labels.ToDictionary() },
-            Ports = { container.Ports.Select(Map) }
-        };
+            var stream = dockerClient.ContainerLogs(id: request.ContainerId, follow: true, stdout: true, stderr: true, since: 0, until: 0, timestamps: true, tail: "50", context.CancellationToken);
+            await foreach (var log in streamUtilService.MonitorStreamForMessagesAsync(stream, context.CancellationToken))
+            {
+                await responseStream.WriteAsync(new ContainerLogReply() { ContainerId = request.ContainerId, Log = log }, context.CancellationToken);
+                await Task.Delay(100, context.CancellationToken);
+            }
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "{Message}", ex.Message);
+        }
     }
 
-    public static PortMessage Map(Port port)
-    {
-        return new PortMessage
-        {
-            IP = port.IP,
-            PrivatePort = port.PrivatePort,
-            PublicPort = port.PublicPort.Value,
-            Type = port.Type.ToString()
-        };
-    }
-
-    public static StreamLogsReply Map(string jobId) { return new StreamLogsReply { JobId = jobId }; }
 }

@@ -24,7 +24,6 @@ internal class StreamUtilService : IStreamUtilService
 
         using (var stream = await streamTask)
         using (var reader = new StreamReader(stream, new UTF8Encoding(false)))
-        using (cancellationToken.Register(() => tcs.TrySetCanceled(cancellationToken)))
         {
             string line;
             while ((line = await await Task.WhenAny(reader.ReadLineAsync(), tcs.Task)) != null)

@@ -6,11 +6,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Refit;
 using SDK.Serializer;
 using Hosting.Common.Pipelines;
-using SDK.JobTasks;
 using Microsoft.Extensions.Configuration;
 using SDK.Services;
-using Citadel.Server.Gcontainers;
-using Citadel.Server.GPlatform;
 using Microsoft.AspNetCore.Builder;
 
 namespace SDK;
@@ -35,19 +32,8 @@ public static class Configuration
             .ConfigurePrimaryHttpMessageHandler(SocketFactory.CreateMessageHandler);
 
         services.AddGrpc();
-        services
-            .AddGrpcClient<gContainers.gContainersClient>(c =>
-            {
-                c.Address = new Uri(citadelUrl);
-            });
-        services
-            .AddGrpcClient<gPlatform.gPlatformClient>(c =>
-            {
-                c.Address = new Uri(citadelUrl);
-            });
-
+       
        services
-            .AddTaskJobs(configuration)
             .AddValidatorsFromAssembly(Assembly.GetExecutingAssembly(), includeInternalTypes: true, lifetime: ServiceLifetime.Singleton)
             .AddMediator(options =>
             {
@@ -57,7 +43,8 @@ public static class Configuration
             .AddSingleton<ICacheService, CacheService>()
             .AddSingleton<IStreamUtilService, StreamUtilService>()
             .AddSingleton<IContainerService, ContainerService>()
-            .AddSingleton<ISystemInfoService, SystemInfoService>();
+            .AddSingleton<ISystemInfoService, SystemInfoService>()
+            .AddSingleton<IMonitorEventsService, MonitorEventsService>();
 
         return services;
     }

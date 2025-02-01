@@ -1,15 +1,15 @@
-﻿using Citadel.Server.Gcontainers;
+﻿using Citadel.Common;
 
 namespace SDK.Mappers;
 
 public static partial class ContainerMapper
 {
-    public static IEnumerable<ContainerInfoMessage> Map(this ICollection<ContainerSummary> containers)
+    public static IEnumerable<ContainerMessage> Map(this ICollection<ContainerSummary> containers)
     => containers.Select(Map);
 
-    public static ContainerInfoMessage Map(this ContainerSummary container)
+    public static ContainerMessage Map(this ContainerSummary container)
     {
-        return new ContainerInfoMessage()
+        return new ContainerMessage()
         {
             Id = container.Id,
             Name = container.Names.ElementAt(0),
