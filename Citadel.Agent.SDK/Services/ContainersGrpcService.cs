@@ -115,7 +115,14 @@ internal class ContainersGrpcService(
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "{Message}", ex.Message);
+            if (context.CancellationToken.IsCancellationRequested)
+            {
+                logger.LogInformation("Stream canceled for container {ContainerId}", request.ContainerId);
+            }
+            else
+            {
+                logger.LogError(ex, "{Message}", ex.Message);
+            }
         }
     }
 

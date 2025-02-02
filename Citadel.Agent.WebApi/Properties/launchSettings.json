@@ -4,8 +4,7 @@
             "commandName": "Project",
             "launchBrowser": true,
             "environmentVariables": {
-                "ASPNETCORE_ENVIRONMENT": "Development",
-                "CitadelUrl": "http://172.24.240.1:8000"
+                "ASPNETCORE_ENVIRONMENT": "Development"
             },
             "dotnetRunMessages": true,
             "applicationUrl": "http://localhost:5001"
@@ -16,8 +15,7 @@
             "launchUrl": "{Scheme}://{ServiceHost}:{ServicePort}",
             "publishAllPorts": true,
             "environmentVariables": {
-                "ASPNETCORE_ENVIRONMENT": "Development",
-                "CitadelUrl": "http://172.23.80.1:8001"
+                "ASPNETCORE_ENVIRONMENT": "Development"
             }
         }
     }

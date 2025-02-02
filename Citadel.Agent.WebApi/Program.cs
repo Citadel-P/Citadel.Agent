@@ -1,7 +1,6 @@
 using Hosting;
 using Microsoft.AspNetCore.Http.Json;
 using SDK;
-using SDK.Serializer;
 using WebApi.Helpers;
 
 internal class Program
@@ -20,7 +19,7 @@ internal class Program
         {
             builder.Services
                 .AddMemoryCache()
-                .RegisterSdkModule(builder.Configuration)
+                .RegisterSdkModule()
                 .AddHealthChecks();
         }
 

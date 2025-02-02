@@ -17,9 +17,8 @@ public static class Configuration
     /// <summary>
     /// Add SDK dependencies to DI container.
     /// </summary>
-    public static IServiceCollection RegisterSdkModule(this IServiceCollection services, IConfiguration configuration)
+    public static IServiceCollection RegisterSdkModule(this IServiceCollection services)
     {
-        var citadelUrl = Environment.GetEnvironmentVariable("CitadelUrl");
         services
             .AddRefitClient<IDockerClient>(new RefitSettings()
             {
