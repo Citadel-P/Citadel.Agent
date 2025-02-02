@@ -4,7 +4,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
 	<RootNamespace>WebApi</RootNamespace>
     <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
+	<DockerfileFile>..\Dockerfile</DockerfileFile>
 	<DockerfileRunArguments>-p 9000:9000 -v "/var/run/docker.sock:/var/run/docker.sock"</DockerfileRunArguments>
+  <ContainerRepository>citadel-agent</ContainerRepository>
   </PropertyGroup>
 
   <ItemGroup>
@@ -12,7 +14,6 @@
   </ItemGroup>
 
   <ItemGroup>
-	<ProjectReference Include="..\Citadel.Contracts\Citadel.Hosting\Citadel.Hosting.csproj" />
     <ProjectReference Include="..\Citadel.Agent.SDK\Citadel.Agent.SDK.csproj" />
   </ItemGroup>
 
