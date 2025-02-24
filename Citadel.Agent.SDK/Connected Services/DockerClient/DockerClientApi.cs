@@ -19,6 +19,8 @@ namespace SDK
     /// 2- The generated return type of <see cref="IDockerClient.ContainerStats"/> is object, a custom return type has been created for this
     /// 3- The generated return type of <see cref="IDockerClient.SystemEvents"/> is EventMessage, it has been updated to 'Stream' type
     /// 4- Deserialization from enum to string has issues in AOT, JsonStringEnumConverter has been replaced with JsonStringEnumConverter<enum>
+    /// 5- Nullable Enum types has been replaced with string types
+    /// 6- Some anonymous type has been replaced with empty struct
     /// if you were to regenerate this Docker client, you must keep the changes above
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("Refitter", "1.0.2.0")]
@@ -3653,8 +3655,7 @@ namespace SDK
         /// </summary>
 
         [JsonPropertyName("Type")]
-        [JsonConverter(typeof(JsonStringEnumConverter<MountPointType>))]
-        public MountPointType? Type { get; set; }
+        public string Type { get; set; }
 
         /// <summary>
         /// Name is the name reference to the underlying data defined by `Source`
@@ -3828,8 +3829,7 @@ namespace SDK
         /// </summary>
 
         [JsonPropertyName("Type")]
-        [JsonConverter(typeof(JsonStringEnumConverter<MountType>))]
-        public MountType? Type { get; set; }
+        public string Type { get; set; }
 
         /// <summary>
         /// Whether the mount should be read-only.
@@ -3889,8 +3889,7 @@ namespace SDK
         /// </summary>
 
         [JsonPropertyName("Name")]
-        [JsonConverter(typeof(JsonStringEnumConverter<RestartPolicyName>))]
-        public RestartPolicyName? Name { get; set; }
+        public string Name { get; set; }
 
         /// <summary>
         /// If `on-failure` is used, the number of times to retry before giving up.
@@ -4340,8 +4339,7 @@ namespace SDK
         /// </summary>
 
         [JsonPropertyName("Status")]
-        [JsonConverter(typeof(JsonStringEnumConverter<HealthStatus>))]
-        public HealthStatus? Status { get; set; }
+        public string Status { get; set; }
 
         /// <summary>
         /// FailingStreak is the number of consecutive failures
@@ -4571,8 +4569,7 @@ namespace SDK
         /// </summary>
 
         [JsonPropertyName("CgroupnsMode")]
-        [JsonConverter(typeof(JsonStringEnumConverter<HostConfigCgroupnsMode>))]
-        public HostConfigCgroupnsMode? CgroupnsMode { get; set; }
+        public string CgroupnsMode { get; set; }
 
         /// <summary>
         /// A list of DNS servers for the container to use.
@@ -4777,8 +4774,7 @@ namespace SDK
         /// </summary>
 
         [JsonPropertyName("Isolation")]
-        [JsonConverter(typeof(JsonStringEnumConverter<HostConfigIsolation>))]
-        public HostConfigIsolation? Isolation { get; set; }
+        public string Isolation { get; set; }
 
         /// <summary>
         /// The list of paths to be masked inside the container (this overrides
@@ -4866,7 +4862,7 @@ namespace SDK
         /// </summary>
 
         [JsonPropertyName("ExposedPorts")]
-        public IDictionary<string, Anonymous3> ExposedPorts { get; set; }
+        public IDictionary<string, EmptyStruct> ExposedPorts { get; set; }
 
         /// <summary>
         /// Attach standard streams to a TTY, including `stdin` if it is not closed.
@@ -4934,7 +4930,7 @@ namespace SDK
         /// </summary>
 
         [JsonPropertyName("Volumes")]
-        public IDictionary<string, Anonymous4> Volumes { get; set; }
+        public IDictionary<string, EmptyStruct> Volumes { get; set; }
 
         /// <summary>
         /// The working directory for commands to run in.
@@ -7819,8 +7815,7 @@ namespace SDK
         /// </summary>
 
         [JsonPropertyName("Status")]
-        [JsonConverter(typeof(JsonStringEnumConverter<ContainerStateStatus>))]
-        public ContainerStateStatus? Status { get; set; }
+        public string Status { get; set; }
 
         /// <summary>
         /// Whether this container is running.
@@ -10351,8 +10346,7 @@ namespace SDK
         /// </summary>
 
         [JsonPropertyName("Propagation")]
-        [JsonConverter(typeof(JsonStringEnumConverter<BindOptionsPropagation>))]
-        public BindOptionsPropagation? Propagation { get; set; }
+        public string Propagation { get; set; }
 
         /// <summary>
         /// Disable recursive bind mount.
@@ -10537,14 +10531,13 @@ namespace SDK
     {
 
         [JsonPropertyName("Type")]
-        [JsonConverter(typeof(JsonStringEnumConverter<LogConfigType>))]
-        public LogConfigType? Type { get; set; }
+        public string Type { get; set; }
 
         [JsonPropertyName("Config")]
         public IDictionary<string, string> Config { get; set; }
 
     }
-
+    
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public enum HostConfigCgroupnsMode
     {

@@ -3,7 +3,7 @@ using System.Text.Json.Serialization.Metadata;
 
 namespace SDK.Serializer;
 
-[JsonSourceGenerationOptions(GenerationMode = JsonSourceGenerationMode.Default)]
+[JsonSourceGenerationOptions(GenerationMode = JsonSourceGenerationMode.Default, UseStringEnumConverter = true)]
 [JsonSerializable(typeof(string[]))]
 [JsonSerializable(typeof(ContainerSummary))]
 [JsonSerializable(typeof(Port))]
@@ -26,6 +26,26 @@ namespace SDK.Serializer;
 [JsonSerializable(typeof(NamedResourceSpec))]
 [JsonSerializable(typeof(DiscreteResourceSpec))]
 [JsonSerializable(typeof(ICollection<ContainerSummary>))]
+[JsonSerializable(typeof(ContainerInspectResponse))]
+[JsonSerializable(typeof(GraphDriverData))]
+[JsonSerializable(typeof(ContainerState))]
+[JsonSerializable(typeof(HostConfig))]
+[JsonSerializable(typeof(LogConfig))]
+[JsonSerializable(typeof(PortMap))]
+[JsonSerializable(typeof(Dictionary<string, ICollection<PortBinding>>))]
+[JsonSerializable(typeof(PortBinding))]
+[JsonSerializable(typeof(RestartPolicy))]
+[JsonSerializable(typeof(Resources))]
+[JsonSerializable(typeof(ICollection<BlkioWeightDevice>))]
+[JsonSerializable(typeof(BlkioWeightDevice))]
+[JsonSerializable(typeof(ThrottleDevice))]
+[JsonSerializable(typeof(DeviceMapping))]
+[JsonSerializable(typeof(DeviceRequest))]
+[JsonSerializable(typeof(Ulimits))]
+[JsonSerializable(typeof(Mount))]
+[JsonSerializable(typeof(BindOptions))]
+[JsonSerializable(typeof(VolumeOptions))]
+[JsonSerializable(typeof(DriverConfig))]
 internal partial class ContainersContext : JsonSerializerContext
 {
 }

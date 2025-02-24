@@ -196,3 +196,7 @@ public class MemoryStats // (types.MemoryStats)
     [JsonPropertyName("privateworkingset")]
     public ulong PrivateWorkingSet { get; init; }
 }
+
+public struct EmptyStruct
+{
+}

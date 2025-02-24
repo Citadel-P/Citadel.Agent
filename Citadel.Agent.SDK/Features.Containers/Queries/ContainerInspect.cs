@@ -4,7 +4,6 @@ using Hosting.Common;
 using LightResults;
 using Mediator;
 using SDK.Mappers;
-using SDK.Services;
 
 namespace SDK.Features.Containers.Queries;
 
@@ -17,9 +16,7 @@ public sealed record ContainerInspect(string ContainerId) : IQuery<Result<Contai
     }
 }
 
-internal sealed class InspectContainerHandler(
-    IDockerClient dockerClient,
-    ICacheService cacheService) : IQueryHandler<ContainerInspect, Result<ContainerInspectReply>>
+internal sealed class InspectContainerHandler(IDockerClient dockerClient) : IQueryHandler<ContainerInspect, Result<ContainerInspectReply>>
 {
     public async ValueTask<Result<ContainerInspectReply>> Handle(ContainerInspect query, CancellationToken cancellationToken)
     {

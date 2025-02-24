@@ -1,5 +1,4 @@
 ﻿using Citadel.Common;
-using Riok.Mapperly.Abstractions;
 
 namespace SDK.Mappers;
 
@@ -35,11 +34,276 @@ public static partial class ContainerMapper
             PublicPort = port.PublicPort ?? 0,
             Type = port.Type.ToString()
         };
-
-}
-
-[Mapper(RequiredMappingStrategy = RequiredMappingStrategy.Source)]
-internal static partial class Mapper
-{
-    public static partial ContainerInspectReply Map(this ContainerInspectResponse response);
+    public static ContainerInspectReply Map(this ContainerInspectResponse response)
+    {
+        return new ContainerInspectReply()
+        {
+            Id = response.Id,
+            Name = response.Name,
+            Image = response.Image,
+            AppArmorProfile = response.AppArmorProfile,
+            Args = { response.Args ?? [] },
+            Created = response.Created,
+            Config = response.Config?.Map(),
+            Driver = response.Driver,
+            ExecIDs = { response.ExecIDs ?? [] },
+            GraphDriver = response.GraphDriver?.Map(),
+            HostConfig = response.HostConfig?.Map(),
+            HostnamePath = response.HostnamePath,
+            HostsPath = response.HostsPath,
+            LogPath = response.LogPath,
+            MountLabel = response.MountLabel,
+            Path = response.Path,
+            SizeRw = response.SizeRw,
+            Mounts = { response.Mounts?.Map() ?? [] },
+            NetworkSettings = response.NetworkSettings?.Map(),
+            ProcessLabel = response.ProcessLabel,
+            ResolvConfPath = response.ResolvConfPath,
+            RestartCount = response.RestartCount,
+            SizeRootFs = response.SizeRootFs,
+            Platform = response.Platform,
+            State = response.State?.Map(),
+        };
+    }
+    public static Citadel.Common.HostConfig Map(this HostConfig hostConfig)
+        => new()
+        {
+            Annotations = { hostConfig.Annotations ?? new Dictionary<string, string>() },
+            AutoRemove = hostConfig.AutoRemove,
+            Binds = { hostConfig.Binds ?? [] },
+            CapAdd = { hostConfig.CapAdd ?? [] },
+            CapDrop = { hostConfig.CapDrop ?? [] },
+            Cgroup = hostConfig.Cgroup,
+            CgroupnsMode = hostConfig.CgroupnsMode,
+            ConsoleSize = { hostConfig.ConsoleSize ?? [] },
+            ContainerIDFile = hostConfig.ContainerIDFile,
+            CpuCount = hostConfig.CpuCount,
+            CpuPercent = hostConfig.CpuPercent,
+            CpuPeriod = hostConfig.CpuPeriod,
+            Dns = { hostConfig.Dns ?? [] },
+            DnsOptions = { hostConfig.DnsOptions ?? [] },
+            DnsSearch = { hostConfig.DnsSearch ?? [] },
+            ExtraHosts = { hostConfig.ExtraHosts ?? [] },
+            GroupAdd = { hostConfig.GroupAdd ?? [] },
+            IOMaximumBandwidth = hostConfig.IOMaximumBandwidth,
+            IpcMode = hostConfig.IpcMode,
+            Isolation = hostConfig.Isolation,
+            KernelMemoryTCP = hostConfig.KernelMemoryTCP,
+            Links = { hostConfig.Links ?? [] },
+            LogConfig = hostConfig.LogConfig?.Map(),
+            MaskedPaths = { hostConfig.MaskedPaths ?? [] },
+            Memory = hostConfig.Memory,
+            MemoryReservation = hostConfig.MemoryReservation,
+            MemorySwap = hostConfig.MemorySwap,
+            MemorySwappiness = hostConfig.MemorySwappiness,
+            NanoCpus = hostConfig.NanoCpus,
+            NetworkMode = hostConfig.NetworkMode,
+            OomScoreAdj = hostConfig.OomScoreAdj,
+            PidMode = hostConfig.PidMode,
+            PidsLimit = hostConfig.PidsLimit,
+            PortBindings = { hostConfig.PortBindings?.Map() ?? [] },
+            Privileged = hostConfig.Privileged,
+            PublishAllPorts = hostConfig.PublishAllPorts,
+            ReadonlyRootfs = hostConfig.ReadonlyRootfs,
+            RestartPolicy = hostConfig.RestartPolicy.Map(),
+            Runtime = hostConfig.Runtime,
+            SecurityOpt = { hostConfig.SecurityOpt ?? [] },
+            ShmSize = hostConfig.ShmSize ?? 0,
+            StorageOpt = { hostConfig.StorageOpt ?? new Dictionary<string, string>() },
+            Sysctls = { hostConfig.Sysctls ?? new Dictionary<string, string>() },
+            Tmpfs = { hostConfig.Tmpfs ?? new Dictionary<string, string>() },
+            Ulimits = { hostConfig.Ulimits?.Map() ?? [] },
+            UsernsMode = hostConfig.UsernsMode,
+            VolumesFrom = { hostConfig.VolumesFrom ?? [] },
+            VolumeDriver = hostConfig.VolumeDriver,
+            Mounts = { hostConfig.Mounts?.Map() ?? [] },
+            ReadonlyPaths = { hostConfig.ReadonlyPaths ?? [] },
+            UTSMode = hostConfig.UTSMode,
+        };
+    public static IEnumerable<Citadel.Common.Mount> Map(this IEnumerable<Mount> mounts) => mounts.Select(Map);
+    public static Citadel.Common.Mount Map(this Mount mount)
+        => new()
+        {
+            Type = mount.Type,
+            Source = mount.Source,
+            Target = mount.Target,
+            ReadOnly = mount.ReadOnly,
+            Consistency = mount.Consistency,
+            BindOptions = mount.BindOptions?.Map(),
+            VolumeOptions = mount.VolumeOptions?.Map(),
+        };
+    public static Citadel.Common.VolumeOptions Map(this VolumeOptions volumeOptions) 
+        => new ()
+        {
+            NoCopy = volumeOptions.NoCopy,
+            Labels = { volumeOptions.Labels ?? new Dictionary<string, string>() },
+            DriverConfig = volumeOptions.DriverConfig?.Map(),
+            Subpath = volumeOptions.Subpath,
+        };
+    public static Citadel.Common.DriverConfig Map(this DriverConfig driverConfig)
+        => new()
+        {
+            Name = driverConfig.Name,
+            Options = { driverConfig.Options },
+        };
+    public static Citadel.Common.BindOptions Map(this BindOptions bindOptions) => new()
+    {
+        Propagation = bindOptions.Propagation,
+        NonRecursive = bindOptions.NonRecursive
+    };
+    public static IEnumerable<Citadel.Common.Ulimits> Map(this IEnumerable<Ulimits> ulimits)
+        => ulimits.Select(Map);
+    public static Citadel.Common.Ulimits Map(this Ulimits ulimits)
+        => new()
+        {
+            Hard = ulimits.Hard,
+            Name = ulimits.Name,
+            Soft = ulimits.Soft
+        };
+    public static Citadel.Common.LogConfig Map(this LogConfig logConfig)
+        => new()
+        {
+            Config = { logConfig.Config ?? new Dictionary<string, string>() },
+            Type = logConfig.Type
+        };
+    public static Citadel.Common.RestartPolicy Map(this RestartPolicy restartPolicy)
+        => new()
+        {
+            MaximumRetryCount = restartPolicy.MaximumRetryCount,
+            Name = restartPolicy.Name
+        };
+    public static Citadel.Common.GraphDriverData Map(this GraphDriverData graphDriverData)
+        => new()
+        {
+            Data = { graphDriverData.Data ?? new Dictionary<string, string>() },
+            Name = graphDriverData.Name
+        };
+    public static Citadel.Common.ContainerConfig Map(this ContainerConfig containerConfig)
+        => new()
+        {
+            AttachStderr = containerConfig.AttachStderr,
+            AttachStdin = containerConfig.AttachStdin,
+            AttachStdout = containerConfig.AttachStdout,
+            Cmd = { containerConfig.Cmd ?? [] },
+            Domainname = containerConfig.Domainname,
+            Entrypoint = { containerConfig.Entrypoint ?? [] },
+            Env = { containerConfig.Env ?? [] },
+            ExposedPorts = { containerConfig.ExposedPorts?.Map() ?? [] },
+            Hostname = containerConfig.Hostname,
+            Image = containerConfig.Image,
+            Labels = { containerConfig.Labels ?? new Dictionary<string, string>() },
+            MacAddress = containerConfig.MacAddress,
+            NetworkDisabled = containerConfig.NetworkDisabled,
+            OnBuild = { containerConfig.OnBuild ?? [] },
+            OpenStdin = containerConfig.OpenStdin,
+            StdinOnce = containerConfig.StdinOnce,
+            Tty = containerConfig.Tty,
+            User = containerConfig.User,
+            Volumes = { containerConfig.Volumes?.Map() ?? [] },
+            WorkingDir = containerConfig.WorkingDir
+        };
+    public static IEnumerable<string> Map(this IDictionary<string, EmptyStruct> pairs) => pairs.Select(s => s.Key);
+    public static IEnumerable<Citadel.Common.MountPoint> Map(this IEnumerable<MountPoint> mounts)
+        => mounts.Select(Map);
+    public static Citadel.Common.MountPoint Map (this MountPoint mount)
+        => new()
+        {
+            Destination = mount.Destination,
+            Driver = mount.Driver,
+            Mode = mount.Mode,
+            Name = mount.Name,
+            Propagation = mount.Propagation,
+            RW = mount.RW,
+            Source = mount.Source,
+            Type = mount.Type
+        };
+    public static Citadel.Common.ContainerState Map(this ContainerState containerState)
+        => new()
+        {
+            Dead = containerState.Dead,
+            Error = containerState.Error,
+            ExitCode = containerState.ExitCode,
+            FinishedAt = containerState.FinishedAt,
+            OOMKilled = containerState.OOMKilled,
+            Paused = containerState.Paused,
+            Pid = containerState.Pid,
+            Restarting = containerState.Restarting,
+            Running = containerState.Running,
+            StartedAt = containerState.StartedAt,
+            Status = containerState.Status,
+        };
+    public static Citadel.Common.NetworkSettings Map(this NetworkSettings networkSettings)
+        => new()
+        {
+            Bridge = networkSettings.Bridge,
+            SandboxID = networkSettings.SandboxID,
+            HairpinMode = networkSettings.HairpinMode,
+            LinkLocalIPv6Address = networkSettings.LinkLocalIPv6Address,
+            LinkLocalIPv6PrefixLen = networkSettings.LinkLocalIPv6PrefixLen,
+            Ports = { networkSettings.Ports?.Map() ?? [] },
+            SandboxKey = networkSettings.SandboxKey,
+            SecondaryIPAddresses = { networkSettings.SecondaryIPAddresses?.Map() ?? [] },
+            EndpointID = networkSettings.EndpointID,
+            Gateway = networkSettings.Gateway,
+            GlobalIPv6Address = networkSettings.GlobalIPv6Address,
+            GlobalIPv6PrefixLen = networkSettings.GlobalIPv6PrefixLen,
+            IpAddress = networkSettings.IPAddress,
+            IpPrefixLen = networkSettings.IPPrefixLen,
+            Ipv6Gateway = networkSettings.IPv6Gateway,
+            MacAddress = networkSettings.MacAddress,
+            Networks = { networkSettings.Networks?.Map() ?? [] }
+        };
+    public static IEnumerable<MapFieldPortBinding> Map(this PortMap ports)
+    {
+        foreach (var port in ports)
+        {
+            foreach (var binding in port.Value)
+            {
+                yield return new MapFieldPortBinding()
+                {
+                    Key = port.Key,
+                    Value =
+                    {
+                        new Citadel.Common.PortBinding()
+                        {
+                            HostIP = binding.HostIp,
+                            HostPort = binding.HostPort
+                        }
+                    }
+                };
+            }
+        }
+    }
+    public static IEnumerable<MapFieldNetwork> Map(this IDictionary<string, EndpointSettings> networks)
+    {
+        foreach (var network in networks)
+        {
+            yield return new MapFieldNetwork()
+            {
+                Key = network.Key,
+                Value = network.Value?.Map()
+            };
+        }
+    }
+    public static Citadel.Common.EndpointSettings Map(this EndpointSettings endpointSettings)
+        => new ()
+        {
+            Aliases = { endpointSettings.Aliases ?? [] },
+            EndpointID = endpointSettings.EndpointID,
+            Gateway = endpointSettings.Gateway,
+            GlobalIPv6Address = endpointSettings.GlobalIPv6Address,
+            GlobalIPv6PrefixLen = endpointSettings.GlobalIPv6PrefixLen,
+            IpAddress = endpointSettings.IPAddress,
+            IpPrefixLen = endpointSettings.IPPrefixLen,
+            Ipv6Gateway = endpointSettings.IPv6Gateway,
+            Links = { endpointSettings.Links ?? [] },
+            MacAddress = endpointSettings.MacAddress,
+            NetworkID = endpointSettings.NetworkID
+        };
+    public static IEnumerable<Citadel.Common.Address> Map(this IEnumerable<Address> addresses) => addresses.Select(Map);
+    public static Citadel.Common.Address Map(this Address address) => new()
+    {
+        Addr = address.Addr,
+        PrefixLen = address.PrefixLen
+    };
 }
