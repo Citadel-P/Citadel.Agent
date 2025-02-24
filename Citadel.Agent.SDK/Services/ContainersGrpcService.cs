@@ -1,4 +1,5 @@
 ﻿using Agent.Server.Containers;
+using Citadel.Common;
 using Google.Protobuf.WellKnownTypes;
 using Grpc.Core;
 using Hosting.Extensions;
@@ -31,7 +32,7 @@ internal class ContainersGrpcService(
             }
             filters.Add(filter.Key, result);
         }
-        var query = new ListContainers(request.All, request.Limit, request.Size, filters);
+        var query = new ContainersList(request.All, request.Limit, request.Size, filters);
         var response = await mediator.Send(query, context.CancellationToken);
         return GrpcEndpointHandlers.HandleResult(response, (v) => v);
     }
@@ -126,4 +127,12 @@ internal class ContainersGrpcService(
         }
     }
 
+    /// <summary>
+    /// Inspect container
+    /// </summary>
+    public override async Task<ContainerInspectReply> InspectContainer(InspectContainerRequest request, ServerCallContext context)
+    {
+        var reply = await mediator.Send(new ContainerInspect(request.ContainerId), context.CancellationToken);
+        return GrpcEndpointHandlers.HandleResult(reply, (v) => v);
+    }
 }

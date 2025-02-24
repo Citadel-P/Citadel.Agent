@@ -1,4 +1,5 @@
 ﻿using Citadel.Common;
+using Riok.Mapperly.Abstractions;
 
 namespace SDK.Mappers;
 
@@ -35,4 +36,10 @@ public static partial class ContainerMapper
             Type = port.Type.ToString()
         };
 
+}
+
+[Mapper(RequiredMappingStrategy = RequiredMappingStrategy.Source)]
+internal static partial class Mapper
+{
+    public static partial ContainerInspectReply Map(this ContainerInspectResponse response);
 }

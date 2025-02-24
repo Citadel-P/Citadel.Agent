@@ -9,7 +9,7 @@ using Agent.Server.Containers;
 
 namespace SDK.Features.Containers.Queries;
 
-public sealed record ListContainers(
+public sealed record ContainersList(
     bool? All,
     int? Limit,
     bool? Size,
@@ -18,9 +18,9 @@ public sealed record ListContainers(
 internal sealed class ListContainersHandler(
     IDockerClient dockerClient, 
     ICacheService cacheService, 
-    IContainerService containerService) : IQueryHandler<ListContainers, Result<ContainersListReply>>
+    IContainerService containerService) : IQueryHandler<ContainersList, Result<ContainersListReply>>
 {
-    public async ValueTask<Result<ContainersListReply>> Handle(ListContainers query, CancellationToken cancellationToken)
+    public async ValueTask<Result<ContainersListReply>> Handle(ContainersList query, CancellationToken cancellationToken)
     {
         try
         {
