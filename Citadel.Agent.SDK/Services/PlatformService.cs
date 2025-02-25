@@ -4,13 +4,13 @@ using Citadel.Common;
 
 namespace SDK.Services;
 
-public interface ISystemInfoService
+public interface IPlatformService
 {
-    Task<SystemInfoMessage> GetSystemInfo(CancellationToken cancellationToken);
+    Task<PlatformInfoMessage> GetPltaformInfo(CancellationToken cancellationToken);
 }
-internal class SystemInfoService(IDockerClient dockerClient, IContainerService containerService) : ISystemInfoService
+internal class PlatformService(IDockerClient dockerClient, IContainerService containerService) : IPlatformService
 {
-    public async Task<SystemInfoMessage> GetSystemInfo(CancellationToken cancellationToken)
+    public async Task<PlatformInfoMessage> GetPltaformInfo(CancellationToken cancellationToken)
     {
         var sysInfo = await dockerClient.SystemInfo(cancellationToken);
         var networks = dockerClient.NetworkList(null, cancellationToken);
@@ -19,7 +19,7 @@ internal class SystemInfoService(IDockerClient dockerClient, IContainerService c
 
         await Task.WhenAll(stats, networks, volumes);
 
-        SystemInfoMessage message = SystemInfoMapper.ResponseToMessage(sysInfo);
+        PlatformInfoMessage message = SystemInfoMapper.ResponseToMessage(sysInfo);
         message.Id = sysInfo.ID;
         message.AgentVersion = Constants.GetAssemblyVersion;
         message.MemoryUsage = stats.Result.MemUsage ?? 0;

@@ -42,7 +42,7 @@ public static class Configuration
             .AddSingleton<ICacheService, CacheService>()
             .AddSingleton<IStreamUtilService, StreamUtilService>()
             .AddSingleton<IContainerService, ContainerService>()
-            .AddSingleton<ISystemInfoService, SystemInfoService>()
+            .AddSingleton<IPlatformService, PlatformService>()
             .AddSingleton<IMonitorEventsService, MonitorEventsService>();
 
         return services;

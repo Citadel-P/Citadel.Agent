@@ -5,11 +5,11 @@ using Grpc.Core;
 
 namespace SDK.Services;
 
-internal class PlatformGrpcService(ISystemInfoService systemInfoService) : gPlatform.gPlatformBase
+internal class PlatformGrpcService(IPlatformService systemInfoService) : gPlatform.gPlatformBase
 {
-    public override async Task<SystemInfoMessage> GetSystemInfo(Empty request, ServerCallContext context)
+    public override async Task<PlatformInfoMessage> GetPlatformInfo(Empty request, ServerCallContext context)
     {
-        var systemInfo = await systemInfoService.GetSystemInfo(context.CancellationToken);
+        var systemInfo = await systemInfoService.GetPltaformInfo(context.CancellationToken);
         return systemInfo;
     }
 }
