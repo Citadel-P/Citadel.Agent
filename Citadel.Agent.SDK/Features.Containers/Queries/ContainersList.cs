@@ -17,7 +17,6 @@ public sealed record ContainersList(
 
 internal sealed class ListContainersHandler(
     IDockerClient dockerClient, 
-    ICacheService cacheService, 
     IContainerService containerService) : IQueryHandler<ContainersList, Result<ContainersListReply>>
 {
     public async ValueTask<Result<ContainersListReply>> Handle(ContainersList query, CancellationToken cancellationToken)
@@ -31,14 +30,12 @@ internal sealed class ListContainersHandler(
             }
             ContainersListReply message = new()
             {
-                Created = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
-                Id = await cacheService.GetDaemonId(cancellationToken),
                 Containers = { ContainerMapper.Map(await dockerClient.ContainerList(query.All, query.Limit, query.Size, filters, cancellationToken)) }
             };
 
-            await Parallel.ForEachAsync(message.Containers.Where(s => s.State == Constants.ContainerStatRunning), async (container, token) =>
+            await Parallel.ForEachAsync(message.Containers.Where(s => s.State == Constants.ContainerStatRunning), cancellationToken, async (container, token) =>
             {
-                var stats = await containerService.GetStats(container.Id, cancellationToken);
+                var stats = await containerService.GetStats(container.Id, token);
                 container.ContainerStatMessage = new ContainerStatMessage()
                 {
                     MemoryUsage = stats.MemoryUsage,
