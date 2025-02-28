@@ -13,7 +13,7 @@ internal sealed class GetPlatformInfoHandler(IPlatformService platformService) :
     {
         try
         {
-            var response = await platformService.GetPltaformInfo(cancellationToken);
+            var response = await platformService.GetPlatformInfo(cancellationToken);
             return Result.Success(response);
         }
         catch (Exception ex)

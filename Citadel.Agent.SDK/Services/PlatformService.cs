@@ -6,11 +6,11 @@ namespace SDK.Services;
 
 public interface IPlatformService
 {
-    Task<PlatformInfoMessage> GetPltaformInfo(CancellationToken cancellationToken);
+    Task<PlatformInfoMessage> GetPlatformInfo(CancellationToken cancellationToken);
 }
 internal class PlatformService(IDockerClient dockerClient, IContainerService containerService) : IPlatformService
 {
-    public async Task<PlatformInfoMessage> GetPltaformInfo(CancellationToken cancellationToken)
+    public async Task<PlatformInfoMessage> GetPlatformInfo(CancellationToken cancellationToken)
     {
         var sysInfo = await dockerClient.SystemInfo(cancellationToken);
         var networks = dockerClient.NetworkList(null, cancellationToken);

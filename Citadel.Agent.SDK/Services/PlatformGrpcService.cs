@@ -9,7 +9,7 @@ internal class PlatformGrpcService(IPlatformService systemInfoService) : gPlatfo
 {
     public override async Task<PlatformInfoMessage> GetPlatformInfo(Empty request, ServerCallContext context)
     {
-        var systemInfo = await systemInfoService.GetPltaformInfo(context.CancellationToken);
+        var systemInfo = await systemInfoService.GetPlatformInfo(context.CancellationToken);
         return systemInfo;
     }
 }
