@@ -6,6 +6,7 @@ using Mediator;
 using SDK.Mappers;
 using SDK.Services;
 using Agent.Server.Containers;
+using Hosting.Common.ErrorTypes;
 
 namespace SDK.Features.Containers.Queries;
 
@@ -46,11 +47,11 @@ internal sealed class ListContainersHandler(
                 };
             });
 
-            return Result.Success(message);
+            return message;
         }
         catch (Exception ex)
         {
-            return Result.Failure<ContainersListReply>(ex.Message);
+            return Result.Failure<ContainersListReply>(new InternalServerError(ex.Message));
         }
     }
 }

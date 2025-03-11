@@ -11,7 +11,7 @@ using SDK.Features.Containers.Queries;
 namespace SDK.Services;
 
 /// <summary>
-/// Grpc service for containers
+/// Grpc service to manage docker containers
 /// </summary>
 internal class ContainersGrpcService(
     IMediator mediator, 

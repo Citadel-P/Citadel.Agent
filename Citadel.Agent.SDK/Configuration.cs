@@ -52,5 +52,6 @@ public static class Configuration
     {
         app.MapGrpcService<ContainersGrpcService>();
         app.MapGrpcService<PlatformGrpcService>();
+        app.MapGrpcService<ImagesGrpcService>();
     }
 }
