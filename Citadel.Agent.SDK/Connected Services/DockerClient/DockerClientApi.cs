@@ -17,10 +17,11 @@ namespace SDK
     /// This refit interface has been generate by Refitter, but some manual changes has been made:
     /// 1- The Task model class has been renamed to Task1 
     /// 2- The generated return type of <see cref="IDockerClient.ContainerStats"/> is object, a custom return type has been created for this
-    /// 3- The generated return type of <see cref="IDockerClient.SystemEvents"/> is EventMessage, it has been updated to 'Stream' type
+    /// 3- The generated return type of <see cref="IDockerClient.SystemEvents"/> is EventMessage, it has been updated to <see cref="Stream"/> type
     /// 4- Deserialization from enum to string has issues in AOT, JsonStringEnumConverter has been replaced with JsonStringEnumConverter<enum>
     /// 5- Nullable Enum types has been replaced with string types
     /// 6- Some anonymous type has been replaced with empty struct
+    /// 7- The generated return type of <see cref="IDockerClient.ImageCreate"/> has been set to <see cref="Stream"/>
     /// if you were to regenerate this Docker client, you must keep the changes above
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("Refitter", "1.0.2.0")]
@@ -1216,7 +1217,7 @@ namespace SDK
         /// </list>
         /// </exception>
         [Post("/images/create")]
-        Task ImageCreate([Query] string fromImage, [Query] string fromSrc, [Query] string repo, [Query] string tag, [Query] string message, [Query(CollectionFormat.Multi)] IEnumerable<string> changes, [Query] string platform, [Body] string inputImage, [Header("X-Registry-Auth")] string x_Registry_Auth, CancellationToken cancellationToken = default);
+        Task<Stream> ImageCreate([Query] string fromImage, [Query] string fromSrc, [Query] string repo, [Query] string tag, [Query] string message, [Query(CollectionFormat.Multi)] IEnumerable<string> changes, [Query] string platform, [Body] string inputImage, [Header("X-Registry-Auth")] string x_Registry_Auth, CancellationToken cancellationToken = default);
 
         /// <summary>Inspect an image</summary>
         /// <remarks>Return low-level information about an image.</remarks>

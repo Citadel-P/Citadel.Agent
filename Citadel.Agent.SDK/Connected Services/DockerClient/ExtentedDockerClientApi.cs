@@ -200,3 +200,66 @@ public class MemoryStats // (types.MemoryStats)
 public struct EmptyStruct
 {
 }
+
+public class JSONMessage // (jsonmessage.JSONMessage)
+{
+    [JsonPropertyName("stream")]
+    public string Stream { get; set; }
+
+    [JsonPropertyName("status")]
+    public string Status { get; set; }
+
+    [JsonPropertyName("progressDetail")]
+    public JSONProgress Progress { get; set; }
+
+    [JsonPropertyName("progress")]
+    public string ProgressMessage { get; set; }
+
+    [JsonPropertyName("id")]
+    public string ID { get; set; }
+
+    [JsonPropertyName("from")]
+    public string From { get; set; }
+
+    [JsonPropertyName("time")]
+    public DateTime Time { get; set; }
+
+    [JsonPropertyName("timeNano")]
+    public long TimeNano { get; set; }
+
+    [JsonPropertyName("errorDetail")]
+    public JSONError Error { get; set; }
+
+    [JsonPropertyName("error")]
+    public string ErrorMessage { get; set; }
+}
+
+public class JSONProgress // (jsonmessage.JSONProgress)
+{
+    [JsonPropertyName("current")]
+    public long Current { get; set; }
+
+    [JsonPropertyName("total")]
+    public long Total { get; set; }
+
+    [JsonPropertyName("start")]
+    public long Start { get; set; }
+
+    [JsonPropertyName("hidecounts")]
+    public bool HideCounts { get; set; }
+
+    [JsonPropertyName("units")]
+    public string Units { get; set; }
+
+    [JsonPropertyName("winSize")]
+    public long winSize { get; set; }
+}
+
+public class JSONError // (jsonmessage.JSONError)
+{
+    [JsonPropertyName("code")]
+    public long Code { get; set; }
+
+    [JsonPropertyName("message")]
+    public string Message { get; set; }
+}

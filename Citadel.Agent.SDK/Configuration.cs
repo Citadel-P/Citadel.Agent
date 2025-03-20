@@ -26,7 +26,7 @@ public static class Configuration
             })
             .ConfigureHttpClient(c =>
             {
-                c.BaseAddress = new Uri("http://localhost/");
+                c.BaseAddress = new Uri("http://localhost");
             })
             .ConfigurePrimaryHttpMessageHandler(SocketFactory.CreateMessageHandler);
 

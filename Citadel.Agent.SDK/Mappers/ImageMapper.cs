@@ -1,9 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using Agent.Server.Images;
+﻿using Agent.Server.Images;
 
 namespace SDK.Mappers;
 
@@ -15,11 +10,11 @@ internal static class ImageMapper
         Id = imageSummary.Id,
         Created = imageSummary.Created,
         ParentId = imageSummary.ParentId,
-        RepoDigests = { imageSummary.RepoDigests },
-        RepoTags = { imageSummary.RepoTags },
+        RepoDigests = { imageSummary.RepoDigests ?? [] },
+        RepoTags = { imageSummary.RepoTags ?? [] },
         SharedSize = imageSummary.SharedSize,
         Size = imageSummary.Size,
         VirtualSize = imageSummary.VirtualSize ?? 0,
-        Labels = { imageSummary.Labels }
+        Labels = { imageSummary.Labels ?? new Dictionary<string, string>() }
     };
 }

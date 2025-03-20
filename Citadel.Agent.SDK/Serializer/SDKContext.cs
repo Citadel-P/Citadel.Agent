@@ -1,5 +1,6 @@
 ﻿using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
+using SDK.Features.Images.Commands;
 
 namespace SDK.Serializer;
 
@@ -79,6 +80,13 @@ internal partial class VolumeContext : JsonSerializerContext
 {
 }
 
+[JsonSourceGenerationOptions(GenerationMode = JsonSourceGenerationMode.Default)]
+[JsonSerializable(typeof(ICollection<ImageSummary>))]
+internal partial class ImageContext : JsonSerializerContext
+{
+}
+
+
 
 [JsonSourceGenerationOptions(GenerationMode = JsonSourceGenerationMode.Default)]
 [JsonSerializable(typeof(Network))]
@@ -92,6 +100,9 @@ internal partial class NetworkContext : JsonSerializerContext
 [JsonSerializable(typeof(ICollection<EventMessage>))]
 [JsonSerializable(typeof(EventMessage))]
 [JsonSerializable(typeof(EventActor))]
+[JsonSerializable(typeof(JSONMessage))]
+[JsonSerializable(typeof(JSONProgress))]
+[JsonSerializable(typeof(JSONError))]
 internal partial class JsonStreamContext : JsonSerializerContext
 {
 }
@@ -109,6 +120,7 @@ public static class SDKContext
     public static void RegisterContexts(IList<IJsonTypeInfoResolver> typeInfoResolverChain)
     {
         typeInfoResolverChain.Add(ContainersContext.Default);
+        typeInfoResolverChain.Add(ImageContext.Default);
         typeInfoResolverChain.Add(SystemContext.Default);
         typeInfoResolverChain.Add(VolumeContext.Default);
         typeInfoResolverChain.Add(NetworkContext.Default);
