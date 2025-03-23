@@ -257,6 +257,7 @@ public static partial class ContainerMapper
     {
         foreach (var port in ports)
         {
+            if (port.Value == null) continue;
             foreach (var binding in port.Value)
             {
                 yield return new MapFieldPortBinding()

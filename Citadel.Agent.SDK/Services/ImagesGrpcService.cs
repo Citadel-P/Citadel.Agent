@@ -19,6 +19,7 @@ internal class ImagesGrpcService(IMediator mediator, ILogger<ImagesGrpcService> 
         var reply = await mediator.Send(new ListImages(), context.CancellationToken);
         return GrpcEndpointHandlers.HandleResult(reply, ImageMapper.Map);
     }
+
     public override async Task PullImage(PullImageMessage request, IServerStreamWriter<PullImageReply> responseStream, ServerCallContext context)
     {
         try
@@ -35,5 +36,11 @@ internal class ImagesGrpcService(IMediator mediator, ILogger<ImagesGrpcService> 
             logger.LogError(ex, "{Message}", ex.Message);
             await responseStream.WriteAsync(new PullImageReply { ErrorMessage = ex.Message }, context.CancellationToken);
         }
+    }
+
+    public override async Task<DeleteImagesReply> Delete(DeleteImagesMessage request, ServerCallContext context)
+    {
+        var reply = await mediator.Send(new DeleteImages([.. request.Ids], request.Force, request.Noprune), context.CancellationToken);
+        return GrpcEndpointHandlers.HandleResult(reply, v => v);
     }
 }

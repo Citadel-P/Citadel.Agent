@@ -24,7 +24,7 @@ internal sealed class ListContainersHandler(
     {
         try
         {
-            string? filters = null;
+            string filters = null;
             if (query.Filters.Any())
             {
                 filters = JsonSerializer.Serialize(query.Filters);

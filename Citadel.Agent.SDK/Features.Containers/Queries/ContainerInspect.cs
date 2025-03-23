@@ -1,8 +1,11 @@
-﻿using Citadel.Common;
+﻿using System.Net;
+using Citadel.Common;
 using FluentValidation;
 using Hosting.Common;
+using Hosting.Common.ErrorTypes;
 using LightResults;
 using Mediator;
+using Refit;
 using SDK.Mappers;
 
 namespace SDK.Features.Containers.Queries;
@@ -24,6 +27,10 @@ internal sealed class InspectContainerHandler(IDockerClient dockerClient) : IQue
         {
             var response = await dockerClient.ContainerInspect(query.ContainerId, true, cancellationToken);
             return Result.Success(response.Map());
+        }
+        catch (ApiException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
+        {
+            return Result.Failure<ContainerInspectReply>(new NotFoundError(ex.Message));
         }
         catch (Exception ex)
         {

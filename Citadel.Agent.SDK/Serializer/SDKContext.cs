@@ -1,5 +1,6 @@
 ﻿using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
+using Agent.Server.Images;
 using SDK.Features.Images.Commands;
 
 namespace SDK.Serializer;
@@ -82,6 +83,7 @@ internal partial class VolumeContext : JsonSerializerContext
 
 [JsonSourceGenerationOptions(GenerationMode = JsonSourceGenerationMode.Default)]
 [JsonSerializable(typeof(ICollection<ImageSummary>))]
+[JsonSerializable(typeof(ICollection<ImageDeleteResponseItem>))]
 internal partial class ImageContext : JsonSerializerContext
 {
 }
