@@ -23,7 +23,6 @@ public enum ContainerAction : uint
     STOP,
     PAUSE,
     UNPAUSE,
-    DELETE
 }
 
 internal sealed class PatchContainersHandler(IDockerClient dockerClient) : ICommandHandler<PatchContainers, Result>
@@ -34,7 +33,6 @@ internal sealed class PatchContainersHandler(IDockerClient dockerClient) : IComm
             ContainerAction.START => await Exec(Start, command.ContainersIds, cancellationToken),
             ContainerAction.STOP => await Exec(Stop, command.ContainersIds, cancellationToken),
             ContainerAction.PAUSE => await Exec(Pause, command.ContainersIds, cancellationToken),
-            ContainerAction.DELETE => await Exec(Delete, command.ContainersIds, cancellationToken),
             ContainerAction.RESTART => await Exec(Restart, command.ContainersIds, cancellationToken),
             ContainerAction.UNPAUSE => await Exec(UnPause, command.ContainersIds, cancellationToken),
             _ => throw new NotImplementedException()
@@ -44,10 +42,10 @@ internal sealed class PatchContainersHandler(IDockerClient dockerClient) : IComm
     {
         try
         {
-            foreach (string id in ids)
+            await Parallel.ForEachAsync(ids, cancellationToken, async (id, cancellationToken) =>
             {
                 await action(id, cancellationToken);
-            }
+            });
             return Result.Success();
         }
         catch (ApiException ex)

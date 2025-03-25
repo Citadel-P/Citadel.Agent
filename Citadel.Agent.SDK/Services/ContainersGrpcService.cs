@@ -65,9 +65,9 @@ internal class ContainersGrpcService(
         return GrpcEndpointHandlers.HandleResultForNoContent<ContainersActionReply>(result);
     }
 
-    public override async Task<Empty> DeleteContainers(ContainersId request, ServerCallContext context)
+    public override async Task<Empty> DeleteContainers(DeleteContainersMessage request, ServerCallContext context)
     {
-        var command = new PatchContainers([.. request.Ids], ContainerAction.DELETE);
+        var command = new DeleteContainers([.. request.Ids], request.V, request.Force, request.Link);
         var result = await mediator.Send(command, context.CancellationToken);
         return GrpcEndpointHandlers.HandleResultForNoContent<ContainersActionReply>(result);
     }
