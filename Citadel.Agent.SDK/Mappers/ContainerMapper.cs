@@ -18,6 +18,7 @@ public static partial class ContainerMapper
             Created = container.Created.Value,
             Ports = { container.Ports.Map() },
             Labels = { container.Labels },
+            Status = container.Status
             //Mounts = container.Mounts,
             //Networks = container.Networks
         };
