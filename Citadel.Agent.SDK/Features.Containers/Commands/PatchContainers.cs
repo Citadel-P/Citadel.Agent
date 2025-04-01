@@ -53,6 +53,7 @@ internal sealed class PatchContainersHandler(IDockerClient dockerClient) : IComm
             return ex.StatusCode switch
             {
                 HttpStatusCode.InternalServerError => Result.Failure(ex.Message),
+                HttpStatusCode.Conflict => Result.Failure(ex.Message),
                 _ => Result.Success() // for 304 and 404 errors we send a NoError response 
             };
         }
