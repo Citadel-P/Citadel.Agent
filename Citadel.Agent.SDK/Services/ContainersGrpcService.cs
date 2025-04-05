@@ -22,7 +22,7 @@ internal class ContainersGrpcService(
 {
     public override async Task<ContainersListReply> ListContainers(ContainersListMessage request, ServerCallContext context)
     {
-        IDictionary<string, IDictionary<string, bool>> filters = new Dictionary<string, IDictionary<string, bool>>();
+        var filters = new Dictionary<string, IDictionary<string, bool>>();
         foreach (var filter in request.Filters)
         {
             var result = new Dictionary<string, bool>();

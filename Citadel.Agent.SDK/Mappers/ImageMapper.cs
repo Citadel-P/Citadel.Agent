@@ -15,6 +15,7 @@ internal static class ImageMapper
         SharedSize = imageSummary.SharedSize,
         Size = imageSummary.Size,
         VirtualSize = imageSummary.VirtualSize ?? 0,
+        Containers = imageSummary.Containers,
         Labels = { imageSummary.Labels ?? new Dictionary<string, string>() }
     };
 }
