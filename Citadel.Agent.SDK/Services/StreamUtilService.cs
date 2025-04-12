@@ -17,18 +17,26 @@ public interface IStreamUtilService
 
 internal class StreamUtilService : IStreamUtilService
 {
-    private readonly JsonSerializer serializer = new ();
+    private readonly JsonSerializer serializer = new();
+
     public async IAsyncEnumerable<string> MonitorStreamForMessagesAsync(Task<Stream> streamTask, [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
-        var tcs = new TaskCompletionSource<string>();
+        using var stream = await streamTask;
+        using var reader = new StreamReader(stream, new UTF8Encoding(false));
 
-        using (var stream = await streamTask)
-        using (var reader = new StreamReader(stream, new UTF8Encoding(false)))
+        char[] buffer = new char[1024];
+        while (!cancellationToken.IsCancellationRequested)
         {
-            string line;
-            while ((line = await await Task.WhenAny(reader.ReadLineAsync(), tcs.Task)) != null)
+            int read = await reader.ReadAsync(buffer, 0, buffer.Length);
+            if (read == 0) break;
+
+            var span = buffer.AsSpan(0, read);
+            foreach (var line in span.ToString().Split(Environment.NewLine))
             {
-                yield return line;
+                if (!string.IsNullOrWhiteSpace(line))
+                {
+                    yield return line;
+                }
             }
         }
     }
@@ -90,7 +98,6 @@ internal class StreamUtilService : IStreamUtilService
 
             return false;
         }
-
     }
 
     internal class JsonDateTimeConverter : JsonConverter<DateTime>
@@ -133,5 +140,4 @@ internal class StreamUtilService : IStreamUtilService
             throw new NotImplementedException();
         }
     }
-
 }
