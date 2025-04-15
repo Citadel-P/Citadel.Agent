@@ -38,7 +38,7 @@ public static class Configuration
             {
                 options.ServiceLifetime = ServiceLifetime.Scoped;
             })
-            .AddSingleton(typeof(IPipelineBehavior<,>), typeof(ValidatorBehaviour<,>))
+            .AddSingleton(typeof(IPipelineBehavior<,>), typeof(ValidatorBehavior<,>))
             .AddSingleton<ICacheService, CacheService>()
             .AddSingleton<IStreamUtilService, StreamUtilService>()
             .AddSingleton<IContainerService, ContainerService>()
@@ -52,6 +52,7 @@ public static class Configuration
     {
         app.MapGrpcService<ContainersGrpcService>();
         app.MapGrpcService<PlatformGrpcService>();
+        app.MapGrpcService<NetworksGrpcService>();
         app.MapGrpcService<ImagesGrpcService>();
     }
 }

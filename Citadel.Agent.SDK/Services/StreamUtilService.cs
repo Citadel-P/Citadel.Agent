@@ -17,42 +17,94 @@ public interface IStreamUtilService
 
 internal class StreamUtilService : IStreamUtilService
 {
-    private readonly JsonSerializer serializer = new();
-
     public async IAsyncEnumerable<string> MonitorStreamForMessagesAsync(Task<Stream> streamTask, [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         using var stream = await streamTask;
-        using var reader = new StreamReader(stream, new UTF8Encoding(false));
+        using var reader = new StreamReader(stream, new UTF8Encoding(false), bufferSize: 4096);
 
-        char[] buffer = new char[1024];
-        while (!cancellationToken.IsCancellationRequested)
+        var buffer = ArrayPool<char>.Shared.Rent(1024);
+        var sb = new StringBuilder();
+
+        try
         {
-            int read = await reader.ReadAsync(buffer, 0, buffer.Length);
-            if (read == 0) break;
-
-            var span = buffer.AsSpan(0, read);
-            foreach (var line in span.ToString().Split(Environment.NewLine))
+            while (!cancellationToken.IsCancellationRequested)
             {
-                if (!string.IsNullOrWhiteSpace(line))
+                int read = await reader.ReadAsync(buffer, 0, buffer.Length);
+                if (read == 0) break;
+
+                // Process span inside the same scope (no await/yield in here)
+                for (int i = 0; i < read; i++)
                 {
-                    yield return line;
+                    var ch = buffer[i];
+                    if (ch == '\n')
+                    {
+                        var line = sb.ToString().TrimEnd('\r');
+                        sb.Clear();
+
+                        if (!string.IsNullOrWhiteSpace(line))
+                            yield return line;
+                    }
+                    else
+                    {
+                        sb.Append(ch);
+                    }
                 }
             }
+
+            // Final line (EOF, no newline)
+            if (sb.Length > 0)
+            {
+                var line = sb.ToString();
+                if (!string.IsNullOrWhiteSpace(line))
+                    yield return line;
+            }
+        }
+        finally
+        {
+            ArrayPool<char>.Shared.Return(buffer, clearArray: true);
         }
     }
 
+    // Adapted from https://github.com/dotnet/runtime/issues/33030#issuecomment-1524227075
     public async IAsyncEnumerable<T> MonitorStreamForMessagesAsync<T>(Task<Stream> streamTask, [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
-        using var stream = await streamTask;
-        await foreach (var item in serializer.Deserialize<T>(stream, cancellationToken: cancellationToken))
+        using var stream = await streamTask.ConfigureAwait(false);
+        var reader = PipeReader.Create(stream);
+
+        while (true)
         {
-            yield return item;
+            var result = await reader.ReadAsync(cancellationToken).ConfigureAwait(false);
+            var buffer = result.Buffer;
+            SequencePosition? consumed = null;
+
+            try
+            {
+                while (!buffer.IsEmpty && CustomJsonSerializer.TryParseJson(ref buffer, out T? item))
+                {
+                    if (item != null)
+                        yield return item;
+
+                    consumed = buffer.Start; // Mark the start of processed data
+                }
+            }
+            finally
+            {
+                // Advance the reader to the last processed position
+                reader.AdvanceTo(consumed ?? buffer.Start, buffer.End);
+            }
+
+            if (result.IsCompleted)
+            {
+                break;
+            }
         }
+
+        await reader.CompleteAsync().ConfigureAwait(false);
     }
 
-    internal class JsonSerializer
+    internal class CustomJsonSerializer
     {
-        private readonly JsonSerializerOptions _options = new()
+        private static readonly JsonSerializerOptions _options = new()
         {
             TypeInfoResolver = JsonStreamContext.Default,
             Converters =
@@ -62,41 +114,21 @@ internal class StreamUtilService : IStreamUtilService
             },
         };
 
-        // Adapted from https://github.com/dotnet/runtime/issues/33030#issuecomment-1524227075
-        public async IAsyncEnumerable<T> Deserialize<T>(Stream stream, [EnumeratorCancellation] CancellationToken cancellationToken)
-        {
-            var reader = PipeReader.Create(stream);
-            while (true)
-            {
-                var result = await reader.ReadAsync(cancellationToken);
-                var buffer = result.Buffer;
-                while (!buffer.IsEmpty && TryParseJson(ref buffer, out var jsonDocument))
-                {
-                    yield return jsonDocument.Deserialize<T>(_options);
-                }
-
-                if (result.IsCompleted)
-                {
-                    break;
-                }
-
-                reader.AdvanceTo(buffer.Start, buffer.End);
-            }
-
-            await reader.CompleteAsync();
-        }
-
-        private static bool TryParseJson(ref ReadOnlySequence<byte> buffer, out JsonDocument jsonDocument)
+        public static bool TryParseJson<T>(ref ReadOnlySequence<byte> buffer, out T? result, JsonSerializerOptions options = null)
         {
             var reader = new Utf8JsonReader(buffer, isFinalBlock: false, default);
 
-            if (JsonDocument.TryParseValue(ref reader, out jsonDocument))
+            try
             {
+                result = JsonSerializer.Deserialize<T>(ref reader, options ?? _options);
                 buffer = buffer.Slice(reader.BytesConsumed);
                 return true;
             }
-
-            return false;
+            catch
+            {
+                result = default;
+                return false;
+            }
         }
     }
 

@@ -7,9 +7,8 @@ namespace SDK.Services;
 
 internal class PlatformGrpcService(IPlatformService systemInfoService) : gPlatform.gPlatformBase
 {
-    public override async Task<PlatformInfoMessage> GetPlatformInfo(Empty request, ServerCallContext context)
+    public override Task<PlatformInfoMessage> GetPlatformInfo(Empty request, ServerCallContext context)
     {
-        var systemInfo = await systemInfoService.GetPlatformInfo(context.CancellationToken);
-        return systemInfo;
+        return systemInfoService.GetPlatformInfo(context.CancellationToken);
     }
 }
