@@ -1,6 +1,7 @@
-﻿using SDK.Mappers;
+﻿using Citadel.Common;
+using Refit;
 using SDK.Helpers;
-using Citadel.Common;
+using SDK.Mappers;
 
 namespace SDK.Services;
 
@@ -35,27 +36,47 @@ internal class PlatformService(IDockerClient dockerClient, IContainerService con
 
     private async Task<SystemStat> GetSystemStats(long? memTotal, CancellationToken cancellationToken)
     {
-        // Get the current running containers
-        var containers = await dockerClient.ContainerList(null, null, null, null, cancellationToken);
-        
-        double? totalMemoryUsage = 0;
-        double? totalCpuUsage = 0;
-        double? totalRxBytes = 0;
-        double? totalTxBytes = 0;
+        double totalMemoryUsage = 0;
+        double totalCpuUsage = 0;
+        double totalRxBytes = 0;
+        double totalTxBytes = 0;
 
-        // Get stats of the current container
-        foreach (var container in containers)
+        try
         {
-            var stats = await containerService.GetStats(container.Id, cancellationToken);
-           
-            // We calculate the memory of all containers, we don't care about the memlimit if it's set
-            totalMemoryUsage += (stats.MemoryUsage / memTotal) * 100.0;
-            totalCpuUsage += stats.CpuUsage;
-            totalRxBytes += stats.RxBytes;
-            totalTxBytes += stats.TxBytes;
+            // Fetch containers
+            var containers = await dockerClient.ContainerList(null, null, null, null, cancellationToken);
+
+            // Process containers in parallel
+            var results = await Task.WhenAll(containers.Select(async container =>
+            {
+                var statsResult = await containerService.GetStats(container.Id, cancellationToken);
+                if (statsResult.IsSuccess(out var stats))
+                {
+                    return new SystemStat(
+                        (stats.MemoryUsage / memTotal) * 100.0 ?? 0,
+                        stats.CpuUsage,
+                        stats.RxBytes,
+                        stats.TxBytes
+                    );
+                }
+                return new SystemStat(0, 0, 0, 0);
+            }));
+
+            // Aggregate results
+            foreach (var result in results)
+            {
+                totalMemoryUsage += result.MemUsage ?? 0;
+                totalCpuUsage += result.CpuUsage ?? 0;
+                totalRxBytes += result.RxBytes ?? 0;
+                totalTxBytes += result.TxBytes ?? 0;
+            }
+        }
+        catch (ApiException ex)
+        {
+            Console.Error.WriteLine($"Docker API error: {ex.Message}");
         }
 
-        return new (totalMemoryUsage, totalCpuUsage, totalRxBytes, totalTxBytes);
+        return new SystemStat(totalMemoryUsage, totalCpuUsage, totalRxBytes, totalTxBytes);
     }
 }
 

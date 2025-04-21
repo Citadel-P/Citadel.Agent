@@ -17,8 +17,9 @@ public static partial class ContainerMapper
             State = container.State,
             Created = container.Created.Value,
             Ports = { container.Ports.Map() },
-            Labels = { container.Labels },
+            Stack = container.Labels.TryGetValue("com.docker.compose.project", out var stack) == true ? stack : null,
             Status = container.Status
+            //Labels = container.Labels,
             //Mounts = container.Mounts,
             //Networks = container.Networks
         };

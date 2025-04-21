@@ -1,4 +1,5 @@
-﻿using Hosting.Common.ErrorTypes;
+﻿using System.Runtime.InteropServices;
+using Hosting.Common.ErrorTypes;
 using LightResults;
 using Mediator;
 
@@ -15,20 +16,29 @@ internal class ListImagesHandler(IDockerClient dockerClient) : IQueryHandler<Lis
             var imagesTask = dockerClient.ImageList(all: true, filters: null, shared_size: null, digests: null, cancellationToken: cancellationToken);
             var containersTask = dockerClient.ContainerList(true, null, null, null, cancellationToken);
 
+            // Wait for both tasks to complete
             await Task.WhenAll(imagesTask, containersTask).ConfigureAwait(false);
 
             var images = imagesTask.Result;
             var containers = containersTask.Result;
 
-            var containerCounts = containers
-                .GroupBy(c => c.ImageID)
-                .ToDictionary(g => g.Key, g => g.Count());
+            // Pre-size the dictionary to avoid resizing and rehashing
+            var containerCounts = new Dictionary<string, int>(containers.Count);
 
-            foreach (var image in images) 
+            // Single-pass container aggregation
+            foreach (var container in containers)
+            {
+                ref int count = ref CollectionsMarshal.GetValueRefOrAddDefault(containerCounts, container.ImageID, out _);
+                count++;
+            }
+
+            // Modify images in-place without creating a new collection
+            foreach (var image in images)
             {
                 image.Containers = containerCounts.TryGetValue(image.Id, out var count) ? count : 0;
             }
 
+            // Return the original collection without unnecessary copying
             return images.ToList();
         }
         catch (Exception ex)

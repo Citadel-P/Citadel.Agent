@@ -22,19 +22,14 @@ internal class ContainersGrpcService(
 {
     public override async Task<ContainersListReply> ListContainers(ContainersListMessage request, ServerCallContext context)
     {
-        var filters = new Dictionary<string, IDictionary<string, bool>>();
-        foreach (var filter in request.Filters)
-        {
-            var result = new Dictionary<string, bool>();
-            foreach (var opt in filter.Value.Options)
-            {
-                result.Add(opt.Key, opt.Value);
-            }
-            filters.Add(filter.Key, result);
-        }
+        var filters = request.Filters.ToDictionary(
+            filter => filter.Key,
+            filter => filter.Value.Options.ToDictionary(opt => opt.Key, opt => opt.Value)
+        );
+
         var query = new ContainersList(request.All, request.Limit, request.Size, filters);
         var response = await mediator.Send(query, context.CancellationToken);
-        return GrpcEndpointHandlers.HandleResult(response, (v) => v);
+        return GrpcEndpointHandlers.HandleResult(response, v => v);
     }
 
     public override async Task<Empty> StartContainers(ContainersId request, ServerCallContext context)

@@ -28,18 +28,27 @@ internal sealed class DeleteImagesHandler(IDockerClient dockerClient) : ICommand
         try
         {
             var result = new DeleteImagesReply();
-            await Parallel.ForEachAsync(command.Ids, cancellationToken, async (id, cancellationToken) =>
+
+            // Create tasks for each image deletion
+            var deleteTasks = command.Ids.Select(async id =>
             {
                 var reply = await dockerClient.ImageDelete(id, command.Force, command.NoPrune, cancellationToken);
-                result.Replies.Add(reply.Map());
+                return reply.Map();
             });
+
+            // Wait for all tasks to complete
+            var replies = await Task.WhenAll(deleteTasks);
+            
+            // Add replies to the result
+            result.Replies.AddRange(replies.SelectMany(s => s));
+
             return result;
         }
         catch (ApiException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
         {
             return Result.Failure<DeleteImagesReply>(new NotFoundError(ex.Message));
         }
-        catch (ApiException ex) when(ex.StatusCode == HttpStatusCode.Conflict)
+        catch (ApiException ex) when (ex.StatusCode == HttpStatusCode.Conflict)
         {
             return Result.Failure<DeleteImagesReply>(new ConflictError(ex.Message));
         }

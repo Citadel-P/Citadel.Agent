@@ -44,7 +44,7 @@ public class ContainerStatsResponse // (types.StatsJSON)
 public class NetworkStats // (types.NetworkStats)
 {
     [JsonPropertyName("rx_bytes")]
-    public ulong RxBytes { get; set; }
+    public long RxBytes { get; set; }
 
     [JsonPropertyName("rx_packets")]
     public ulong RxPackets { get; set; }
@@ -56,7 +56,7 @@ public class NetworkStats // (types.NetworkStats)
     public ulong RxDropped { get; set; }
 
     [JsonPropertyName("tx_bytes")]
-    public ulong TxBytes { get; set; }
+    public long TxBytes { get; set; }
 
     [JsonPropertyName("tx_packets")]
     public ulong TxPackets { get; set; }

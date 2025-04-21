@@ -1,12 +1,15 @@
-﻿using System.Text.Json;
+﻿using System.ComponentModel;
+using System.Net;
+using System.Text.Json;
+using Agent.Server.Containers;
 using Citadel.Common;
-using SDK.Helpers;
+using Hosting.Common.ErrorTypes;
 using LightResults;
 using Mediator;
+using Refit;
+using SDK.Helpers;
 using SDK.Mappers;
 using SDK.Services;
-using Agent.Server.Containers;
-using Hosting.Common.ErrorTypes;
 
 namespace SDK.Features.Containers.Queries;
 
@@ -14,7 +17,7 @@ public sealed record ContainersList(
     bool? All,
     int? Limit,
     bool? Size,
-    IDictionary<string, IDictionary<string, bool>> Filters) : IQuery<Result<ContainersListReply>>;
+    Dictionary<string, Dictionary<string, bool>> Filters) : IQuery<Result<ContainersListReply>>;
 
 internal sealed class ListContainersHandler(
     IDockerClient dockerClient, 
@@ -22,36 +25,58 @@ internal sealed class ListContainersHandler(
 {
     public async ValueTask<Result<ContainersListReply>> Handle(ContainersList query, CancellationToken cancellationToken)
     {
+        ICollection<ContainerSummary> containerList;
+        string filters = query.Filters.Count > 0 ? JsonSerializer.Serialize(query.Filters) : null;
         try
         {
-            string filters = null;
-            if (query.Filters.Any())
-            {
-                filters = JsonSerializer.Serialize(query.Filters);
-            }
-            ContainersListReply message = new()
-            {
-                Containers = { ContainerMapper.Map(await dockerClient.ContainerList(query.All, query.Limit, query.Size, filters, cancellationToken)) }
-            };
+            containerList = await dockerClient.ContainerList(query.All, query.Limit, query.Size, filters, cancellationToken).ConfigureAwait(false);
+        }
+        catch (ApiException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
+        {
+            return Result.Failure<ContainersListReply>(new NotFoundError(ex.Message));
+        }
+        catch (ApiException ex) when (ex.StatusCode == HttpStatusCode.Conflict)
+        {
+            return Result.Failure<ContainersListReply>(new ConflictError(ex.Message));
+        }
 
-            await Parallel.ForEachAsync(message.Containers.Where(s => s.State == Constants.ContainerStatRunning), cancellationToken, async (container, token) =>
+        ContainersListReply message = new()
+        {
+            Containers = { ContainerMapper.Map(containerList) }
+        };
+
+        var errors = new List<IError>();
+        var parallelOptions = new ParallelOptions
+        {
+            MaxDegreeOfParallelism = Environment.ProcessorCount,
+            CancellationToken = cancellationToken
+        };
+        await Parallel.ForEachAsync(message.Containers.Where(s => s.State == Constants.ContainerStatRunning), parallelOptions,
+            async (container, token) =>
             {
-                var stats = await containerService.GetStats(container.Id, token);
-                container.ContainerStatMessage = new ContainerStatMessage()
+                var statsResult = await containerService.GetStats(container.Id, token);
+                    
+                if (statsResult.IsSuccess(out var stats))
                 {
-                    MemoryUsage = stats.MemoryUsage,
-                    MemoryLimit = stats.MemoryLimit,
-                    CpuUsage = stats.CpuUsage,
-                    RxBytes = stats.RxBytes,
-                    TxBytes = stats.TxBytes
-                };
+                    container.ContainerStatMessage = new ContainerStatMessage()
+                    {
+                        MemoryUsage = stats.MemoryUsage,
+                        MemoryLimit = stats.MemoryLimit,
+                        CpuUsage = stats.CpuUsage,
+                        RxBytes = stats.RxBytes,
+                        TxBytes = stats.TxBytes
+                    };
+                }
+                else
+                {
+                    errors.AddRange(statsResult.Errors);
+                    return;
+                }
+                    
             });
 
-            return message;
-        }
-        catch (Exception ex)
-        {
-            return Result.Failure<ContainersListReply>(new InternalServerError(ex.Message));
-        }
+        return errors.Count != 0
+            ? Result.Failure<ContainersListReply>(errors)
+            : message;
     }
 }

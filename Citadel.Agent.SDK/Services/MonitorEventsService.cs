@@ -50,7 +50,7 @@ internal class MonitorEventsService(
         ContainerMessage container = new() { Id = @event.Actor.ID };
         ContainerStatMessage containerStat = IsContainerOffline(@event.Action)
             ? new ContainerStatMessage() { CpuUsage = 0, MemoryLimit = 0, MemoryUsage = 0, RxBytes = 0, TxBytes = 0 }
-            : await containerService.GetStats(@event.Actor.ID, cancellationToken);
+            : await GetContainerStats(@event.Actor.ID, cancellationToken);
 
         if (@event.Action != "destroy")
         {
@@ -79,6 +79,19 @@ internal class MonitorEventsService(
             ContainerId = @event.Actor.ID,
             EventMessageType = Agent.Server.Containers.EventMessageType.Container,
             Container = container
+        };
+    }
+
+    private async Task <ContainerStatMessage> GetContainerStats(string containerId, CancellationToken cancellationToken)
+    {
+        var result = await containerService.GetStats(containerId, cancellationToken);
+        return result.IsSuccess(out var stats) ? stats : new ContainerStatMessage()
+        {
+            MemoryLimit = 0,
+            MemoryUsage = 0,
+            CpuUsage = 0,
+            RxBytes = 0,
+            TxBytes = 0
         };
     }
 

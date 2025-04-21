@@ -1,10 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Net;
-using System.Text;
-using System.Threading.Tasks;
-using Agent.Server.Images;
+﻿using System.Net;
 using FluentValidation;
 using Hosting.Common;
 using Hosting.Common.ErrorTypes;
@@ -29,10 +23,16 @@ internal sealed class DeleteContainersHandler(IDockerClient dockerClient) : ICom
     {
         try
         {
-            await Parallel.ForEachAsync(command.ContainersIds, cancellationToken, async (id, cancellationToken) =>
+            var parallelOptions = new ParallelOptions
             {
-                await dockerClient.ContainerDelete(id, command.V, command.Force, command.Link, cancellationToken);
-            });
+                MaxDegreeOfParallelism = Environment.ProcessorCount,
+                CancellationToken = cancellationToken
+            };
+            await Parallel.ForEachAsync(command.ContainersIds, parallelOptions,
+                async (id, cancellationToken) =>
+                {
+                    await dockerClient.ContainerDelete(id, command.V, command.Force, command.Link, cancellationToken);
+                });
             
             return Result.Success();
         }

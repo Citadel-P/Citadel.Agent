@@ -12,8 +12,8 @@ public sealed class STJSourceGeneratorSerializer(JsonSerializerOptions jsonSeria
     {
     }
 
-    public async Task<T> FromHttpContentAsync<T>(HttpContent content, CancellationToken cancellationToken = default)
-        => await content.ReadFromJsonAsync<T>(jsonSerializerOptions, cancellationToken);
+    public Task<T> FromHttpContentAsync<T>(HttpContent content, CancellationToken cancellationToken = default)
+        => content.ReadFromJsonAsync<T>(jsonSerializerOptions, cancellationToken);
 
     public HttpContent ToHttpContent<T>(T item)
         => JsonContent.Create(item, options: jsonSerializerOptions);

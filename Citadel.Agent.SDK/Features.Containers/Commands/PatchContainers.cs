@@ -42,10 +42,12 @@ internal sealed class PatchContainersHandler(IDockerClient dockerClient) : IComm
     {
         try
         {
-            await Parallel.ForEachAsync(ids, cancellationToken, async (id, cancellationToken) =>
-            {
-                await action(id, cancellationToken);
-            });
+            // Create tasks for each container action
+            var tasks = ids.Select(id => action(id, cancellationToken));
+
+            // Wait for all tasks to complete
+            await Task.WhenAll(tasks);
+
             return Result.Success();
         }
         catch (ApiException ex)
@@ -54,7 +56,7 @@ internal sealed class PatchContainersHandler(IDockerClient dockerClient) : IComm
             {
                 HttpStatusCode.InternalServerError => Result.Failure(ex.Message),
                 HttpStatusCode.Conflict => Result.Failure(ex.Message),
-                _ => Result.Success() // for 304 and 404 errors we send a NoError response 
+                _ => Result.Success() // for 304 and 404 errors we send a NoError response
             };
         }
         catch (Exception ex)
@@ -78,6 +80,4 @@ internal sealed class PatchContainersHandler(IDockerClient dockerClient) : IComm
     private Task Restart(string id, CancellationToken cancellationToken) =>
         dockerClient.ContainerRestart(id, "SIGINT", 0, cancellationToken);
 
-    private Task Delete(string id, CancellationToken cancellationToken) =>
-        dockerClient.ContainerDelete(id, true, true, null, cancellationToken);
 }
