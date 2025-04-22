@@ -2,13 +2,16 @@
 using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Hosting.Common.Converters;
 using Refit;
 
 namespace SDK.Serializer;
 
 public sealed class STJSourceGeneratorSerializer(JsonSerializerOptions jsonSerializerOptions) : IHttpContentSerializer
 {
-    public STJSourceGeneratorSerializer() : this(GetDefaultJsonSerializerOptions())
+    public static readonly JsonSerializerOptions DefaultOptions = GetDefaultJsonSerializerOptions();
+
+    public STJSourceGeneratorSerializer() : this(DefaultOptions)
     {
     }
 
@@ -42,7 +45,23 @@ public sealed class STJSourceGeneratorSerializer(JsonSerializerOptions jsonSeria
 
         serializerOptions.Converters.Add(new ObjectToInferredTypesConverter());
         serializerOptions.Converters.Add(new JsonStringEnumConverter());
+
+        serializerOptions.Converters.Add(new NullableEnumConverter<ContainerSummaryState>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<HostConfigCgroupnsMode>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<HostConfigIsolation>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<SystemInfoIsolation>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<MountType>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<BindOptionsPropagation>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<LogConfigType>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<RestartPolicyName>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<MountPointType>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<ContainerStateStatus>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<ContainerStateStatus>()); 
+        serializerOptions.Converters.Add(new NullableEnumConverter<EventMessageType>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<EventMessageScope>());
+
         serializerOptions.NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals;
         return serializerOptions;
     }
 }
+

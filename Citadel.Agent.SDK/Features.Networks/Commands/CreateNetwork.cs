@@ -13,7 +13,7 @@ using SDK.Features.Images.Commands;
 
 namespace SDK.Features.Networks.Commands;
 
-internal sealed record CreateNetwork(CreateNetworkMessage CreateNetworkMessage) : ICommand<Result<CreateNetworkReply>>
+public sealed record CreateNetwork(CreateNetworkMessage CreateNetworkMessage) : ICommand<Result<CreateNetworkReply>>
 {
 
     internal class Validator : AbstractValidator<CreateNetwork>
@@ -21,11 +21,9 @@ internal sealed record CreateNetwork(CreateNetworkMessage CreateNetworkMessage) 
         private static readonly string[] networkTypes = ["bridge", "macvlan", "ipvlan", "overlay"];
         private static readonly string[] scopeTypes = ["swarm", "local"];
 
-        public Validator()
-        {
-            RuleFor(s => s.CreateNetworkMessage).SetValidator(new CreateNetworkMessageValidator());
-        }
-
+        public Validator() 
+            => RuleFor(s => s.CreateNetworkMessage).SetValidator(new CreateNetworkMessageValidator());
+        
         internal sealed class CreateNetworkMessageValidator : AbstractValidator<CreateNetworkMessage>
         {
             public CreateNetworkMessageValidator()
@@ -79,6 +77,7 @@ internal sealed record CreateNetwork(CreateNetworkMessage CreateNetworkMessage) 
                 RuleFor(x => x).Must(pair => IsValidKeyPair(pair.Key, pair.Value))
                     .WithMessage(pair => $"Invalid option: Key='{pair.Key}', Value='{pair.Value}'");
             }
+
             private static bool IsValidKeyPair(string key, string value)
             {
                 return !string.IsNullOrWhiteSpace(key) && key.Length >= 3 &&
@@ -86,5 +85,39 @@ internal sealed record CreateNetwork(CreateNetworkMessage CreateNetworkMessage) 
             }
         }
 
+    }
+}
+
+
+internal sealed class CreateNetworkHandler(IDockerClient dockerClient) : ICommandHandler<CreateNetwork, Result<CreateNetworkReply>>
+{
+    public async ValueTask<Result<CreateNetworkReply>> Handle(CreateNetwork command, CancellationToken cancellationToken)
+    {
+        var message = command.CreateNetworkMessage;
+        NetworkCreateRequest request = new () 
+        {
+            Name = message.Name,
+            Driver = message.Driver,
+            Scope = message.Scope,
+            Internal = message.Internal,
+            Attachable = message.Attachable,
+            Ingress = message.Ingress,
+            EnableIPv6 = message.EnableIPv6,
+            Options = message.Options,
+
+            IPAM = new IPAM
+            {
+                Driver = message.Ipam.Driver,
+                Config = [.. message.Ipam.Config.Select(config => new IPAMConfig()
+                {
+                    Gateway = config.Gateway,
+                    IPRange = config.IpRange,
+                    Subnet = config.Subnet
+                })]
+            },
+            Labels = message.Labels 
+        };
+        var network = await dockerClient.NetworkCreate(request, cancellationToken);
+        return new CreateNetworkReply();//Result.Success(network);
     }
 }

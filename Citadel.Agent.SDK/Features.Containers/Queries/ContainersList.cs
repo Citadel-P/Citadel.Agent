@@ -1,5 +1,4 @@
-﻿using System.ComponentModel;
-using System.Net;
+﻿using System.Net;
 using System.Text.Json;
 using Agent.Server.Containers;
 using Citadel.Common;
@@ -7,7 +6,6 @@ using Hosting.Common.ErrorTypes;
 using LightResults;
 using Mediator;
 using Refit;
-using SDK.Helpers;
 using SDK.Mappers;
 using SDK.Services;
 
@@ -20,16 +18,31 @@ public sealed record ContainersList(
     Dictionary<string, Dictionary<string, bool>> Filters) : IQuery<Result<ContainersListReply>>;
 
 internal sealed class ListContainersHandler(
-    IDockerClient dockerClient, 
+    IDockerClient dockerClient,
     IContainerService containerService) : IQueryHandler<ContainersList, Result<ContainersListReply>>
 {
+    private static readonly ParallelOptions _parallelOptions = new()
+    {
+        MaxDegreeOfParallelism = Environment.ProcessorCount
+    };
+
     public async ValueTask<Result<ContainersListReply>> Handle(ContainersList query, CancellationToken cancellationToken)
     {
+        string filters = null;
+        if (query.Filters.Count > 0)
+        {
+            filters = JsonSerializer.Serialize(query.Filters);
+        }
+
         ICollection<ContainerSummary> containerList;
-        string filters = query.Filters.Count > 0 ? JsonSerializer.Serialize(query.Filters) : null;
         try
         {
-            containerList = await dockerClient.ContainerList(query.All, query.Limit, query.Size, filters, cancellationToken).ConfigureAwait(false);
+            containerList = await dockerClient.ContainerList(
+                query.All,
+                query.Limit,
+                query.Size,
+                filters,
+                cancellationToken).ConfigureAwait(false);
         }
         catch (ApiException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
         {
@@ -40,25 +53,23 @@ internal sealed class ListContainersHandler(
             return Result.Failure<ContainersListReply>(new ConflictError(ex.Message));
         }
 
-        ContainersListReply message = new()
-        {
-            Containers = { ContainerMapper.Map(containerList) }
-        };
+        var message = new ContainersListReply();
+        message.Containers.AddRange(ContainerMapper.Map(containerList));
 
-        var errors = new List<IError>();
-        var parallelOptions = new ParallelOptions
-        {
-            MaxDegreeOfParallelism = Environment.ProcessorCount,
-            CancellationToken = cancellationToken
-        };
-        await Parallel.ForEachAsync(message.Containers.Where(s => s.State == Constants.ContainerStatRunning), parallelOptions,
+        List<IError> errors = null;
+        _parallelOptions.CancellationToken = cancellationToken;
+
+        // Only process running containers
+        var runningContainers = message.Containers.Where(s => s.State == ContainerStateType.Running);
+
+        await Parallel.ForEachAsync(runningContainers, _parallelOptions,
             async (container, token) =>
             {
                 var statsResult = await containerService.GetStats(container.Id, token);
-                    
+
                 if (statsResult.IsSuccess(out var stats))
                 {
-                    container.ContainerStatMessage = new ContainerStatMessage()
+                    container.ContainerStatMessage = new ContainerStatMessage
                     {
                         MemoryUsage = stats.MemoryUsage,
                         MemoryLimit = stats.MemoryLimit,
@@ -69,13 +80,15 @@ internal sealed class ListContainersHandler(
                 }
                 else
                 {
-                    errors.AddRange(statsResult.Errors);
-                    return;
+                    lock (message)
+                    {
+                        errors ??= new List<IError>(statsResult.Errors.Count);
+                        errors.AddRange(statsResult.Errors);
+                    }
                 }
-                    
             });
 
-        return errors.Count != 0
+        return errors?.Count > 0
             ? Result.Failure<ContainersListReply>(errors)
             : message;
     }

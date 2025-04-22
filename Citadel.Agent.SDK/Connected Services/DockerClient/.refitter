@@ -1,5 +1,5 @@
 {
-    "openApiPath": "./v1.45.yaml",
+    "openApiPath": "./v1.49.yaml",
     "namespace": "SDK",
     "outputFilename": "./DockerClientApi.cs",
     "naming": {

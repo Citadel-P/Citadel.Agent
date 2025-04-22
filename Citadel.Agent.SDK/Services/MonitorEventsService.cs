@@ -19,17 +19,22 @@ internal class MonitorEventsService(
 {
     public async IAsyncEnumerable<DaemonEventReply> StreamEvents([EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        Task<Stream> tsc = dockerClient.SystemEvents(null, null, null, cancellationToken);
+        var tsc = dockerClient.SystemEvents(null, null, null, cancellationToken);
         var events = streamUtilService.MonitorStreamForMessagesAsync<EventMessage>(tsc, cancellationToken);
         await foreach (var ev in events)
         {
-            yield return await GetEvent(ev, cancellationToken);
-        } 
+            var result = await GetEvent(ev, cancellationToken);
+            if (result != null)
+            {
+                yield return result;
+            }
+        }
     }
 
     private async Task<DaemonEventReply> GetEvent(EventMessage message, CancellationToken cancellationToken)
     {
-        if (message == null) return null;
+        if (message == null)
+            return null;
 
         return message.Type switch
         {
@@ -38,16 +43,16 @@ internal class MonitorEventsService(
         };
     }
 
-    private static bool IsContainerOffline(string action) => action == "stop" || action == "pause" || action == "destroy" || action == "create";
+    private static bool IsContainerOffline(string action)
+        => action == "stop" || action == "pause" || action == "destroy" || action == "create";
 
     private async Task<DaemonEventReply> GetContainerEvent(EventMessage @event, CancellationToken cancellationToken)
     {
         if (@event.Action == "kill" || @event.Action == "die" || @event.Action.StartsWith("exec_"))
-        {
             return null;
-        }
 
         ContainerMessage container = new() { Id = @event.Actor.ID };
+
         ContainerStatMessage containerStat = IsContainerOffline(@event.Action)
             ? new ContainerStatMessage() { CpuUsage = 0, MemoryLimit = 0, MemoryUsage = 0, RxBytes = 0, TxBytes = 0 }
             : await GetContainerStats(@event.Actor.ID, cancellationToken);
@@ -58,11 +63,13 @@ internal class MonitorEventsService(
             {
                 ["id"] = [@event.Actor.ID]
             };
-            container = await await Task
-                .Delay(500, cancellationToken)
-                .ContinueWith(async _ => ContainerMapper.Map(await dockerClient.ContainerList(true, null, null, JsonSerializer.Serialize(filters), cancellationToken)).Single());
+
+            await Task.Delay(500, cancellationToken);
+            var containerList = await dockerClient.ContainerList(true, null, null, JsonSerializer.Serialize(filters), cancellationToken);
+            container = ContainerMapper.Map(containerList.First());
         }
 
+        // Update container stats
         container.ContainerStatMessage = new ContainerStatMessage()
         {
             MemoryLimit = containerStat.MemoryLimit,
@@ -82,17 +89,12 @@ internal class MonitorEventsService(
         };
     }
 
-    private async Task <ContainerStatMessage> GetContainerStats(string containerId, CancellationToken cancellationToken)
+    private async Task<ContainerStatMessage> GetContainerStats(string containerId, CancellationToken cancellationToken)
     {
         var result = await containerService.GetStats(containerId, cancellationToken);
-        return result.IsSuccess(out var stats) ? stats : new ContainerStatMessage()
-        {
-            MemoryLimit = 0,
-            MemoryUsage = 0,
-            CpuUsage = 0,
-            RxBytes = 0,
-            TxBytes = 0
-        };
+        return result.IsSuccess(out var stats)
+            ? stats
+            : new ContainerStatMessage() { CpuUsage = 0, MemoryLimit = 0, MemoryUsage = 0, RxBytes = 0, TxBytes = 0 };
     }
 
     private void HandleImageEvent(EventMessage message)

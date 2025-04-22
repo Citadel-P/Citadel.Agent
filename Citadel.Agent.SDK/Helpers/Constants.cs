@@ -13,6 +13,5 @@ public static class Constants
         }
     }
 
-    public const string ContainerStatRunning = "running";
     public const string HeaderVersionKey = "agent-version";
 }

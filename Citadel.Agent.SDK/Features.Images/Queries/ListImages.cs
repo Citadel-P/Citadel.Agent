@@ -13,7 +13,7 @@ internal class ListImagesHandler(IDockerClient dockerClient) : IQueryHandler<Lis
     {
         try
         {
-            var imagesTask = dockerClient.ImageList(all: true, filters: null, shared_size: null, digests: null, cancellationToken: cancellationToken);
+            var imagesTask = dockerClient.ImageList(all: true, filters: null, shared_size: null, digests: null, manifests: null, cancellationToken: cancellationToken);
             var containersTask = dockerClient.ContainerList(true, null, null, null, cancellationToken);
 
             // Wait for both tasks to complete

@@ -22,14 +22,14 @@ internal class ContainerService(IDockerClient dockerClient) : IContainerService
 
             // Calculate memory usage
             var cache = response.MemoryStats.Stats?.TryGetValue("cache", out var cacheValue) == true ? cacheValue : 0;
-            var memoryUsage = response.MemoryStats.Usage - cache;
-            var memoryLimit = response.MemoryStats.Limit;
+            var memoryUsage = response.MemoryStats.Usage - cache ?? 0d;
+            var memoryLimit = response.MemoryStats.Limit ?? 0d;
 
             // Calculate CPU usage
-            double cpuDelta = response.CPUStats.CPUUsage.TotalUsage - response.PreCPUStats.CPUUsage.TotalUsage;
-            double systemCpuDelta = response.CPUStats.SystemUsage - response.PreCPUStats.SystemUsage;
-            double numberCpus = response.CPUStats.OnlineCPUs;
-            double cpuUsage = Math.Round((cpuDelta / systemCpuDelta) * numberCpus * 100.0, 2);
+            var cpuDelta = (response.CpuStats.CpuUsage.TotalUsage - response.PrecpuStats.CpuUsage.TotalUsage) ?? 0d;
+            var systemCpuDelta = (response.CpuStats.SystemCpuUsage - response.PrecpuStats.SystemCpuUsage) ?? 0d;
+            var numberCpus = response.CpuStats.OnlineCpus ?? 0d;
+            var cpuUsage = Math.Round((cpuDelta / systemCpuDelta) * numberCpus * 100.0, 2);
 
             // Calculate network usage
             long rxBytes = 0, txBytes = 0;

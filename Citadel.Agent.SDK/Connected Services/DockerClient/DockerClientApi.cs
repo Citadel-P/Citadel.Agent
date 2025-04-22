@@ -3,28 +3,28 @@
 // </auto-generated>
 
 
-using Refit;
 using System.Collections.Generic;
-using System.Data.SqlTypes;
 using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
+using Refit;
+using SDK.Serializer;
+
 
 namespace SDK
 {
     /// <summary>
     /// /- IMPORTANT -/
     /// This refit interface has been generate by Refitter, but some manual changes has been made:
-    /// 1- The Task model class has been renamed to Task1 
-    /// 2- The generated return type of <see cref="IDockerClient.ContainerStats"/> is object, a custom return type has been created for this
-    /// 3- The generated return type of <see cref="IDockerClient.SystemEvents"/> is EventMessage, it has been updated to <see cref="Stream"/> type
-    /// 4- Deserialization from enum to string has issues in AOT, JsonStringEnumConverter has been replaced with JsonStringEnumConverter<enum>
-    /// 5- Nullable Enum types has been replaced with string types
-    /// 6- Some anonymous type has been replaced with empty struct
-    /// 7- The generated return type of <see cref="IDockerClient.ImageCreate"/> has been set to <see cref="Stream"/>
+    /// * The Task model class has been renamed to Task1 
+    /// * The generated return type of <see cref="IDockerClient.SystemEvents"/> is EventMessage, it has been updated to <see cref="Stream"/> type
+    /// * The generated return type of <see cref="IDockerClient.ImageCreate"/> has been set to <see cref="Stream"/>
+    /// * Type <see cref="NetworkStats"/>  has been added (not present in the v1.49)
+    /// * remove the converter attribute  [JsonConverter(typeof(JsonStringEnumConverter))] as it takes precedence over the global json config
+    /// * Some anonymous types has been replaced with empty struct
     /// if you were to regenerate this Docker client, you must keep the changes above
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("Refitter", "1.0.2.0")]
+    [System.CodeDom.Compiler.GeneratedCode("Refitter", "1.5.3.0")]
     public partial interface IDockerClient
     {
         /// <summary>List containers</summary>
@@ -317,7 +317,7 @@ namespace SDK
         /// * Memory usage % = `(used_memory / available_memory) * 100.0`
         /// * cpu_delta = `cpu_stats.cpu_usage.total_usage - precpu_stats.cpu_usage.total_usage`
         /// * system_cpu_delta = `cpu_stats.system_cpu_usage - precpu_stats.system_cpu_usage`
-        /// * number_cpus = `lenght(cpu_stats.cpu_usage.percpu_usage)` or `cpu_stats.online_cpus`
+        /// * number_cpus = `length(cpu_stats.cpu_usage.percpu_usage)` or `cpu_stats.online_cpus`
         /// * CPU usage % = `(cpu_delta / system_cpu_delta) * number_cpus * 100.0`
         /// </remarks>
         /// <param name="id">ID or name of the container</param>
@@ -374,7 +374,7 @@ namespace SDK
         /// </list>
         /// </exception>
         [Post("/containers/{id}/resize")]
-        Task ContainerResize(string id, [Query] int? h, [Query] int? w, CancellationToken cancellationToken = default);
+        Task ContainerResize(string id, [Query] int h, [Query] int w, CancellationToken cancellationToken = default);
 
         /// <summary>Start a container</summary>
         /// <param name="id">ID or name of the container</param>
@@ -969,7 +969,7 @@ namespace SDK
         /// </list>
         /// </exception>
         [Put("/containers/{id}/archive")]
-        Task PutContainerArchive(string id, [Query] string path, [Query] string noOverwriteDirNonDir, [Query] string copyUIDGID,  StreamPart inputStream, CancellationToken cancellationToken = default);
+        Task PutContainerArchive(string id, [Query] string path, [Query] string noOverwriteDirNonDir, [Query] string copyUIDGID, StreamPart inputStream, CancellationToken cancellationToken = default);
 
         /// <summary>Delete stopped containers</summary>
         /// <param name="filters">
@@ -1014,6 +1014,7 @@ namespace SDK
         /// </param>
         /// <param name="shared_size">Compute and show shared size as a `SharedSize` field on each image.</param>
         /// <param name="digests">Show digest information as a `RepoDigests` field on each image.</param>
+        /// <param name="manifests">Include `Manifests` in the image summary.</param>
         /// <returns>Summary image data for the images matching the query</returns>
         /// <exception cref="ApiException">
         /// Thrown when the request returns a non-success status code:
@@ -1029,7 +1030,7 @@ namespace SDK
         /// </list>
         /// </exception>
         [Get("/images/json")]
-        Task<ICollection<ImageSummary>> ImageList([Query] bool? all, [Query] string filters, [Query, AliasAs("shared-size")] bool? shared_size, [Query] bool? digests, CancellationToken cancellationToken = default);
+        Task<ICollection<ImageSummary>> ImageList([Query] bool? all, [Query] string filters, [Query, AliasAs("shared-size")] bool? shared_size, [Query] bool? digests, [Query] bool? manifests, CancellationToken cancellationToken = default);
 
         /// <summary>Build an image</summary>
         /// <remarks>
@@ -1122,10 +1123,18 @@ namespace SDK
         /// </list>
         /// </exception>
         [Post("/build")]
-        Task ImageBuild([Query] string dockerfile, [Query] string t, [Query] string extrahosts, [Query] string remote, [Query] bool? q, [Query] bool? nocache, [Query] string cachefrom, [Query] string pull, [Query] bool? rm, [Query] bool? forcerm, [Query] int? memory, [Query] int? memswap, [Query] int? cpushares, [Query] string cpusetcpus, [Query] int? cpuperiod, [Query] int? cpuquota, [Query] string buildargs, [Query] int? shmsize, [Query] bool? squash, [Query] string labels, [Query] string networkmode, [Query] string platform, [Query] string target, [Query] string outputs, [Query] Version? version, [Header("Content-type")] ContentType? content_type, [Header("X-Registry-Config")] string x_Registry_Config,  StreamPart inputStream, CancellationToken cancellationToken = default);
+        Task ImageBuild([Query] string dockerfile, [Query] string t, [Query] string extrahosts, [Query] string remote, [Query] bool? q, [Query] bool? nocache, [Query] string cachefrom, [Query] string pull, [Query] bool? rm, [Query] bool? forcerm, [Query] int? memory, [Query] int? memswap, [Query] int? cpushares, [Query] string cpusetcpus, [Query] int? cpuperiod, [Query] int? cpuquota, [Query] string buildargs, [Query] int? shmsize, [Query] bool? squash, [Query] string labels, [Query] string networkmode, [Query] string platform, [Query] string target, [Query] string outputs, [Query] Version? version, [Header("Content-type")] ContentType? content_type, [Header("X-Registry-Config")] string x_Registry_Config, StreamPart inputStream, CancellationToken cancellationToken = default);
 
         /// <summary>Delete builder cache</summary>
-        /// <param name="keep_storage">Amount of disk space in bytes to keep for cache</param>
+        /// <param name="keep_storage">
+        /// Amount of disk space in bytes to keep for cache
+        /// 
+        /// > **Deprecated**: This parameter is deprecated and has been renamed to "reserved-space".
+        /// > It is kept for backward compatibility and will be removed in API v1.49.
+        /// </param>
+        /// <param name="reserved_space">Amount of disk space in bytes to keep for cache</param>
+        /// <param name="max_used_space">Maximum amount of disk space allowed to keep for cache</param>
+        /// <param name="min_free_space">Target amount of free disk space after pruning</param>
         /// <param name="all">Remove all types of build cache</param>
         /// <param name="filters">
         /// A JSON encoded value of the filters (a `map[string][]string`) to
@@ -1157,11 +1166,18 @@ namespace SDK
         /// </list>
         /// </exception>
         [Post("/build/prune")]
-        Task<BuildPruneResponse> BuildPrune([Query, AliasAs("keep-storage")] long? keep_storage, [Query] bool? all, [Query] string filters, CancellationToken cancellationToken = default);
+        Task<BuildPruneResponse> BuildPrune([Query, AliasAs("keep-storage")] long? keep_storage, [Query, AliasAs("reserved-space")] long? reserved_space, [Query, AliasAs("max-used-space")] long? max_used_space, [Query, AliasAs("min-free-space")] long? min_free_space, [Query] bool? all, [Query] string filters, CancellationToken cancellationToken = default);
 
         /// <summary>Create an image</summary>
         /// <remarks>Pull or import an image.</remarks>
-        /// <param name="fromImage">Name of the image to pull. The name may include a tag or digest. This parameter may only be used when pulling an image. The pull is cancelled if the HTTP connection is closed.</param>
+        /// <param name="fromImage">
+        /// Name of the image to pull. If the name includes a tag or digest, specific behavior applies:
+        /// 
+        /// - If only `fromImage` includes a tag, that tag is used.
+        /// - If both `fromImage` and `tag` are provided, `tag` takes precedence.
+        /// - If `fromImage` includes a digest, the image is pulled by digest, and `tag` is ignored.
+        /// - If neither a tag nor digest is specified, all tags are pulled.
+        /// </param>
         /// <param name="fromSrc">Source to import. The value may be a URL from which the image can be retrieved or `-` to read the image from the request body. This parameter may only be used when importing an image.</param>
         /// <param name="repo">Repository name given to an image when it is imported. The repo may include a tag. This parameter may only be used when importing an image.</param>
         /// <param name="tag">Tag or digest. If empty when pulling an image, this causes all tags for the given image to be pulled.</param>
@@ -1222,6 +1238,7 @@ namespace SDK
         /// <summary>Inspect an image</summary>
         /// <remarks>Return low-level information about an image.</remarks>
         /// <param name="name">Image name or id</param>
+        /// <param name="manifests">Include Manifests in the image summary.</param>
         /// <returns>No error</returns>
         /// <exception cref="ApiException">
         /// Thrown when the request returns a non-success status code:
@@ -1241,11 +1258,23 @@ namespace SDK
         /// </list>
         /// </exception>
         [Get("/images/{name}/json")]
-        Task<ImageInspect> ImageInspect(string name, CancellationToken cancellationToken = default);
+        Task<ImageInspect> ImageInspect(string name, [Query] bool? manifests, CancellationToken cancellationToken = default);
 
         /// <summary>Get the history of an image</summary>
         /// <remarks>Return parent layers of an image.</remarks>
         /// <param name="name">Image name or ID</param>
+        /// <param name="platform">
+        /// JSON-encoded OCI platform to select the platform-variant.
+        /// If omitted, it defaults to any locally available platform,
+        /// prioritizing the daemon's host platform.
+        /// 
+        /// If the daemon provides a multi-platform image store, this selects
+        /// the platform-variant to show the history for. If the image is
+        /// a single-platform image, or if the multi-platform image does not
+        /// provide a variant matching the given platform, an error is returned.
+        /// 
+        /// Example: `{"os": "linux", "architecture": "arm", "variant": "v5"}`
+        /// </param>
         /// <returns>List of image layers</returns>
         /// <exception cref="ApiException">
         /// Thrown when the request returns a non-success status code:
@@ -1265,7 +1294,7 @@ namespace SDK
         /// </list>
         /// </exception>
         [Get("/images/{name}/history")]
-        Task<ICollection<HistoryResponseItem>> ImageHistory(string name, CancellationToken cancellationToken = default);
+        Task<ICollection<HistoryResponseItem>> ImageHistory(string name, [Query] string platform, CancellationToken cancellationToken = default);
 
         /// <summary>Push an image</summary>
         /// <remarks>
@@ -1277,8 +1306,32 @@ namespace SDK
         /// 
         /// The push is cancelled if the HTTP connection is closed.
         /// </remarks>
-        /// <param name="name">Image name or ID.</param>
-        /// <param name="tag">The tag to associate with the image on the registry.</param>
+        /// <param name="name">
+        /// Name of the image to push. For example, `registry.example.com/myimage`.
+        /// The image must be present in the local image store with the same name.
+        /// 
+        /// The name should be provided without tag; if a tag is provided, it
+        /// is ignored. For example, `registry.example.com/myimage:latest` is
+        /// considered equivalent to `registry.example.com/myimage`.
+        /// 
+        /// Use the `tag` parameter to specify the tag to push.
+        /// </param>
+        /// <param name="tag">
+        /// Tag of the image to push. For example, `latest`. If no tag is provided,
+        /// all tags of the given image that are present in the local image store
+        /// are pushed.
+        /// </param>
+        /// <param name="platform">
+        /// JSON-encoded OCI platform to select the platform-variant to push.
+        /// If not provided, all available variants will attempt to be pushed.
+        /// 
+        /// If the daemon provides a multi-platform image store, this selects
+        /// the platform-variant to push to the registry. If the image is
+        /// a single-platform image, or if the multi-platform image does not
+        /// provide a variant matching the given platform, an error is returned.
+        /// 
+        /// Example: `{"os": "linux", "architecture": "arm", "variant": "v5"}`
+        /// </param>
         /// <param name="x_Registry_Auth">
         /// A base64url-encoded auth configuration.
         /// 
@@ -1304,7 +1357,7 @@ namespace SDK
         /// </list>
         /// </exception>
         [Post("/images/{name}/push")]
-        Task ImagePush(string name, [Query] string tag, [Header("X-Registry-Auth")] string x_Registry_Auth, CancellationToken cancellationToken = default);
+        Task ImagePush(string name, [Query] string tag, [Query] string platform, [Header("X-Registry-Auth")] string x_Registry_Auth, CancellationToken cancellationToken = default);
 
         /// <summary>Tag an image</summary>
         /// <remarks>Tag an image so that it becomes part of a repository.</remarks>
@@ -1560,7 +1613,7 @@ namespace SDK
         /// </list>
         /// </exception>
         [Post("/commit")]
-        Task<IdResponse> ImageCommit([Query] string container, [Query] string repo, [Query] string tag, [Query] string comment, [Query] string author, [Query] bool? pause, [Query] string changes, [Body] ContainerConfig containerConfig, CancellationToken cancellationToken = default);
+        Task<IDResponse> ImageCommit([Query] string container, [Query] string repo, [Query] string tag, [Query] string comment, [Query] string author, [Query] bool? pause, [Query] string changes, [Body] ContainerConfig containerConfig, CancellationToken cancellationToken = default);
 
         /// <summary>Monitor events</summary>
         /// <remarks>
@@ -1570,7 +1623,7 @@ namespace SDK
         /// 
         /// Containers report these events: `attach`, `commit`, `copy`, `create`, `destroy`, `detach`, `die`, `exec_create`, `exec_detach`, `exec_start`, `exec_die`, `export`, `health_status`, `kill`, `oom`, `pause`, `rename`, `resize`, `restart`, `start`, `stop`, `top`, `unpause`, `update`, and `prune`
         /// 
-        /// Images report these events: `delete`, `import`, `load`, `pull`, `push`, `save`, `tag`, `untag`, and `prune`
+        /// Images report these events: `create`, `delete`, `import`, `load`, `pull`, `push`, `save`, `tag`, `untag`, and `prune`
         /// 
         /// Volumes report these events: `create`, `mount`, `unmount`, `destroy`, and `prune`
         /// 
@@ -1656,13 +1709,9 @@ namespace SDK
         /// 
         /// ### Image tarball format
         /// 
-        /// An image tarball contains one directory per image layer (named using its long ID), each containing these files:
+        /// An image tarball contains [Content as defined in the OCI Image Layout Specification](https://github.com/opencontainers/image-spec/blob/v1.1.1/image-layout.md#content).
         /// 
-        /// - `VERSION`: currently `1.0` - the file format version
-        /// - `json`: detailed layer information, similar to `docker inspect layer_id`
-        /// - `layer.tar`: A tarfile containing the filesystem changes in this layer
-        /// 
-        /// The `layer.tar` file contains `aufs` style `.wh..wh.aufs` files and directories for storing attribute changes and deletions.
+        /// Additionally, includes the manifest.json file associated with a backwards compatible docker save format.
         /// 
         /// If the tarball defines a repository, the tarball should also include a `repositories` file at the root that contains a list of repository and tag names mapped to layer IDs.
         /// 
@@ -1675,6 +1724,14 @@ namespace SDK
         /// ```
         /// </remarks>
         /// <param name="name">Image name or ID</param>
+        /// <param name="platform">
+        /// JSON encoded OCI platform describing a platform which will be used
+        /// to select a platform-specific image to be saved if the image is
+        /// multi-platform.
+        /// If not provided, the full multi-platform image will be saved.
+        /// 
+        /// Example: `{"os": "linux", "architecture": "arm", "variant": "v5"}`
+        /// </param>
         /// <returns>no error</returns>
         /// <exception cref="ApiException">
         /// Thrown when the request returns a non-success status code:
@@ -1690,7 +1747,7 @@ namespace SDK
         /// </list>
         /// </exception>
         [Get("/images/{name}/get")]
-        Task<FileResponse> ImageGet(string name, CancellationToken cancellationToken = default);
+        Task<FileResponse> ImageGet(string name, [Query] string platform, CancellationToken cancellationToken = default);
 
         /// <summary>Export several images</summary>
         /// <remarks>
@@ -1706,6 +1763,14 @@ namespace SDK
         /// For details on the format, see the [export image endpoint](#operation/ImageGet).
         /// </remarks>
         /// <param name="names">Image names to filter by</param>
+        /// <param name="platform">
+        /// JSON encoded OCI platform describing a platform which will be used
+        /// to select a platform-specific image to be saved if the image is
+        /// multi-platform.
+        /// If not provided, the full multi-platform image will be saved.
+        /// 
+        /// Example: `{"os": "linux", "architecture": "arm", "variant": "v5"}`
+        /// </param>
         /// <returns>no error</returns>
         /// <exception cref="ApiException">
         /// Thrown when the request returns a non-success status code:
@@ -1721,7 +1786,7 @@ namespace SDK
         /// </list>
         /// </exception>
         [Get("/images/get")]
-        Task<FileResponse> ImageGetAll([Query(CollectionFormat.Multi)] IEnumerable<string> names, CancellationToken cancellationToken = default);
+        Task<FileResponse> ImageGetAll([Query(CollectionFormat.Multi)] IEnumerable<string> names, [Query] string platform, CancellationToken cancellationToken = default);
 
         /// <summary>Import images</summary>
         /// <remarks>
@@ -1731,6 +1796,14 @@ namespace SDK
         /// </remarks>
         /// <param name="imagesTarball">Tar archive containing images</param>
         /// <param name="quiet">Suppress progress details during load.</param>
+        /// <param name="platform">
+        /// JSON encoded OCI platform describing a platform which will be used
+        /// to select a platform-specific image to be load if the image is
+        /// multi-platform.
+        /// If not provided, the full multi-platform image will be loaded.
+        /// 
+        /// Example: `{"os": "linux", "architecture": "arm", "variant": "v5"}`
+        /// </param>
         /// <returns>A <see cref="Task"/> that completes when the request is finished.</returns>
         /// <exception cref="ApiException">
         /// Thrown when the request returns a non-success status code:
@@ -1746,7 +1819,7 @@ namespace SDK
         /// </list>
         /// </exception>
         [Post("/images/load")]
-        Task ImageLoad([Query] bool? quiet,  StreamPart imagesTarball, CancellationToken cancellationToken = default);
+        Task ImageLoad([Query] bool? quiet, [Query] string platform, StreamPart imagesTarball, CancellationToken cancellationToken = default);
 
         /// <summary>Create an exec instance</summary>
         /// <remarks>Run a command inside a running container.</remarks>
@@ -1775,7 +1848,7 @@ namespace SDK
         /// </list>
         /// </exception>
         [Post("/containers/{id}/exec")]
-        Task<IdResponse> ContainerExec(string id, [Body] ExecConfig execConfig, CancellationToken cancellationToken = default);
+        Task<IDResponse> ContainerExec(string id, [Body] ExecConfig execConfig, CancellationToken cancellationToken = default);
 
         /// <summary>Start an exec instance</summary>
         /// <remarks>
@@ -1836,7 +1909,7 @@ namespace SDK
         /// </list>
         /// </exception>
         [Post("/exec/{id}/resize")]
-        Task ExecResize(string id, [Query] int? h, [Query] int? w, CancellationToken cancellationToken = default);
+        Task ExecResize(string id, [Query] int h, [Query] int w, CancellationToken cancellationToken = default);
 
         /// <summary>Inspect an exec instance</summary>
         /// <remarks>Return low-level information about an exec instance.</remarks>
@@ -2126,7 +2199,7 @@ namespace SDK
 
         /// <summary>Create a network</summary>
         /// <param name="networkConfig">Network configuration</param>
-        /// <returns>No error</returns>
+        /// <returns>Network created successfully</returns>
         /// <exception cref="ApiException">
         /// Thrown when the request returns a non-success status code:
         /// <list type="table">
@@ -2497,7 +2570,7 @@ namespace SDK
         /// </list>
         /// </exception>
         [Post("/plugins/create")]
-        Task PluginCreate([Query] string name,  StreamPart tarContext, CancellationToken cancellationToken = default);
+        Task PluginCreate([Query] string name, StreamPart tarContext, CancellationToken cancellationToken = default);
 
         /// <summary>Push a plugin</summary>
         /// <remarks>Push a plugin to the registry.</remarks>
@@ -3247,7 +3320,7 @@ namespace SDK
         /// </list>
         /// </exception>
         [Post("/secrets/create")]
-        Task<IdResponse> SecretCreate([Body] Body5 body, CancellationToken cancellationToken = default);
+        Task<IDResponse> SecretCreate([Body] Body5 body, CancellationToken cancellationToken = default);
 
         /// <summary>Inspect a secret</summary>
         /// <param name="id">ID of the secret</param>
@@ -3400,7 +3473,7 @@ namespace SDK
         /// </list>
         /// </exception>
         [Post("/configs/create")]
-        Task<IdResponse> ConfigCreate([Body] Body6 body, CancellationToken cancellationToken = default);
+        Task<IDResponse> ConfigCreate([Body] Body6 body, CancellationToken cancellationToken = default);
 
         /// <summary>Inspect a config</summary>
         /// <param name="id">ID of the config</param>
@@ -3574,12 +3647,12 @@ namespace SDK
 
 
     }
-}
 
+}
 
 //----------------------
 // <auto-generated>
-//     Generated using the NSwag toolchain v14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0)) (http://NSwag.org)
+//     Generated using the NSwag toolchain v14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0)) (http://NSwag.org)
 // </auto-generated>
 //----------------------
 
@@ -3587,14 +3660,17 @@ namespace SDK
 #pragma warning disable 114 // Disable "CS0114 '{derivedDto}.RaisePropertyChanged(String)' hides inherited member 'dtoBase.RaisePropertyChanged(String)'. To make the current member override that implementation, add the override keyword. Otherwise add the new keyword."
 #pragma warning disable 472 // Disable "CS0472 The result of the expression is always 'false' since a value of type 'Int32' is never equal to 'null' of type 'Int32?'
 #pragma warning disable 612 // Disable "CS0612 '...' is obsolete"
+#pragma warning disable 649 // Disable "CS0649 Field is never assigned to, and will always have its default value null"
 #pragma warning disable 1573 // Disable "CS1573 Parameter '...' has no matching param tag in the XML comment for ...
 #pragma warning disable 1591 // Disable "CS1591 Missing XML comment for publicly visible type or member ..."
 #pragma warning disable 8073 // Disable "CS8073 The result of the expression is always 'false' since a value of type 'T' is never equal to 'null' of type 'T?'"
 #pragma warning disable 3016 // Disable "CS3016 Arrays as attribute arguments is not CLS-compliant"
+#pragma warning disable 8600 // Disable "CS8600 Converting null literal or possible null value to non-nullable type"
+#pragma warning disable 8602 // Disable "CS8602 Dereference of a possibly null reference"
 #pragma warning disable 8603 // Disable "CS8603 Possible null reference return"
 #pragma warning disable 8604 // Disable "CS8604 Possible null reference argument for parameter"
 #pragma warning disable 8625 // Disable "CS8625 Cannot convert null literal to non-nullable reference type"
-#pragma warning disable CS8765 // Nullability of type of parameter doesn't match overridden member (possibly because of nullability attributes).
+#pragma warning disable 8765 // Disable "CS8765 Nullability of type of parameter doesn't match overridden member (possibly because of nullability attributes)."
 
 namespace SDK
 {
@@ -3605,7 +3681,7 @@ namespace SDK
     /// <summary>
     /// An open port on a container
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Port
     {
         /// <summary>
@@ -3631,7 +3707,7 @@ namespace SDK
 
         [JsonPropertyName("Type")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        [JsonConverter(typeof(JsonStringEnumConverter<PortType>))]
+       
         public PortType Type { get; set; }
 
     }
@@ -3641,7 +3717,7 @@ namespace SDK
     /// <br/>This is used for reporting the mountpoints in use by a container.
     /// <br/>
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class MountPoint
     {
         /// <summary>
@@ -3649,6 +3725,7 @@ namespace SDK
         /// <br/>
         /// <br/>- `bind` a mount of a file or directory from the host into the container.
         /// <br/>- `volume` a docker volume with the given `Name`.
+        /// <br/>- `image` a docker image
         /// <br/>- `tmpfs` a `tmpfs`.
         /// <br/>- `npipe` a named pipe from the host into the container.
         /// <br/>- `cluster` a Swarm cluster volume
@@ -3656,7 +3733,8 @@ namespace SDK
         /// </summary>
 
         [JsonPropertyName("Type")]
-        public string Type { get; set; }
+       
+        public MountPointType? Type { get; set; }
 
         /// <summary>
         /// Name is the name reference to the underlying data defined by `Source`
@@ -3731,7 +3809,7 @@ namespace SDK
     /// <summary>
     /// A device mapping between the host and container
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class DeviceMapping
     {
 
@@ -3749,7 +3827,7 @@ namespace SDK
     /// <summary>
     /// A request for devices to be sent to device drivers
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class DeviceRequest
     {
 
@@ -3781,7 +3859,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ThrottleDevice
     {
         /// <summary>
@@ -3796,12 +3874,12 @@ namespace SDK
         /// </summary>
 
         [JsonPropertyName("Rate")]
-        [System.ComponentModel.DataAnnotations.Range(0D, double.MaxValue)]
+        [System.ComponentModel.DataAnnotations.Range(0L, long.MaxValue)]
         public long? Rate { get; set; }
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Mount
     {
         /// <summary>
@@ -3823,6 +3901,7 @@ namespace SDK
         /// <br/>
         /// <br/>- `bind` Mounts a file or directory from the host into the container. Must exist prior to creating the container.
         /// <br/>- `volume` Creates a volume with the given name and options (or uses a pre-existing volume with the same name and options). These are **not** removed when the container is removed.
+        /// <br/>- `image` Mounts an image.
         /// <br/>- `tmpfs` Create a tmpfs with the given options. The mount source cannot be specified for tmpfs.
         /// <br/>- `npipe` Mounts a named pipe from the host into the container. Must exist prior to creating the container.
         /// <br/>- `cluster` a Swarm cluster volume
@@ -3830,7 +3909,8 @@ namespace SDK
         /// </summary>
 
         [JsonPropertyName("Type")]
-        public string Type { get; set; }
+       
+        public MountType? Type { get; set; }
 
         /// <summary>
         /// Whether the mount should be read-only.
@@ -3861,6 +3941,13 @@ namespace SDK
         public VolumeOptions VolumeOptions { get; set; }
 
         /// <summary>
+        /// Optional configuration for the `image` type.
+        /// </summary>
+
+        [JsonPropertyName("ImageOptions")]
+        public ImageOptions ImageOptions { get; set; }
+
+        /// <summary>
         /// Optional configuration for the `tmpfs` type.
         /// </summary>
 
@@ -3877,7 +3964,7 @@ namespace SDK
     /// <br/>added before each restart to prevent flooding the server.
     /// <br/>
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class RestartPolicy
     {
         /// <summary>
@@ -3890,7 +3977,8 @@ namespace SDK
         /// </summary>
 
         [JsonPropertyName("Name")]
-        public string Name { get; set; }
+       
+        public RestartPolicyName? Name { get; set; }
 
         /// <summary>
         /// If `on-failure` is used, the number of times to retry before giving up.
@@ -3905,7 +3993,7 @@ namespace SDK
     /// <summary>
     /// A container's resources (cgroups config, ulimits, etc)
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Resources
     {
         /// <summary>
@@ -4110,7 +4198,7 @@ namespace SDK
         /// </summary>
 
         [JsonPropertyName("MemorySwappiness")]
-        [System.ComponentModel.DataAnnotations.Range(0D, 100D)]
+        [System.ComponentModel.DataAnnotations.Range(0L, 100L)]
         public long? MemorySwappiness { get; set; }
 
         /// <summary>
@@ -4204,7 +4292,7 @@ namespace SDK
     /// An object describing a limit on resources which can be requested by a task.
     /// <br/>
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Limit
     {
 
@@ -4229,7 +4317,7 @@ namespace SDK
     /// <br/>requested by a task.
     /// <br/>
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ResourceObject
     {
 
@@ -4249,7 +4337,7 @@ namespace SDK
     /// <br/>String resources (e.g, `GPU=UUID1`).
     /// <br/>
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class GenericResources : System.Collections.ObjectModel.Collection<Anonymous2>
     {
 
@@ -4258,7 +4346,7 @@ namespace SDK
     /// <summary>
     /// A test to perform to check that the container is healthy.
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class HealthConfig
     {
         /// <summary>
@@ -4326,7 +4414,7 @@ namespace SDK
     /// Health stores information about the container's healthcheck results.
     /// <br/>
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Health
     {
         /// <summary>
@@ -4340,7 +4428,8 @@ namespace SDK
         /// </summary>
 
         [JsonPropertyName("Status")]
-        public string Status { get; set; }
+       
+        public HealthStatus? Status { get; set; }
 
         /// <summary>
         /// FailingStreak is the number of consecutive failures
@@ -4363,7 +4452,7 @@ namespace SDK
     /// HealthcheckResult stores information about a single run of a healthcheck probe
     /// <br/>
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class HealthcheckResult
     {
         /// <summary>
@@ -4409,7 +4498,7 @@ namespace SDK
     /// <summary>
     /// Container configuration that depends on the host we are running on
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class HostConfig : Resources
     {
         /// <summary>
@@ -4570,7 +4659,8 @@ namespace SDK
         /// </summary>
 
         [JsonPropertyName("CgroupnsMode")]
-        public string CgroupnsMode { get; set; }
+       
+        public HostConfigCgroupnsMode? CgroupnsMode { get; set; }
 
         /// <summary>
         /// A list of DNS servers for the container to use.
@@ -4746,17 +4836,13 @@ namespace SDK
         /// </summary>
 
         [JsonPropertyName("ShmSize")]
-        [System.ComponentModel.DataAnnotations.Range(0D, double.MaxValue)]
+        [System.ComponentModel.DataAnnotations.Range(0L, long.MaxValue)]
         public long? ShmSize { get; set; }
 
         /// <summary>
         /// A list of kernel parameters (sysctls) to set in the container.
-        /// <br/>For example:
         /// <br/>
-        /// <br/>```
-        /// <br/>{"net.ipv4.ip_forward": "1"}
-        /// <br/>```
-        /// <br/>
+        /// <br/>This field is omitted if not set.
         /// </summary>
 
         [JsonPropertyName("Sysctls")]
@@ -4775,7 +4861,8 @@ namespace SDK
         /// </summary>
 
         [JsonPropertyName("Isolation")]
-        public string Isolation { get; set; }
+       
+        public HostConfigIsolation? Isolation { get; set; }
 
         /// <summary>
         /// The list of paths to be masked inside the container (this overrides
@@ -4800,15 +4887,8 @@ namespace SDK
     /// <summary>
     /// Configuration for a container that is portable between hosts.
     /// <br/>
-    /// <br/>When used as `ContainerConfig` field in an image, `ContainerConfig` is an
-    /// <br/>optional field containing the configuration of the container that was last
-    /// <br/>committed when creating the image.
-    /// <br/>
-    /// <br/>Previous versions of Docker builder used this field to store build cache,
-    /// <br/>and it is not in active use anymore.
-    /// <br/>
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ContainerConfig
     {
         /// <summary>
@@ -4828,7 +4908,11 @@ namespace SDK
         public string Domainname { get; set; }
 
         /// <summary>
-        /// The user that commands are run as inside the container.
+        /// Commands run as this user inside the container. If omitted, commands
+        /// <br/>run as the user specified in the image the container was started from.
+        /// <br/>
+        /// <br/>Can be either user-name or UID, and optional group-name or GID,
+        /// <br/>separated by a colon (`&lt;user-name|UID&gt;[&lt;:group-name|GID&gt;]`).
         /// </summary>
 
         [JsonPropertyName("User")]
@@ -5010,13 +5094,284 @@ namespace SDK
     }
 
     /// <summary>
+    /// Configuration of the image. These fields are used as defaults
+    /// <br/>when starting a container from the image.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class ImageConfig
+    {
+        /// <summary>
+        /// The hostname to use for the container, as a valid RFC 1123 hostname.
+        /// <br/>
+        /// <br/>&lt;p&gt;&lt;br /&gt;&lt;/p&gt;
+        /// <br/>
+        /// <br/>&gt; **Deprecated**: this field is not part of the image specification and is
+        /// <br/>&gt; always empty. It must not be used, and will be removed in API v1.48.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("Hostname")]
+        public string Hostname { get; set; }
+
+        /// <summary>
+        /// The domain name to use for the container.
+        /// <br/>
+        /// <br/>&lt;p&gt;&lt;br /&gt;&lt;/p&gt;
+        /// <br/>
+        /// <br/>&gt; **Deprecated**: this field is not part of the image specification and is
+        /// <br/>&gt; always empty. It must not be used, and will be removed in API v1.48.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("Domainname")]
+        public string Domainname { get; set; }
+
+        /// <summary>
+        /// The user that commands are run as inside the container.
+        /// </summary>
+
+        [JsonPropertyName("User")]
+        public string User { get; set; }
+
+        /// <summary>
+        /// Whether to attach to `stdin`.
+        /// <br/>
+        /// <br/>&lt;p&gt;&lt;br /&gt;&lt;/p&gt;
+        /// <br/>
+        /// <br/>&gt; **Deprecated**: this field is not part of the image specification and is
+        /// <br/>&gt; always false. It must not be used, and will be removed in API v1.48.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("AttachStdin")]
+        public bool? AttachStdin { get; set; } = false;
+
+        /// <summary>
+        /// Whether to attach to `stdout`.
+        /// <br/>
+        /// <br/>&lt;p&gt;&lt;br /&gt;&lt;/p&gt;
+        /// <br/>
+        /// <br/>&gt; **Deprecated**: this field is not part of the image specification and is
+        /// <br/>&gt; always false. It must not be used, and will be removed in API v1.48.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("AttachStdout")]
+        public bool? AttachStdout { get; set; } = false;
+
+        /// <summary>
+        /// Whether to attach to `stderr`.
+        /// <br/>
+        /// <br/>&lt;p&gt;&lt;br /&gt;&lt;/p&gt;
+        /// <br/>
+        /// <br/>&gt; **Deprecated**: this field is not part of the image specification and is
+        /// <br/>&gt; always false. It must not be used, and will be removed in API v1.48.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("AttachStderr")]
+        public bool? AttachStderr { get; set; } = false;
+
+        /// <summary>
+        /// An object mapping ports to an empty object in the form:
+        /// <br/>
+        /// <br/>`{"&lt;port&gt;/&lt;tcp|udp|sctp&gt;": {}}`
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("ExposedPorts")]
+        public IDictionary<string, Anonymous5> ExposedPorts { get; set; }
+
+        /// <summary>
+        /// Attach standard streams to a TTY, including `stdin` if it is not closed.
+        /// <br/>
+        /// <br/>&lt;p&gt;&lt;br /&gt;&lt;/p&gt;
+        /// <br/>
+        /// <br/>&gt; **Deprecated**: this field is not part of the image specification and is
+        /// <br/>&gt; always false. It must not be used, and will be removed in API v1.48.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("Tty")]
+        public bool? Tty { get; set; } = false;
+
+        /// <summary>
+        /// Open `stdin`
+        /// <br/>
+        /// <br/>&lt;p&gt;&lt;br /&gt;&lt;/p&gt;
+        /// <br/>
+        /// <br/>&gt; **Deprecated**: this field is not part of the image specification and is
+        /// <br/>&gt; always false. It must not be used, and will be removed in API v1.48.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("OpenStdin")]
+        public bool? OpenStdin { get; set; } = false;
+
+        /// <summary>
+        /// Close `stdin` after one attached client disconnects.
+        /// <br/>
+        /// <br/>&lt;p&gt;&lt;br /&gt;&lt;/p&gt;
+        /// <br/>
+        /// <br/>&gt; **Deprecated**: this field is not part of the image specification and is
+        /// <br/>&gt; always false. It must not be used, and will be removed in API v1.48.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("StdinOnce")]
+        public bool? StdinOnce { get; set; } = false;
+
+        /// <summary>
+        /// A list of environment variables to set inside the container in the
+        /// <br/>form `["VAR=value", ...]`. A variable without `=` is removed from the
+        /// <br/>environment, rather than to have an empty value.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("Env")]
+        public ICollection<string> Env { get; set; }
+
+        /// <summary>
+        /// Command to run specified as a string or an array of strings.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("Cmd")]
+        public ICollection<string> Cmd { get; set; }
+
+        [JsonPropertyName("Healthcheck")]
+        public HealthConfig Healthcheck { get; set; }
+
+        /// <summary>
+        /// Command is already escaped (Windows only)
+        /// </summary>
+
+        [JsonPropertyName("ArgsEscaped")]
+        public bool? ArgsEscaped { get; set; } = false;
+
+        /// <summary>
+        /// The name (or reference) of the image to use when creating the container,
+        /// <br/>or which was used when the container was created.
+        /// <br/>
+        /// <br/>&lt;p&gt;&lt;br /&gt;&lt;/p&gt;
+        /// <br/>
+        /// <br/>&gt; **Deprecated**: this field is not part of the image specification and is
+        /// <br/>&gt; always empty. It must not be used, and will be removed in API v1.48.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("Image")]
+        public string Image { get; set; } = "";
+
+        /// <summary>
+        /// An object mapping mount point paths inside the container to empty
+        /// <br/>objects.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("Volumes")]
+        public IDictionary<string, Anonymous6> Volumes { get; set; }
+
+        /// <summary>
+        /// The working directory for commands to run in.
+        /// </summary>
+
+        [JsonPropertyName("WorkingDir")]
+        public string WorkingDir { get; set; }
+
+        /// <summary>
+        /// The entry point for the container as a string or an array of strings.
+        /// <br/>
+        /// <br/>If the array consists of exactly one empty string (`[""]`) then the
+        /// <br/>entry point is reset to system default (i.e., the entry point used by
+        /// <br/>docker when there is no `ENTRYPOINT` instruction in the `Dockerfile`).
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("Entrypoint")]
+        public ICollection<string> Entrypoint { get; set; }
+
+        /// <summary>
+        /// Disable networking for the container.
+        /// <br/>
+        /// <br/>&lt;p&gt;&lt;br /&gt;&lt;/p&gt;
+        /// <br/>
+        /// <br/>&gt; **Deprecated**: this field is not part of the image specification and is
+        /// <br/>&gt; always omitted. It must not be used, and will be removed in API v1.48.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("NetworkDisabled")]
+        public bool? NetworkDisabled { get; set; } = false;
+
+        /// <summary>
+        /// MAC address of the container.
+        /// <br/>
+        /// <br/>&lt;p&gt;&lt;br /&gt;&lt;/p&gt;
+        /// <br/>
+        /// <br/>&gt; **Deprecated**: this field is not part of the image specification and is
+        /// <br/>&gt; always omitted. It must not be used, and will be removed in API v1.48.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("MacAddress")]
+        public string MacAddress { get; set; } = "";
+
+        /// <summary>
+        /// `ONBUILD` metadata that were defined in the image's `Dockerfile`.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("OnBuild")]
+        public ICollection<string> OnBuild { get; set; }
+
+        /// <summary>
+        /// User-defined key/value metadata.
+        /// </summary>
+
+        [JsonPropertyName("Labels")]
+        public IDictionary<string, string> Labels { get; set; }
+
+        /// <summary>
+        /// Signal to stop a container as a string or unsigned integer.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("StopSignal")]
+        public string StopSignal { get; set; }
+
+        /// <summary>
+        /// Timeout to stop a container in seconds.
+        /// <br/>
+        /// <br/>&lt;p&gt;&lt;br /&gt;&lt;/p&gt;
+        /// <br/>
+        /// <br/>&gt; **Deprecated**: this field is not part of the image specification and is
+        /// <br/>&gt; always omitted. It must not be used, and will be removed in API v1.48.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("StopTimeout")]
+        public int? StopTimeout { get; set; } = 10;
+
+        /// <summary>
+        /// Shell for when `RUN`, `CMD`, and `ENTRYPOINT` uses a shell.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("Shell")]
+        public ICollection<string> Shell { get; set; }
+
+    }
+
+    /// <summary>
     /// NetworkingConfig represents the container's networking configuration for
     /// <br/>each of its interfaces.
     /// <br/>It is used for the networking configs specified in the `docker create`
     /// <br/>and `docker network connect` commands.
     /// <br/>
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class NetworkingConfig
     {
         /// <summary>
@@ -5034,7 +5389,7 @@ namespace SDK
     /// <summary>
     /// NetworkSettings exposes the network settings in the API
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class NetworkSettings
     {
         /// <summary>
@@ -5247,7 +5602,7 @@ namespace SDK
     /// <summary>
     /// Address represents an IPv4 or IPv6 IP address.
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Address
     {
         /// <summary>
@@ -5275,7 +5630,7 @@ namespace SDK
     /// <br/>are added to the mapping table.
     /// <br/>
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class PortMap : Dictionary<string, System.Collections.ObjectModel.Collection<PortBinding>>
     {
 
@@ -5286,7 +5641,7 @@ namespace SDK
     /// <br/>port.
     /// <br/>
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class PortBinding
     {
         /// <summary>
@@ -5310,8 +5665,8 @@ namespace SDK
     /// <br/>image's filesystem.
     /// <br/>
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
-    public partial class GraphDriverData
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class DriverData
     {
         /// <summary>
         /// Name of the storage driver.
@@ -5339,7 +5694,7 @@ namespace SDK
     /// Change in the container's filesystem.
     /// <br/>
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class FilesystemChange
     {
         /// <summary>
@@ -5366,7 +5721,7 @@ namespace SDK
     /// <br/>- `2`: Deleted ("D")
     /// <br/>
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public enum ChangeType
     {
 
@@ -5382,7 +5737,7 @@ namespace SDK
     /// Information about an image in the local image cache.
     /// <br/>
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ImageInspect
     {
         /// <summary>
@@ -5399,6 +5754,37 @@ namespace SDK
 
         [JsonPropertyName("Id")]
         public string Id { get; set; }
+
+        /// <summary>
+        /// Descriptor is an OCI descriptor of the image target.
+        /// <br/>In case of a multi-platform image, this descriptor points to the OCI index
+        /// <br/>or a manifest list.
+        /// <br/>
+        /// <br/>This field is only present if the daemon provides a multi-platform image store.
+        /// <br/>
+        /// <br/>WARNING: This is experimental and may change at any time without any backward
+        /// <br/>compatibility.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("Descriptor")]
+        public OCIDescriptor Descriptor { get; set; }
+
+        /// <summary>
+        /// Manifests is a list of image manifests available in this image. It
+        /// <br/>provides a more detailed view of the platform-specific image manifests or
+        /// <br/>other image-attached data like build attestations.
+        /// <br/>
+        /// <br/>Only available if the daemon provides a multi-platform image store
+        /// <br/>and the `manifests` option is set in the inspect request.
+        /// <br/>
+        /// <br/>WARNING: This is experimental and may change at any time without any backward
+        /// <br/>compatibility.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("Manifests")]
+        public ICollection<ImageManifestSummary> Manifests { get; set; }
 
         /// <summary>
         /// List of image names/tags in the local image cache that reference this
@@ -5460,28 +5846,6 @@ namespace SDK
         public string Created { get; set; }
 
         /// <summary>
-        /// The ID of the container that was used to create the image.
-        /// <br/>
-        /// <br/>Depending on how the image was created, this field may be empty.
-        /// <br/>
-        /// <br/>**Deprecated**: this field is kept for backward compatibility, but
-        /// <br/>will be removed in API v1.45.
-        /// <br/>
-        /// </summary>
-
-        [JsonPropertyName("Container")]
-        public string Container { get; set; }
-
-        /// <summary>
-        /// **Deprecated**: this field is kept for backward compatibility, but
-        /// <br/>will be removed in API v1.45.
-        /// <br/>
-        /// </summary>
-
-        [JsonPropertyName("ContainerConfig")]
-        public ContainerConfig ContainerConfig { get; set; }
-
-        /// <summary>
         /// The version of Docker that was used to build the image.
         /// <br/>
         /// <br/>Depending on how the image was created, this field may be empty.
@@ -5501,7 +5865,7 @@ namespace SDK
         public string Author { get; set; }
 
         [JsonPropertyName("Config")]
-        public ContainerConfig Config { get; set; }
+        public ImageConfig Config { get; set; }
 
         /// <summary>
         /// Hardware CPU architecture that the image runs on.
@@ -5555,7 +5919,7 @@ namespace SDK
         public long? VirtualSize { get; set; }
 
         [JsonPropertyName("GraphDriver")]
-        public GraphDriverData GraphDriver { get; set; }
+        public DriverData GraphDriver { get; set; }
 
         /// <summary>
         /// Information about the image's RootFS, including the layer IDs.
@@ -5576,7 +5940,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ImageSummary
     {
         /// <summary>
@@ -5639,7 +6003,7 @@ namespace SDK
 
         /// <summary>
         /// Date and time at which the image was created as a Unix timestamp
-        /// <br/>(number of seconds sinds EPOCH).
+        /// <br/>(number of seconds since EPOCH).
         /// <br/>
         /// </summary>
 
@@ -5695,9 +6059,37 @@ namespace SDK
         [JsonPropertyName("Containers")]
         public int Containers { get; set; }
 
+        /// <summary>
+        /// Manifests is a list of manifests available in this image.
+        /// <br/>It provides a more detailed view of the platform-specific image manifests
+        /// <br/>or other image-attached data like build attestations.
+        /// <br/>
+        /// <br/>WARNING: This is experimental and may change at any time without any backward
+        /// <br/>compatibility.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("Manifests")]
+        public ICollection<ImageManifestSummary> Manifests { get; set; }
+
+        /// <summary>
+        /// Descriptor is an OCI descriptor of the image target.
+        /// <br/>In case of a multi-platform image, this descriptor points to the OCI index
+        /// <br/>or a manifest list.
+        /// <br/>
+        /// <br/>This field is only present if the daemon provides a multi-platform image store.
+        /// <br/>
+        /// <br/>WARNING: This is experimental and may change at any time without any backward
+        /// <br/>compatibility.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("Descriptor")]
+        public OCIDescriptor Descriptor { get; set; }
+
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class AuthConfig
     {
 
@@ -5715,7 +6107,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ProcessConfig
     {
 
@@ -5736,7 +6128,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Volume
     {
         /// <summary>
@@ -5799,7 +6191,7 @@ namespace SDK
 
         [JsonPropertyName("Scope")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
-        [JsonConverter(typeof(JsonStringEnumConverter<VolumeScope>))]
+       
         public VolumeScope Scope { get; set; } = SDK.VolumeScope.Local;
 
         [JsonPropertyName("ClusterVolume")]
@@ -5828,7 +6220,7 @@ namespace SDK
     /// <summary>
     /// Volume configuration
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class VolumeCreateOptions
     {
         /// <summary>
@@ -5870,7 +6262,7 @@ namespace SDK
     /// <summary>
     /// Volume list response
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class VolumeListResponse
     {
         /// <summary>
@@ -5890,24 +6282,64 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Network
     {
+        /// <summary>
+        /// Name of the network.
+        /// <br/>
+        /// </summary>
 
         [JsonPropertyName("Name")]
         public string Name { get; set; }
 
+        /// <summary>
+        /// ID that uniquely identifies a network on a single machine.
+        /// <br/>
+        /// </summary>
+
         [JsonPropertyName("Id")]
         public string Id { get; set; }
+
+        /// <summary>
+        /// Date and time at which the network was created in
+        /// <br/>[RFC 3339](https://www.ietf.org/rfc/rfc3339.txt) format with nano-seconds.
+        /// <br/>
+        /// </summary>
 
         [JsonPropertyName("Created")]
         public string Created { get; set; }
 
+        /// <summary>
+        /// The level at which the network exists (e.g. `swarm` for cluster-wide
+        /// <br/>or `local` for machine level)
+        /// <br/>
+        /// </summary>
+
         [JsonPropertyName("Scope")]
         public string Scope { get; set; }
 
+        /// <summary>
+        /// The name of the driver used to create the network (e.g. `bridge`,
+        /// <br/>`overlay`).
+        /// <br/>
+        /// </summary>
+
         [JsonPropertyName("Driver")]
         public string Driver { get; set; }
+
+        /// <summary>
+        /// Whether the network was created with IPv4 enabled.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("EnableIPv4")]
+        public bool? EnableIPv4 { get; set; }
+
+        /// <summary>
+        /// Whether the network was created with IPv6 enabled.
+        /// <br/>
+        /// </summary>
 
         [JsonPropertyName("EnableIPv6")]
         public bool? EnableIPv6 { get; set; }
@@ -5915,27 +6347,101 @@ namespace SDK
         [JsonPropertyName("IPAM")]
         public IPAM IPAM { get; set; }
 
+        /// <summary>
+        /// Whether the network is created to only allow internal networking
+        /// <br/>connectivity.
+        /// <br/>
+        /// </summary>
+
         [JsonPropertyName("Internal")]
-        public bool? Internal { get; set; }
+        public bool? Internal { get; set; } = false;
+
+        /// <summary>
+        /// Whether a global / swarm scope network is manually attachable by regular
+        /// <br/>containers from workers in swarm mode.
+        /// <br/>
+        /// </summary>
 
         [JsonPropertyName("Attachable")]
-        public bool? Attachable { get; set; }
+        public bool? Attachable { get; set; } = false;
+
+        /// <summary>
+        /// Whether the network is providing the routing-mesh for the swarm cluster.
+        /// <br/>
+        /// </summary>
 
         [JsonPropertyName("Ingress")]
-        public bool? Ingress { get; set; }
+        public bool? Ingress { get; set; } = false;
+
+        [JsonPropertyName("ConfigFrom")]
+        public ConfigReference ConfigFrom { get; set; }
+
+        /// <summary>
+        /// Whether the network is a config-only network. Config-only networks are
+        /// <br/>placeholder networks for network configurations to be used by other
+        /// <br/>networks. Config-only networks cannot be used directly to run containers
+        /// <br/>or services.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("ConfigOnly")]
+        public bool? ConfigOnly { get; set; } = false;
+
+        /// <summary>
+        /// Contains endpoints attached to the network.
+        /// <br/>
+        /// </summary>
 
         [JsonPropertyName("Containers")]
         public IDictionary<string, NetworkContainer> Containers { get; set; }
 
+        /// <summary>
+        /// Network-specific options uses when creating the network.
+        /// <br/>
+        /// </summary>
+
         [JsonPropertyName("Options")]
         public IDictionary<string, string> Options { get; set; }
+
+        /// <summary>
+        /// User-defined key/value metadata.
+        /// </summary>
 
         [JsonPropertyName("Labels")]
         public IDictionary<string, string> Labels { get; set; }
 
+        /// <summary>
+        /// List of peer nodes for an overlay network. This field is only present
+        /// <br/>for overlay networks, and omitted for other network types.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("Peers")]
+        public ICollection<PeerInfo> Peers { get; set; }
+
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    /// <summary>
+    /// The config-only network source to provide the configuration for
+    /// <br/>this network.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class ConfigReference
+    {
+        /// <summary>
+        /// The name of the config-only network that provides the network's
+        /// <br/>configuration. The specified network must be an existing config-only
+        /// <br/>network. Only network names are allowed, not network IDs.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("Network")]
+        public string Network { get; set; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class IPAM
     {
         /// <summary>
@@ -5966,7 +6472,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class IPAMConfig
     {
 
@@ -5984,7 +6490,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class NetworkContainer
     {
 
@@ -6005,7 +6511,54 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    /// <summary>
+    /// PeerInfo represents one peer of an overlay network.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class PeerInfo
+    {
+        /// <summary>
+        /// ID of the peer-node in the Swarm cluster.
+        /// </summary>
+
+        [JsonPropertyName("Name")]
+        public string Name { get; set; }
+
+        /// <summary>
+        /// IP-address of the peer-node in the Swarm cluster.
+        /// </summary>
+
+        [JsonPropertyName("IP")]
+        public string IP { get; set; }
+
+    }
+
+    /// <summary>
+    /// OK response to NetworkCreate operation
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class NetworkCreateResponse
+    {
+        /// <summary>
+        /// The ID of the created network.
+        /// </summary>
+
+        [JsonPropertyName("Id")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Id { get; set; }
+
+        /// <summary>
+        /// Warnings encountered when creating the container
+        /// </summary>
+
+        [JsonPropertyName("Warning")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string Warning { get; set; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class BuildInfo
     {
 
@@ -6015,6 +6568,13 @@ namespace SDK
         [JsonPropertyName("stream")]
         public string Stream { get; set; }
 
+        /// <summary>
+        /// errors encountered during the operation.
+        /// <br/>
+        /// <br/>
+        /// <br/>&gt; **Deprecated**: This field is deprecated since API v1.4, and will be omitted in a future API version. Use the information in errorDetail instead.
+        /// </summary>
+
         [JsonPropertyName("error")]
         public string Error { get; set; }
 
@@ -6023,6 +6583,13 @@ namespace SDK
 
         [JsonPropertyName("status")]
         public string Status { get; set; }
+
+        /// <summary>
+        /// Progress is a pre-formatted presentation of progressDetail.
+        /// <br/>
+        /// <br/>
+        /// <br/>&gt; **Deprecated**: This field is deprecated since API v1.8, and will be omitted in a future API version. Use the information in progressDetail instead.
+        /// </summary>
 
         [JsonPropertyName("progress")]
         public string Progress { get; set; }
@@ -6039,7 +6606,7 @@ namespace SDK
     /// BuildCache contains information about a build cache record.
     /// <br/>
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class BuildCache
     {
         /// <summary>
@@ -6074,7 +6641,7 @@ namespace SDK
         /// </summary>
 
         [JsonPropertyName("Type")]
-        [JsonConverter(typeof(JsonStringEnumConverter<BuildCacheType>))]
+       
         public BuildCacheType? Type { get; set; }
 
         /// <summary>
@@ -6135,7 +6702,7 @@ namespace SDK
     /// <summary>
     /// Image ID or Digest
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ImageID
     {
 
@@ -6144,12 +6711,19 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class CreateImageInfo
     {
 
         [JsonPropertyName("id")]
         public string Id { get; set; }
+
+        /// <summary>
+        /// errors encountered during the operation.
+        /// <br/>
+        /// <br/>
+        /// <br/>&gt; **Deprecated**: This field is deprecated since API v1.4, and will be omitted in a future API version. Use the information in errorDetail instead.
+        /// </summary>
 
         [JsonPropertyName("error")]
         public string Error { get; set; }
@@ -6160,6 +6734,13 @@ namespace SDK
         [JsonPropertyName("status")]
         public string Status { get; set; }
 
+        /// <summary>
+        /// Progress is a pre-formatted presentation of progressDetail.
+        /// <br/>
+        /// <br/>
+        /// <br/>&gt; **Deprecated**: This field is deprecated since API v1.8, and will be omitted in a future API version. Use the information in progressDetail instead.
+        /// </summary>
+
         [JsonPropertyName("progress")]
         public string Progress { get; set; }
 
@@ -6168,15 +6749,31 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class PushImageInfo
     {
+        /// <summary>
+        /// errors encountered during the operation.
+        /// <br/>
+        /// <br/>
+        /// <br/>&gt; **Deprecated**: This field is deprecated since API v1.4, and will be omitted in a future API version. Use the information in errorDetail instead.
+        /// </summary>
 
         [JsonPropertyName("error")]
         public string Error { get; set; }
 
+        [JsonPropertyName("errorDetail")]
+        public ErrorDetail ErrorDetail { get; set; }
+
         [JsonPropertyName("status")]
         public string Status { get; set; }
+
+        /// <summary>
+        /// Progress is a pre-formatted presentation of progressDetail.
+        /// <br/>
+        /// <br/>
+        /// <br/>&gt; **Deprecated**: This field is deprecated since API v1.8, and will be omitted in a future API version. Use the information in progressDetail instead.
+        /// </summary>
 
         [JsonPropertyName("progress")]
         public string Progress { get; set; }
@@ -6186,7 +6783,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ErrorDetail
     {
 
@@ -6198,7 +6795,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ProgressDetail
     {
 
@@ -6213,7 +6810,7 @@ namespace SDK
     /// <summary>
     /// Represents an error.
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ErrorResponse
     {
         /// <summary>
@@ -6229,8 +6826,8 @@ namespace SDK
     /// <summary>
     /// Response to an API call that returns just an Id
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
-    public partial class IdResponse
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class IDResponse
     {
         /// <summary>
         /// The id of the newly created object.
@@ -6245,7 +6842,7 @@ namespace SDK
     /// <summary>
     /// Configuration for a network endpoint.
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class EndpointSettings
     {
 
@@ -6265,6 +6862,27 @@ namespace SDK
 
         [JsonPropertyName("Aliases")]
         public ICollection<string> Aliases { get; set; }
+
+        /// <summary>
+        /// DriverOpts is a mapping of driver options and values. These options
+        /// <br/>are passed directly to the driver and are driver specific.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("DriverOpts")]
+        public IDictionary<string, string> DriverOpts { get; set; }
+
+        /// <summary>
+        /// This property determines which endpoint will provide the default
+        /// <br/>gateway for a container. The endpoint with the highest priority will
+        /// <br/>be used. If multiple endpoints have the same priority, endpoints are
+        /// <br/>lexicographically sorted based on their network name, and the one
+        /// <br/>that sorts first is picked.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("GwPriority")]
+        public double? GwPriority { get; set; }
 
         /// <summary>
         /// Unique ID of the network.
@@ -6331,15 +6949,6 @@ namespace SDK
         public long? GlobalIPv6PrefixLen { get; set; }
 
         /// <summary>
-        /// DriverOpts is a mapping of driver options and values. These options
-        /// <br/>are passed directly to the driver and are driver specific.
-        /// <br/>
-        /// </summary>
-
-        [JsonPropertyName("DriverOpts")]
-        public IDictionary<string, string> DriverOpts { get; set; }
-
-        /// <summary>
         /// List of all DNS names an endpoint has on a specific network. This
         /// <br/>list is based on the container name, network aliases, container short
         /// <br/>ID, and hostname.
@@ -6361,7 +6970,7 @@ namespace SDK
     /// EndpointIPAMConfig represents an endpoint's IPAM configuration.
     /// <br/>
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class EndpointIPAMConfig
     {
 
@@ -6376,7 +6985,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class PluginMount
     {
 
@@ -6410,7 +7019,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class PluginDevice
     {
 
@@ -6432,7 +7041,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class PluginEnv
     {
 
@@ -6454,7 +7063,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class PluginInterfaceType
     {
 
@@ -6477,7 +7086,7 @@ namespace SDK
     /// <br/>the plugin.
     /// <br/>
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class PluginPrivilege
     {
 
@@ -6495,7 +7104,7 @@ namespace SDK
     /// <summary>
     /// A plugin for the Engine API
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Plugin
     {
 
@@ -6551,7 +7160,7 @@ namespace SDK
     /// <br/>overwrite each other.
     /// <br/>
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ObjectVersion
     {
 
@@ -6560,7 +7169,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class NodeSpec
     {
         /// <summary>
@@ -6582,7 +7191,7 @@ namespace SDK
         /// </summary>
 
         [JsonPropertyName("Role")]
-        [JsonConverter(typeof(JsonStringEnumConverter<NodeSpecRole>))]
+       
         public NodeSpecRole? Role { get; set; }
 
         /// <summary>
@@ -6590,12 +7199,12 @@ namespace SDK
         /// </summary>
 
         [JsonPropertyName("Availability")]
-        [JsonConverter(typeof(JsonStringEnumConverter<NodeSpecAvailability>))]
+       
         public NodeSpecAvailability? Availability { get; set; }
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Node
     {
 
@@ -6642,7 +7251,7 @@ namespace SDK
     /// <br/>agent.
     /// <br/>
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class NodeDescription
     {
 
@@ -6667,7 +7276,7 @@ namespace SDK
     /// Platform represents the platform (Arch/OS).
     /// <br/>
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Platform
     {
         /// <summary>
@@ -6692,7 +7301,7 @@ namespace SDK
     /// <summary>
     /// EngineDescription provides information about an engine.
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class EngineDescription
     {
 
@@ -6712,7 +7321,7 @@ namespace SDK
     /// <br/>CA certificate.
     /// <br/>
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class TLSInfo
     {
         /// <summary>
@@ -6747,12 +7356,12 @@ namespace SDK
     /// <br/>It provides the current status of the node, as seen by the manager.
     /// <br/>
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class NodeStatus
     {
 
         [JsonPropertyName("State")]
-        [JsonConverter(typeof(JsonStringEnumConverter<NodeState>))]
+       
         public NodeState? State { get; set; }
 
         [JsonPropertyName("Message")]
@@ -6770,7 +7379,7 @@ namespace SDK
     /// <summary>
     /// NodeState represents the state of a node.
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public enum NodeState
     {
 
@@ -6795,7 +7404,7 @@ namespace SDK
     /// <br/>is a manager.
     /// <br/>
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ManagerStatus
     {
 
@@ -6803,7 +7412,7 @@ namespace SDK
         public bool? Leader { get; set; } = false;
 
         [JsonPropertyName("Reachability")]
-        [JsonConverter(typeof(JsonStringEnumConverter<Reachability>))]
+       
         public Reachability? Reachability { get; set; }
 
         /// <summary>
@@ -6819,7 +7428,7 @@ namespace SDK
     /// <summary>
     /// Reachability represents the reachability of a node.
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public enum Reachability
     {
 
@@ -6837,7 +7446,7 @@ namespace SDK
     /// <summary>
     /// User modifiable swarm configuration.
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class SwarmSpec
     {
         /// <summary>
@@ -6903,7 +7512,7 @@ namespace SDK
     /// <br/>"/info" endpoint. Join-tokens are not included.
     /// <br/>
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ClusterInfo
     {
         /// <summary>
@@ -6983,7 +7592,7 @@ namespace SDK
     /// JoinTokens contains the tokens workers and managers need to join the swarm.
     /// <br/>
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class JoinTokens
     {
         /// <summary>
@@ -7004,7 +7613,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Swarm : ClusterInfo
     {
 
@@ -7016,7 +7625,7 @@ namespace SDK
     /// <summary>
     /// User modifiable task configuration.
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class TaskSpec
     {
         /// <summary>
@@ -7122,7 +7731,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public enum TaskState
     {
 
@@ -7176,7 +7785,7 @@ namespace SDK
     /// <summary>
     /// represents the status of a container.
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ContainerStatus
     {
 
@@ -7194,7 +7803,7 @@ namespace SDK
     /// <summary>
     /// represents the port status of a task's host ports whose service has published host ports
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class PortStatus
     {
 
@@ -7206,7 +7815,7 @@ namespace SDK
     /// <summary>
     /// represents the status of a task.
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class TaskStatus
     {
 
@@ -7214,7 +7823,7 @@ namespace SDK
         public string Timestamp { get; set; }
 
         [JsonPropertyName("State")]
-        [JsonConverter(typeof(JsonStringEnumConverter<TaskState>))]
+       
         public TaskState? State { get; set; }
 
         [JsonPropertyName("Message")]
@@ -7231,7 +7840,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Task1
     {
         /// <summary>
@@ -7291,7 +7900,7 @@ namespace SDK
         public TaskStatus Status { get; set; }
 
         [JsonPropertyName("DesiredState")]
-        [JsonConverter(typeof(JsonStringEnumConverter<TaskState>))]
+       
         public TaskState? DesiredState { get; set; }
 
         /// <summary>
@@ -7309,7 +7918,7 @@ namespace SDK
     /// <summary>
     /// User modifiable configuration for a service.
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ServiceSpec
     {
         /// <summary>
@@ -7365,7 +7974,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class EndpointPortConfig
     {
 
@@ -7373,7 +7982,7 @@ namespace SDK
         public string Name { get; set; }
 
         [JsonPropertyName("Protocol")]
-        [JsonConverter(typeof(JsonStringEnumConverter<EndpointPortConfigProtocol>))]
+       
         public EndpointPortConfigProtocol? Protocol { get; set; }
 
         /// <summary>
@@ -7404,7 +8013,7 @@ namespace SDK
         /// </summary>
 
         [JsonPropertyName("PublishMode")]
-        [JsonConverter(typeof(JsonStringEnumConverter<EndpointPortConfigPublishMode>))]
+       
         public EndpointPortConfigPublishMode? PublishMode { get; set; } = SDK.EndpointPortConfigPublishMode.Ingress;
 
     }
@@ -7412,7 +8021,7 @@ namespace SDK
     /// <summary>
     /// Properties that can be configured to access and load balance a service.
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class EndpointSpec
     {
         /// <summary>
@@ -7421,7 +8030,7 @@ namespace SDK
         /// </summary>
 
         [JsonPropertyName("Mode")]
-        [JsonConverter(typeof(JsonStringEnumConverter<EndpointSpecMode>))]
+       
         public EndpointSpecMode? Mode { get; set; } = SDK.EndpointSpecMode.Vip;
 
         /// <summary>
@@ -7435,7 +8044,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Service
     {
 
@@ -7486,7 +8095,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ImageDeleteResponseItem
     {
         /// <summary>
@@ -7510,7 +8119,7 @@ namespace SDK
     /// <br/>creation of a new service.
     /// <br/>
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ServiceCreateResponse
     {
         /// <summary>
@@ -7532,7 +8141,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ServiceUpdateResponse
     {
         /// <summary>
@@ -7544,36 +8153,271 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
-    public partial class ContainerSummary
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class ContainerInspectResponse
     {
         /// <summary>
-        /// The ID of this container
+        /// The ID of this container as a 128-bit (64-character) hexadecimal string (32 bytes).
         /// </summary>
 
         [JsonPropertyName("Id")]
+        [System.ComponentModel.DataAnnotations.StringLength(64, MinimumLength = 64)]
+        [System.ComponentModel.DataAnnotations.RegularExpression(@"^[0-9a-fA-F]{64}$")]
         public string Id { get; set; }
 
         /// <summary>
-        /// The names that this container has been given
+        /// Date and time at which the container was created, formatted in
+        /// <br/>[RFC 3339](https://www.ietf.org/rfc/rfc3339.txt) format with nano-seconds.
         /// </summary>
 
-        [JsonPropertyName("Names")]
-        public ICollection<string> Names { get; set; }
+        [JsonPropertyName("Created")]
+        public string Created { get; set; }
 
         /// <summary>
-        /// The name of the image used when creating this container
+        /// The path to the command being run
+        /// </summary>
+
+        [JsonPropertyName("Path")]
+        public string Path { get; set; }
+
+        /// <summary>
+        /// The arguments to the command being run
+        /// </summary>
+
+        [JsonPropertyName("Args")]
+        public ICollection<string> Args { get; set; }
+
+        [JsonPropertyName("State")]
+        public ContainerState State { get; set; }
+
+        /// <summary>
+        /// The ID (digest) of the image that this container was created from.
         /// </summary>
 
         [JsonPropertyName("Image")]
         public string Image { get; set; }
 
         /// <summary>
-        /// The ID of the image that this container was created from
+        /// Location of the `/etc/resolv.conf` generated for the container on the
+        /// <br/>host.
+        /// <br/>
+        /// <br/>This file is managed through the docker daemon, and should not be
+        /// <br/>accessed or modified by other tools.
+        /// </summary>
+
+        [JsonPropertyName("ResolvConfPath")]
+        public string ResolvConfPath { get; set; }
+
+        /// <summary>
+        /// Location of the `/etc/hostname` generated for the container on the
+        /// <br/>host.
+        /// <br/>
+        /// <br/>This file is managed through the docker daemon, and should not be
+        /// <br/>accessed or modified by other tools.
+        /// </summary>
+
+        [JsonPropertyName("HostnamePath")]
+        public string HostnamePath { get; set; }
+
+        /// <summary>
+        /// Location of the `/etc/hosts` generated for the container on the
+        /// <br/>host.
+        /// <br/>
+        /// <br/>This file is managed through the docker daemon, and should not be
+        /// <br/>accessed or modified by other tools.
+        /// </summary>
+
+        [JsonPropertyName("HostsPath")]
+        public string HostsPath { get; set; }
+
+        /// <summary>
+        /// Location of the file used to buffer the container's logs. Depending on
+        /// <br/>the logging-driver used for the container, this field may be omitted.
+        /// <br/>
+        /// <br/>This file is managed through the docker daemon, and should not be
+        /// <br/>accessed or modified by other tools.
+        /// </summary>
+
+        [JsonPropertyName("LogPath")]
+        public string LogPath { get; set; }
+
+        /// <summary>
+        /// The name associated with this container.
+        /// <br/>
+        /// <br/>For historic reasons, the name may be prefixed with a forward-slash (`/`).
+        /// </summary>
+
+        [JsonPropertyName("Name")]
+        public string Name { get; set; }
+
+        /// <summary>
+        /// Number of times the container was restarted since it was created,
+        /// <br/>or since daemon was started.
+        /// </summary>
+
+        [JsonPropertyName("RestartCount")]
+        public int? RestartCount { get; set; }
+
+        /// <summary>
+        /// The storage-driver used for the container's filesystem (graph-driver
+        /// <br/>or snapshotter).
+        /// </summary>
+
+        [JsonPropertyName("Driver")]
+        public string Driver { get; set; }
+
+        /// <summary>
+        /// The platform (operating system) for which the container was created.
+        /// <br/>
+        /// <br/>This field was introduced for the experimental "LCOW" (Linux Containers
+        /// <br/>On Windows) features, which has been removed. In most cases, this field
+        /// <br/>is equal to the host's operating system (`linux` or `windows`).
+        /// </summary>
+
+        [JsonPropertyName("Platform")]
+        public string Platform { get; set; }
+
+        /// <summary>
+        /// OCI descriptor of the platform-specific manifest of the image
+        /// <br/>the container was created from.
+        /// <br/>
+        /// <br/>Note: Only available if the daemon provides a multi-platform
+        /// <br/>image store.
+        /// </summary>
+
+        [JsonPropertyName("ImageManifestDescriptor")]
+        public OCIDescriptor ImageManifestDescriptor { get; set; }
+
+        /// <summary>
+        /// SELinux mount label set for the container.
+        /// </summary>
+
+        [JsonPropertyName("MountLabel")]
+        public string MountLabel { get; set; }
+
+        /// <summary>
+        /// SELinux process label set for the container.
+        /// </summary>
+
+        [JsonPropertyName("ProcessLabel")]
+        public string ProcessLabel { get; set; }
+
+        /// <summary>
+        /// The AppArmor profile set for the container.
+        /// </summary>
+
+        [JsonPropertyName("AppArmorProfile")]
+        public string AppArmorProfile { get; set; }
+
+        /// <summary>
+        /// IDs of exec instances that are running in the container.
+        /// </summary>
+
+        [JsonPropertyName("ExecIDs")]
+        public ICollection<string> ExecIDs { get; set; }
+
+        [JsonPropertyName("HostConfig")]
+        public HostConfig HostConfig { get; set; }
+
+        [JsonPropertyName("GraphDriver")]
+        public DriverData GraphDriver { get; set; }
+
+        /// <summary>
+        /// The size of files that have been created or changed by this container.
+        /// <br/>
+        /// <br/>This field is omitted by default, and only set when size is requested
+        /// <br/>in the API request.
+        /// </summary>
+
+        [JsonPropertyName("SizeRw")]
+        public long? SizeRw { get; set; }
+
+        /// <summary>
+        /// The total size of all files in the read-only layers from the image
+        /// <br/>that the container uses. These layers can be shared between containers.
+        /// <br/>
+        /// <br/>This field is omitted by default, and only set when size is requested
+        /// <br/>in the API request.
+        /// </summary>
+
+        [JsonPropertyName("SizeRootFs")]
+        public long? SizeRootFs { get; set; }
+
+        /// <summary>
+        /// List of mounts used by the container.
+        /// </summary>
+
+        [JsonPropertyName("Mounts")]
+        public ICollection<MountPoint> Mounts { get; set; }
+
+        [JsonPropertyName("Config")]
+        public ContainerConfig Config { get; set; }
+
+        [JsonPropertyName("NetworkSettings")]
+        public NetworkSettings NetworkSettings { get; set; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class ContainerSummary
+    {
+        /// <summary>
+        /// The ID of this container as a 128-bit (64-character) hexadecimal string (32 bytes).
+        /// </summary>
+
+        [JsonPropertyName("Id")]
+        [System.ComponentModel.DataAnnotations.StringLength(64, MinimumLength = 64)]
+        [System.ComponentModel.DataAnnotations.RegularExpression(@"^[0-9a-fA-F]{64}$")]
+        public string Id { get; set; }
+
+        /// <summary>
+        /// The names associated with this container. Most containers have a single
+        /// <br/>name, but when using legacy "links", the container can have multiple
+        /// <br/>names.
+        /// <br/>
+        /// <br/>For historic reasons, names are prefixed with a forward-slash (`/`).
+        /// </summary>
+
+        [JsonPropertyName("Names")]
+        public ICollection<string> Names { get; set; }
+
+        /// <summary>
+        /// The name or ID of the image used to create the container.
+        /// <br/>
+        /// <br/>This field shows the image reference as was specified when creating the container,
+        /// <br/>which can be in its canonical form (e.g., `docker.io/library/ubuntu:latest`
+        /// <br/>or `docker.io/library/ubuntu@sha256:72297848456d5d37d1262630108ab308d3e9ec7ed1c3286a32fe09856619a782`),
+        /// <br/>short form (e.g., `ubuntu:latest`)), or the ID(-prefix) of the image (e.g., `72297848456d`).
+        /// <br/>
+        /// <br/>The content of this field can be updated at runtime if the image used to
+        /// <br/>create the container is untagged, in which case the field is updated to
+        /// <br/>contain the the image ID (digest) it was resolved to in its canonical,
+        /// <br/>non-truncated form (e.g., `sha256:72297848456d5d37d1262630108ab308d3e9ec7ed1c3286a32fe09856619a782`).
+        /// </summary>
+
+        [JsonPropertyName("Image")]
+        public string Image { get; set; }
+
+        /// <summary>
+        /// The ID (digest) of the image that this container was created from.
         /// </summary>
 
         [JsonPropertyName("ImageID")]
         public string ImageID { get; set; }
+
+        /// <summary>
+        /// OCI descriptor of the platform-specific manifest of the image
+        /// <br/>the container was created from.
+        /// <br/>
+        /// <br/>Note: Only available if the daemon provides a multi-platform
+        /// <br/>image store.
+        /// <br/>
+        /// <br/>This field is not populated in the `GET /system/df` endpoint.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("ImageManifestDescriptor")]
+        public OCIDescriptor ImageManifestDescriptor { get; set; }
 
         /// <summary>
         /// Command to run when starting the container
@@ -7583,28 +8427,36 @@ namespace SDK
         public string Command { get; set; }
 
         /// <summary>
-        /// When the container was created
+        /// Date and time at which the container was created as a Unix timestamp
+        /// <br/>(number of seconds since EPOCH).
         /// </summary>
 
         [JsonPropertyName("Created")]
         public long? Created { get; set; }
 
         /// <summary>
-        /// The ports exposed by this container
+        /// Port-mappings for the container.
         /// </summary>
 
         [JsonPropertyName("Ports")]
         public ICollection<Port> Ports { get; set; }
 
         /// <summary>
-        /// The size of files that have been created or changed by this container
+        /// The size of files that have been created or changed by this container.
+        /// <br/>
+        /// <br/>This field is omitted by default, and only set when size is requested
+        /// <br/>in the API request.
         /// </summary>
 
         [JsonPropertyName("SizeRw")]
         public long? SizeRw { get; set; }
 
         /// <summary>
-        /// The total size of all the files in this container
+        /// The total size of all files in the read-only layers from the image
+        /// <br/>that the container uses. These layers can be shared between containers.
+        /// <br/>
+        /// <br/>This field is omitted by default, and only set when size is requested
+        /// <br/>in the API request.
         /// </summary>
 
         [JsonPropertyName("SizeRootFs")]
@@ -7618,11 +8470,13 @@ namespace SDK
         public IDictionary<string, string> Labels { get; set; }
 
         /// <summary>
-        /// The state of this container (e.g. `Exited`)
+        /// The state of this container.
+        /// <br/>
         /// </summary>
 
         [JsonPropertyName("State")]
-        public string State { get; set; }
+       
+        public ContainerSummaryState? State { get; set; }
 
         /// <summary>
         /// Additional human-readable status of this container (e.g. `Exit 0`)
@@ -7631,15 +8485,25 @@ namespace SDK
         [JsonPropertyName("Status")]
         public string Status { get; set; }
 
+        /// <summary>
+        /// Summary of host-specific runtime information of the container. This
+        /// <br/>is a reduced set of information in the container's "HostConfig" as
+        /// <br/>available in the container "inspect" response.
+        /// </summary>
+
         [JsonPropertyName("HostConfig")]
         public HostConfig2 HostConfig { get; set; }
 
         /// <summary>
-        /// A summary of the container's network settings
+        /// Summary of the container's network settings
         /// </summary>
 
         [JsonPropertyName("NetworkSettings")]
         public NetworkSettings2 NetworkSettings { get; set; }
+
+        /// <summary>
+        /// List of mounts used by the container.
+        /// </summary>
 
         [JsonPropertyName("Mounts")]
         public ICollection<MountPoint> Mounts { get; set; }
@@ -7649,7 +8513,7 @@ namespace SDK
     /// <summary>
     /// Driver represents a driver (network, logging, secrets).
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Driver
     {
         /// <summary>
@@ -7669,7 +8533,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class SecretSpec
     {
         /// <summary>
@@ -7687,8 +8551,11 @@ namespace SDK
         public IDictionary<string, string> Labels { get; set; }
 
         /// <summary>
-        /// Base64-url-safe-encoded ([RFC 4648](https://tools.ietf.org/html/rfc4648#section-5))
-        /// <br/>data to store as secret.
+        /// Data is the data to store as a secret, formatted as a Base64-url-safe-encoded
+        /// <br/>([RFC 4648](https://tools.ietf.org/html/rfc4648#section-5)) string.
+        /// <br/>It must be empty if the Driver field is set, in which case the data is
+        /// <br/>loaded from an external secret store. The maximum allowed size is 500KB,
+        /// <br/>as defined in [MaxSecretSize](https://pkg.go.dev/github.com/moby/swarmkit/v2@v2.0.0-20250103191802-8c1959736554/api/validation#MaxSecretSize).
         /// <br/>
         /// <br/>This field is only used to _create_ a secret, and is not returned by
         /// <br/>other endpoints.
@@ -7720,7 +8587,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Secret
     {
 
@@ -7741,7 +8608,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ConfigSpec
     {
         /// <summary>
@@ -7759,8 +8626,9 @@ namespace SDK
         public IDictionary<string, string> Labels { get; set; }
 
         /// <summary>
-        /// Base64-url-safe-encoded ([RFC 4648](https://tools.ietf.org/html/rfc4648#section-5))
-        /// <br/>config data.
+        /// Data is the data to store as a config, formatted as a Base64-url-safe-encoded
+        /// <br/>([RFC 4648](https://tools.ietf.org/html/rfc4648#section-5)) string.
+        /// <br/>The maximum allowed size is 1000KB, as defined in [MaxConfigSize](https://pkg.go.dev/github.com/moby/swarmkit/v2@v2.0.0-20250103191802-8c1959736554/manager/controlapi#MaxConfigSize).
         /// <br/>
         /// </summary>
 
@@ -7780,7 +8648,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Config
     {
 
@@ -7806,7 +8674,7 @@ namespace SDK
     /// <br/>and will be returned by the "inspect" command.
     /// <br/>
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ContainerState
     {
         /// <summary>
@@ -7816,7 +8684,8 @@ namespace SDK
         /// </summary>
 
         [JsonPropertyName("Status")]
-        public string Status { get; set; }
+       
+        public ContainerStateStatus? Status { get; set; }
 
         /// <summary>
         /// Whether this container is running.
@@ -7900,7 +8769,7 @@ namespace SDK
     /// <summary>
     /// OK response to ContainerCreate operation
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ContainerCreateResponse
     {
         /// <summary>
@@ -7922,9 +8791,600 @@ namespace SDK
     }
 
     /// <summary>
+    /// Response for a successful container-update.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class ContainerUpdateResponse
+    {
+        /// <summary>
+        /// Warnings encountered when updating the container.
+        /// </summary>
+
+        [JsonPropertyName("Warnings")]
+        public ICollection<string> Warnings { get; set; }
+
+    }
+
+    /// <summary>
+    /// Statistics sample for a container.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class ContainerStatsResponse
+    {
+        /// <summary>
+        /// Name of the container
+        /// </summary>
+
+        [JsonPropertyName("name")]
+        public string Name { get; set; }
+
+        /// <summary>
+        /// ID of the container
+        /// </summary>
+
+        [JsonPropertyName("id")]
+        public string Id { get; set; }
+
+        /// <summary>
+        /// Date and time at which this sample was collected.
+        /// <br/>The value is formatted as [RFC 3339](https://www.ietf.org/rfc/rfc3339.txt)
+        /// <br/>with nano-seconds.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("read")]
+        public System.DateTimeOffset? Read { get; set; }
+
+        /// <summary>
+        /// Date and time at which this first sample was collected. This field
+        /// <br/>is not propagated if the "one-shot" option is set. If the "one-shot"
+        /// <br/>option is set, this field may be omitted, empty, or set to a default
+        /// <br/>date (`0001-01-01T00:00:00Z`).
+        /// <br/>
+        /// <br/>The value is formatted as [RFC 3339](https://www.ietf.org/rfc/rfc3339.txt)
+        /// <br/>with nano-seconds.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("preread")]
+        public System.DateTimeOffset? Preread { get; set; }
+
+        [JsonPropertyName("pids_stats")]
+        public ContainerPidsStats PidsStats { get; set; }
+
+        [JsonPropertyName("blkio_stats")]
+        public ContainerBlkioStats BlkioStats { get; set; }
+
+        /// <summary>
+        /// The number of processors on the system.
+        /// <br/>
+        /// <br/>This field is Windows-specific and always zero for Linux containers.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("num_procs")]
+        public int? NumProcs { get; set; }
+
+        [JsonPropertyName("storage_stats")]
+        public ContainerStorageStats StorageStats { get; set; }
+
+        [JsonPropertyName("cpu_stats")]
+        public ContainerCPUStats CpuStats { get; set; }
+
+        [JsonPropertyName("precpu_stats")]
+        public ContainerCPUStats PrecpuStats { get; set; }
+
+        [JsonPropertyName("memory_stats")]
+        public ContainerMemoryStats MemoryStats { get; set; }
+
+        /// <summary>
+        /// Network statistics for the container per interface.
+        /// <br/>
+        /// <br/>This field is omitted if the container has no networking enabled.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("networks")]
+        public IDictionary<string, NetworkStats> Networks { get; init; }
+
+    }
+
+    /// <summary>
+    /// BlkioStats stores all IO service stats for data read and write.
+    /// <br/>
+    /// <br/>This type is Linux-specific and holds many fields that are specific to cgroups v1.
+    /// <br/>On a cgroup v2 host, all fields other than `io_service_bytes_recursive`
+    /// <br/>are omitted or `null`.
+    /// <br/>
+    /// <br/>This type is only populated on Linux and omitted for Windows containers.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class ContainerBlkioStats
+    {
+
+        [JsonPropertyName("io_service_bytes_recursive")]
+        public ICollection<ContainerBlkioStatEntry> IoServiceBytesRecursive { get; set; }
+
+        /// <summary>
+        /// This field is only available when using Linux containers with
+        /// <br/>cgroups v1. It is omitted or `null` when using cgroups v2.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("io_serviced_recursive")]
+        public ICollection<ContainerBlkioStatEntry> IoServicedRecursive { get; set; }
+
+        /// <summary>
+        /// This field is only available when using Linux containers with
+        /// <br/>cgroups v1. It is omitted or `null` when using cgroups v2.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("io_queue_recursive")]
+        public ICollection<ContainerBlkioStatEntry> IoQueueRecursive { get; set; }
+
+        /// <summary>
+        /// This field is only available when using Linux containers with
+        /// <br/>cgroups v1. It is omitted or `null` when using cgroups v2.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("io_service_time_recursive")]
+        public ICollection<ContainerBlkioStatEntry> IoServiceTimeRecursive { get; set; }
+
+        /// <summary>
+        /// This field is only available when using Linux containers with
+        /// <br/>cgroups v1. It is omitted or `null` when using cgroups v2.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("io_wait_time_recursive")]
+        public ICollection<ContainerBlkioStatEntry> IoWaitTimeRecursive { get; set; }
+
+        /// <summary>
+        /// This field is only available when using Linux containers with
+        /// <br/>cgroups v1. It is omitted or `null` when using cgroups v2.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("io_merged_recursive")]
+        public ICollection<ContainerBlkioStatEntry> IoMergedRecursive { get; set; }
+
+        /// <summary>
+        /// This field is only available when using Linux containers with
+        /// <br/>cgroups v1. It is omitted or `null` when using cgroups v2.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("io_time_recursive")]
+        public ICollection<ContainerBlkioStatEntry> IoTimeRecursive { get; set; }
+
+        /// <summary>
+        /// This field is only available when using Linux containers with
+        /// <br/>cgroups v1. It is omitted or `null` when using cgroups v2.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("sectors_recursive")]
+        public ICollection<ContainerBlkioStatEntry> SectorsRecursive { get; set; }
+
+    }
+
+    /// <summary>
+    /// Blkio stats entry.
+    /// <br/>
+    /// <br/>This type is Linux-specific and omitted for Windows containers.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class ContainerBlkioStatEntry
+    {
+
+        [JsonPropertyName("major")]
+        public ulong? Major { get; set; }
+
+        [JsonPropertyName("minor")]
+        public ulong? Minor { get; set; }
+
+        [JsonPropertyName("op")]
+        public string Op { get; set; }
+
+        [JsonPropertyName("value")]
+        public ulong? Value { get; set; }
+
+    }
+
+    /// <summary>
+    /// CPU related info of the container
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class ContainerCPUStats
+    {
+
+        [JsonPropertyName("cpu_usage")]
+        public ContainerCPUUsage CpuUsage { get; set; }
+
+        /// <summary>
+        /// System Usage.
+        /// <br/>
+        /// <br/>This field is Linux-specific and omitted for Windows containers.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("system_cpu_usage")]
+        public ulong? SystemCpuUsage { get; set; }
+
+        /// <summary>
+        /// Number of online CPUs.
+        /// <br/>
+        /// <br/>This field is Linux-specific and omitted for Windows containers.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("online_cpus")]
+        public int? OnlineCpus { get; set; }
+
+        [JsonPropertyName("throttling_data")]
+        public ContainerThrottlingData ThrottlingData { get; set; }
+
+    }
+
+    /// <summary>
+    /// All CPU stats aggregated since container inception.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class ContainerCPUUsage
+    {
+        /// <summary>
+        /// Total CPU time consumed in nanoseconds (Linux) or 100's of nanoseconds (Windows).
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("total_usage")]
+        public ulong? TotalUsage { get; set; }
+
+        /// <summary>
+        /// Total CPU time (in nanoseconds) consumed per core (Linux).
+        /// <br/>
+        /// <br/>This field is Linux-specific when using cgroups v1. It is omitted
+        /// <br/>when using cgroups v2 and Windows containers.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("percpu_usage")]
+        public ICollection<ulong> PercpuUsage { get; set; }
+
+        /// <summary>
+        /// Time (in nanoseconds) spent by tasks of the cgroup in kernel mode (Linux),
+        /// <br/>or time spent (in 100's of nanoseconds) by all container processes in
+        /// <br/>kernel mode (Windows).
+        /// <br/>
+        /// <br/>Not populated for Windows containers using Hyper-V isolation.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("usage_in_kernelmode")]
+        public ulong? UsageInKernelmode { get; set; }
+
+        /// <summary>
+        /// Time (in nanoseconds) spent by tasks of the cgroup in user mode (Linux),
+        /// <br/>or time spent (in 100's of nanoseconds) by all container processes in
+        /// <br/>kernel mode (Windows).
+        /// <br/>
+        /// <br/>Not populated for Windows containers using Hyper-V isolation.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("usage_in_usermode")]
+        public ulong? UsageInUsermode { get; set; }
+
+    }
+
+    /// <summary>
+    /// PidsStats contains Linux-specific stats of a container's process-IDs (PIDs).
+    /// <br/>
+    /// <br/>This type is Linux-specific and omitted for Windows containers.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class ContainerPidsStats
+    {
+        /// <summary>
+        /// Current is the number of PIDs in the cgroup.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("current")]
+        public ulong? Current { get; set; }
+
+        /// <summary>
+        /// Limit is the hard limit on the number of pids in the cgroup.
+        /// <br/>A "Limit" of 0 means that there is no limit.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("limit")]
+        public ulong? Limit { get; set; }
+
+    }
+
+    /// <summary>
+    /// CPU throttling stats of the container.
+    /// <br/>
+    /// <br/>This type is Linux-specific and omitted for Windows containers.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class ContainerThrottlingData
+    {
+        /// <summary>
+        /// Number of periods with throttling active.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("periods")]
+        public ulong? Periods { get; set; }
+
+        /// <summary>
+        /// Number of periods when the container hit its throttling limit.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("throttled_periods")]
+        public ulong? ThrottledPeriods { get; set; }
+
+        /// <summary>
+        /// Aggregated time (in nanoseconds) the container was throttled for.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("throttled_time")]
+        public ulong? ThrottledTime { get; set; }
+
+    }
+
+    /// <summary>
+    /// Aggregates all memory stats since container inception on Linux.
+    /// <br/>Windows returns stats for commit and private working set only.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class ContainerMemoryStats
+    {
+        /// <summary>
+        /// Current `res_counter` usage for memory.
+        /// <br/>
+        /// <br/>This field is Linux-specific and omitted for Windows containers.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("usage")]
+        public ulong? Usage { get; set; }
+
+        /// <summary>
+        /// Maximum usage ever recorded.
+        /// <br/>
+        /// <br/>This field is Linux-specific and only supported on cgroups v1.
+        /// <br/>It is omitted when using cgroups v2 and for Windows containers.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("max_usage")]
+        public ulong? MaxUsage { get; set; }
+
+        /// <summary>
+        /// All the stats exported via memory.stat. when using cgroups v2.
+        /// <br/>
+        /// <br/>This field is Linux-specific and omitted for Windows containers.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("stats")]
+        public IDictionary<string, ulong?> Stats { get; set; }
+
+        /// <summary>
+        /// Number of times memory usage hits limits.
+        /// <br/>
+        /// <br/>This field is Linux-specific and only supported on cgroups v1.
+        /// <br/>It is omitted when using cgroups v2 and for Windows containers.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("failcnt")]
+        public ulong? Failcnt { get; set; }
+
+        /// <summary>
+        /// This field is Linux-specific and omitted for Windows containers.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("limit")]
+        public ulong? Limit { get; set; }
+
+        /// <summary>
+        /// Committed bytes.
+        /// <br/>
+        /// <br/>This field is Windows-specific and omitted for Linux containers.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("commitbytes")]
+        public ulong? Commitbytes { get; set; }
+
+        /// <summary>
+        /// Peak committed bytes.
+        /// <br/>
+        /// <br/>This field is Windows-specific and omitted for Linux containers.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("commitpeakbytes")]
+        public ulong? Commitpeakbytes { get; set; }
+
+        /// <summary>
+        /// Private working set.
+        /// <br/>
+        /// <br/>This field is Windows-specific and omitted for Linux containers.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("privateworkingset")]
+        public ulong? Privateworkingset { get; set; }
+
+    }
+
+    /// <summary>
+    /// Aggregates the network stats of one container
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class ContainerNetworkStats
+    {
+        /// <summary>
+        /// Bytes received. Windows and Linux.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("rx_bytes")]
+        public ulong? RxBytes { get; set; }
+
+        /// <summary>
+        /// Packets received. Windows and Linux.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("rx_packets")]
+        public ulong? RxPackets { get; set; }
+
+        /// <summary>
+        /// Received errors. Not used on Windows.
+        /// <br/>
+        /// <br/>This field is Linux-specific and always zero for Windows containers.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("rx_errors")]
+        public ulong? RxErrors { get; set; }
+
+        /// <summary>
+        /// Incoming packets dropped. Windows and Linux.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("rx_dropped")]
+        public ulong? RxDropped { get; set; }
+
+        /// <summary>
+        /// Bytes sent. Windows and Linux.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("tx_bytes")]
+        public ulong? TxBytes { get; set; }
+
+        /// <summary>
+        /// Packets sent. Windows and Linux.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("tx_packets")]
+        public ulong? TxPackets { get; set; }
+
+        /// <summary>
+        /// Sent errors. Not used on Windows.
+        /// <br/>
+        /// <br/>This field is Linux-specific and always zero for Windows containers.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("tx_errors")]
+        public ulong? TxErrors { get; set; }
+
+        /// <summary>
+        /// Outgoing packets dropped. Windows and Linux.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("tx_dropped")]
+        public ulong? TxDropped { get; set; }
+
+        /// <summary>
+        /// Endpoint ID. Not used on Linux.
+        /// <br/>
+        /// <br/>This field is Windows-specific and omitted for Linux containers.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("endpoint_id")]
+        public string EndpointId { get; set; }
+
+        /// <summary>
+        /// Instance ID. Not used on Linux.
+        /// <br/>
+        /// <br/>This field is Windows-specific and omitted for Linux containers.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("instance_id")]
+        public string InstanceId { get; set; }
+
+    }
+
+    /// <summary>
+    /// StorageStats is the disk I/O stats for read/write on Windows.
+    /// <br/>
+    /// <br/>This type is Windows-specific and omitted for Linux containers.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class ContainerStorageStats
+    {
+
+        [JsonPropertyName("read_count_normalized")]
+        public ulong? ReadCountNormalized { get; set; }
+
+        [JsonPropertyName("read_size_bytes")]
+        public ulong? ReadSizeBytes { get; set; }
+
+        [JsonPropertyName("write_count_normalized")]
+        public ulong? WriteCountNormalized { get; set; }
+
+        [JsonPropertyName("write_size_bytes")]
+        public ulong? WriteSizeBytes { get; set; }
+
+    }
+
+    /// <summary>
+    /// Container "top" response.
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class ContainerTopResponse
+    {
+        /// <summary>
+        /// The ps column titles
+        /// </summary>
+
+        [JsonPropertyName("Titles")]
+        public ICollection<string> Titles { get; set; }
+
+        /// <summary>
+        /// Each process running in the container, where each process
+        /// <br/>is an array of values corresponding to the titles.
+        /// </summary>
+
+        [JsonPropertyName("Processes")]
+        public ICollection<ICollection<string>> Processes { get; set; }
+
+    }
+
+    /// <summary>
     /// OK response to ContainerWait operation
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ContainerWaitResponse
     {
         /// <summary>
@@ -7942,7 +9402,7 @@ namespace SDK
     /// <summary>
     /// container waiting error, if any
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ContainerWaitExitError
     {
         /// <summary>
@@ -7958,7 +9418,7 @@ namespace SDK
     /// Response of Engine API: GET "/version"
     /// <br/>
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class SystemVersion
     {
 
@@ -8059,7 +9519,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class SystemInfo
     {
         /// <summary>
@@ -8240,7 +9700,15 @@ namespace SDK
         public bool? IPv4Forwarding { get; set; }
 
         /// <summary>
-        /// Indicates if `bridge-nf-call-iptables` is available on the host.
+        /// Indicates if `bridge-nf-call-iptables` is available on the host when
+        /// <br/>the daemon was started.
+        /// <br/>
+        /// <br/>&lt;p&gt;&lt;br /&gt;&lt;/p&gt;
+        /// <br/>
+        /// <br/>&gt; **Deprecated**: netfilter module is now loaded on-demand and no longer
+        /// <br/>&gt; during daemon startup, making this field obsolete. This field is always
+        /// <br/>&gt; `false` and will be removed in a API v1.49.
+        /// <br/>
         /// </summary>
 
         [JsonPropertyName("BridgeNfIptables")]
@@ -8248,6 +9716,13 @@ namespace SDK
 
         /// <summary>
         /// Indicates if `bridge-nf-call-ip6tables` is available on the host.
+        /// <br/>
+        /// <br/>&lt;p&gt;&lt;br /&gt;&lt;/p&gt;
+        /// <br/>
+        /// <br/>&gt; **Deprecated**: netfilter module is now loaded on-demand, and no longer
+        /// <br/>&gt; during daemon startup, making this field obsolete. This field is always
+        /// <br/>&gt; `false` and will be removed in a API v1.49.
+        /// <br/>
         /// </summary>
 
         [JsonPropertyName("BridgeNfIp6tables")]
@@ -8305,7 +9780,7 @@ namespace SDK
         /// </summary>
 
         [JsonPropertyName("CgroupDriver")]
-        [JsonConverter(typeof(JsonStringEnumConverter<SystemInfoCgroupDriver>))]
+       
         public SystemInfoCgroupDriver? CgroupDriver { get; set; } = SDK.SystemInfoCgroupDriver.Cgroupfs;
 
         /// <summary>
@@ -8314,7 +9789,7 @@ namespace SDK
         /// </summary>
 
         [JsonPropertyName("CgroupVersion")]
-        [JsonConverter(typeof(JsonStringEnumConverter<SystemInfoCgroupVersion>))]
+       
         public SystemInfoCgroupVersion? CgroupVersion { get; set; } = SDK.SystemInfoCgroupVersion._1;
 
         /// <summary>
@@ -8337,7 +9812,7 @@ namespace SDK
         public string KernelVersion { get; set; }
 
         /// <summary>
-        /// Name of the host's operating system, for example: "Ubuntu 16.04.2 LTS"
+        /// Name of the host's operating system, for example: "Ubuntu 24.04 LTS"
         /// <br/>or "Windows Server 2016 Datacenter"
         /// <br/>
         /// </summary>
@@ -8547,8 +10022,7 @@ namespace SDK
         /// </summary>
 
         [JsonPropertyName("Isolation")]
-        //[JsonConverter(typeof(JsonStringEnumConverter<SystemInfoIsolation>))]
-        public string Isolation { get; set; }
+        public SystemInfoIsolation? Isolation { get; set; } = SDK.SystemInfoIsolation.Default;
 
         /// <summary>
         /// Name and, optional, path of the `docker-init` binary.
@@ -8607,6 +10081,9 @@ namespace SDK
         [JsonPropertyName("DefaultAddressPools")]
         public ICollection<DefaultAddressPools> DefaultAddressPools { get; set; }
 
+        [JsonPropertyName("FirewallBackend")]
+        public FirewallInfo FirewallBackend { get; set; }
+
         /// <summary>
         /// List of warnings / informational messages about missing features, or
         /// <br/>issues related to the daemon configuration.
@@ -8636,6 +10113,77 @@ namespace SDK
         [JsonPropertyName("CDISpecDirs")]
         public ICollection<string> CDISpecDirs { get; set; }
 
+        [JsonPropertyName("Containerd")]
+        public ContainerdInfo Containerd { get; set; }
+
+    }
+
+    /// <summary>
+    /// Information for connecting to the containerd instance that is used by the daemon.
+    /// <br/>This is included for debugging purposes only.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class ContainerdInfo
+    {
+        /// <summary>
+        /// The address of the containerd socket.
+        /// </summary>
+
+        [JsonPropertyName("Address")]
+        public string Address { get; set; }
+
+        /// <summary>
+        /// The namespaces that the daemon uses for running containers and
+        /// <br/>plugins in containerd. These namespaces can be configured in the
+        /// <br/>daemon configuration, and are considered to be used exclusively
+        /// <br/>by the daemon, Tampering with the containerd instance may cause
+        /// <br/>unexpected behavior.
+        /// <br/>
+        /// <br/>As these namespaces are considered to be exclusively accessed
+        /// <br/>by the daemon, it is not recommended to change these values,
+        /// <br/>or to change them to a value that is used by other systems,
+        /// <br/>such as cri-containerd.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("Namespaces")]
+        public Namespaces Namespaces { get; set; }
+
+    }
+
+    /// <summary>
+    /// Information about the daemon's firewalling configuration.
+    /// <br/>
+    /// <br/>This field is currently only used on Linux, and omitted on other platforms.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class FirewallInfo
+    {
+        /// <summary>
+        /// The name of the firewall backend driver.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("Driver")]
+        public string Driver { get; set; }
+
+        /// <summary>
+        /// Information about the firewall backend, provided as
+        /// <br/>"label" / "value" pairs.
+        /// <br/>
+        /// <br/>&lt;p&gt;&lt;br /&gt;&lt;/p&gt;
+        /// <br/>
+        /// <br/>&gt; **Note**: The information returned in this field, including the
+        /// <br/>&gt; formatting of values and labels, should not be considered stable,
+        /// <br/>&gt; and may change without notice.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("Info")]
+        public ICollection<ICollection<string>> Info { get; set; }
+
     }
 
     /// <summary>
@@ -8648,7 +10196,7 @@ namespace SDK
     /// <br/>&gt; if there is no resource using the plugin.
     /// <br/>
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class PluginsInfo
     {
         /// <summary>
@@ -8685,71 +10233,16 @@ namespace SDK
     /// RegistryServiceConfig stores daemon registry services configuration.
     /// <br/>
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class RegistryServiceConfig
     {
-        /// <summary>
-        /// List of IP ranges to which nondistributable artifacts can be pushed,
-        /// <br/>using the CIDR syntax [RFC 4632](https://tools.ietf.org/html/4632).
-        /// <br/>
-        /// <br/>Some images (for example, Windows base images) contain artifacts
-        /// <br/>whose distribution is restricted by license. When these images are
-        /// <br/>pushed to a registry, restricted artifacts are not included.
-        /// <br/>
-        /// <br/>This configuration override this behavior, and enables the daemon to
-        /// <br/>push nondistributable artifacts to all registries whose resolved IP
-        /// <br/>address is within the subnet described by the CIDR syntax.
-        /// <br/>
-        /// <br/>This option is useful when pushing images containing
-        /// <br/>nondistributable artifacts to a registry on an air-gapped network so
-        /// <br/>hosts on that network can pull the images without connecting to
-        /// <br/>another server.
-        /// <br/>
-        /// <br/>&gt; **Warning**: Nondistributable artifacts typically have restrictions
-        /// <br/>&gt; on how and where they can be distributed and shared. Only use this
-        /// <br/>&gt; feature to push artifacts to private registries and ensure that you
-        /// <br/>&gt; are in compliance with any terms that cover redistributing
-        /// <br/>&gt; nondistributable artifacts.
-        /// <br/>
-        /// </summary>
-
-        [JsonPropertyName("AllowNondistributableArtifactsCIDRs")]
-        public ICollection<string> AllowNondistributableArtifactsCIDRs { get; set; }
-
-        /// <summary>
-        /// List of registry hostnames to which nondistributable artifacts can be
-        /// <br/>pushed, using the format `&lt;hostname&gt;[:&lt;port&gt;]` or `&lt;IP address&gt;[:&lt;port&gt;]`.
-        /// <br/>
-        /// <br/>Some images (for example, Windows base images) contain artifacts
-        /// <br/>whose distribution is restricted by license. When these images are
-        /// <br/>pushed to a registry, restricted artifacts are not included.
-        /// <br/>
-        /// <br/>This configuration override this behavior for the specified
-        /// <br/>registries.
-        /// <br/>
-        /// <br/>This option is useful when pushing images containing
-        /// <br/>nondistributable artifacts to a registry on an air-gapped network so
-        /// <br/>hosts on that network can pull the images without connecting to
-        /// <br/>another server.
-        /// <br/>
-        /// <br/>&gt; **Warning**: Nondistributable artifacts typically have restrictions
-        /// <br/>&gt; on how and where they can be distributed and shared. Only use this
-        /// <br/>&gt; feature to push artifacts to private registries and ensure that you
-        /// <br/>&gt; are in compliance with any terms that cover redistributing
-        /// <br/>&gt; nondistributable artifacts.
-        /// <br/>
-        /// </summary>
-
-        [JsonPropertyName("AllowNondistributableArtifactsHostnames")]
-        public ICollection<string> AllowNondistributableArtifactsHostnames { get; set; }
-
         /// <summary>
         /// List of IP ranges of insecure registries, using the CIDR syntax
         /// <br/>([RFC 4632](https://tools.ietf.org/html/4632)). Insecure registries
         /// <br/>accept un-encrypted (HTTP) and/or untrusted (HTTPS with certificates
         /// <br/>from unknown CAs) communication.
         /// <br/>
-        /// <br/>By default, local registries (`127.0.0.0/8`) are configured as
+        /// <br/>By default, local registries (`::1/128` and `127.0.0.0/8`) are configured as
         /// <br/>insecure. All other registries are secure. Communicating with an
         /// <br/>insecure registry is not possible if the daemon assumes that registry
         /// <br/>is secure.
@@ -8790,7 +10283,7 @@ namespace SDK
     /// <summary>
     /// IndexInfo contains information about a registry.
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class IndexInfo
     {
         /// <summary>
@@ -8847,7 +10340,7 @@ namespace SDK
     /// <br/>and SELinux.
     /// <br/>
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Runtime
     {
         /// <summary>
@@ -8898,7 +10391,7 @@ namespace SDK
     /// <br/>or `runC`.
     /// <br/>
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Commit
     {
         /// <summary>
@@ -8908,21 +10401,13 @@ namespace SDK
         [JsonPropertyName("ID")]
         public string ID { get; set; }
 
-        /// <summary>
-        /// Commit ID of external tool expected by dockerd as set at build time.
-        /// <br/>
-        /// </summary>
-
-        [JsonPropertyName("Expected")]
-        public string Expected { get; set; }
-
     }
 
     /// <summary>
     /// Represents generic information about swarm.
     /// <br/>
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class SwarmInfo
     {
         /// <summary>
@@ -8942,7 +10427,7 @@ namespace SDK
         public string NodeAddr { get; set; } = "";
 
         [JsonPropertyName("LocalNodeState")]
-        [JsonConverter(typeof(JsonStringEnumConverter<LocalNodeState>))]
+       
         public LocalNodeState? LocalNodeState { get; set; }
 
         [JsonPropertyName("ControlAvailable")]
@@ -8981,7 +10466,7 @@ namespace SDK
     /// <summary>
     /// Current local status of this node.
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public enum LocalNodeState
     {
 
@@ -9008,7 +10493,7 @@ namespace SDK
     /// <summary>
     /// Represents a peer-node in the swarm
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class PeerNode
     {
         /// <summary>
@@ -9032,7 +10517,7 @@ namespace SDK
     /// Specifies how a service should be attached to a particular network.
     /// <br/>
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class NetworkAttachmentConfig
     {
         /// <summary>
@@ -9066,7 +10551,7 @@ namespace SDK
     /// <br/>or a volume.
     /// <br/>
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class EventActor
     {
         /// <summary>
@@ -9090,7 +10575,7 @@ namespace SDK
     /// EventMessage represents the information an event contains.
     /// <br/>
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class EventMessage
     {
         /// <summary>
@@ -9098,7 +10583,7 @@ namespace SDK
         /// </summary>
 
         [JsonPropertyName("Type")]
-        [JsonConverter(typeof(JsonStringEnumConverter<EventMessageType>))]
+
         public EventMessageType? Type { get; set; }
 
         /// <summary>
@@ -9118,7 +10603,7 @@ namespace SDK
         /// </summary>
 
         [JsonPropertyName("scope")]
-        [JsonConverter(typeof(JsonStringEnumConverter<EventMessageScope>))]
+
         public EventMessageScope? Scope { get; set; }
 
         /// <summary>
@@ -9142,7 +10627,7 @@ namespace SDK
     /// <br/>the [OCI Content Descriptors Specification](https://github.com/opencontainers/image-spec/blob/v1.0.1/descriptor.md).
     /// <br/>
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class OCIDescriptor
     {
         /// <summary>
@@ -9169,6 +10654,39 @@ namespace SDK
         [JsonPropertyName("size")]
         public long? Size { get; set; }
 
+        /// <summary>
+        /// List of URLs from which this object MAY be downloaded.
+        /// </summary>
+
+        [JsonPropertyName("urls")]
+        public ICollection<System.Uri> Urls { get; set; }
+
+        /// <summary>
+        /// Arbitrary metadata relating to the targeted content.
+        /// </summary>
+
+        [JsonPropertyName("annotations")]
+        public IDictionary<string, string> Annotations { get; set; }
+
+        /// <summary>
+        /// Data is an embedding of the targeted content. This is encoded as a base64
+        /// <br/>string when marshalled to JSON (automatically, by encoding/json). If
+        /// <br/>present, Data can be used directly to avoid fetching the targeted content.
+        /// </summary>
+
+        [JsonPropertyName("data")]
+        public string Data { get; set; }
+
+        [JsonPropertyName("platform")]
+        public OCIPlatform Platform { get; set; }
+
+        /// <summary>
+        /// ArtifactType is the IANA media type of this artifact.
+        /// </summary>
+
+        [JsonPropertyName("artifactType")]
+        public string ArtifactType { get; set; }
+
     }
 
     /// <summary>
@@ -9176,7 +10694,7 @@ namespace SDK
     /// <br/>in the [OCI Image Index Specification](https://github.com/opencontainers/image-spec/blob/v1.0.1/image-index.md).
     /// <br/>
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class OCIPlatform
     {
         /// <summary>
@@ -9229,7 +10747,7 @@ namespace SDK
     /// <br/>image metadata.
     /// <br/>
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class DistributionInspect
     {
 
@@ -9253,7 +10771,7 @@ namespace SDK
     /// <br/>cluster volumes.
     /// <br/>
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ClusterVolume
     {
         /// <summary>
@@ -9301,7 +10819,7 @@ namespace SDK
     /// Cluster-specific options used to create the volume.
     /// <br/>
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ClusterVolumeSpec
     {
         /// <summary>
@@ -9333,13 +10851,80 @@ namespace SDK
     /// <br/>specification.
     /// <br/>
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Topology : Dictionary<string, string>
     {
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    /// <summary>
+    /// ImageManifestSummary represents a summary of an image manifest.
+    /// <br/>
+    /// </summary>
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class ImageManifestSummary
+    {
+        /// <summary>
+        /// ID is the content-addressable ID of an image and is the same as the
+        /// <br/>digest of the image manifest.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("ID")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string ID { get; set; }
+
+        [JsonPropertyName("Descriptor")]
+        [System.ComponentModel.DataAnnotations.Required]
+        public OCIDescriptor Descriptor { get; set; } = new OCIDescriptor();
+
+        /// <summary>
+        /// Indicates whether all the child content (image config, layers) is fully available locally.
+        /// </summary>
+
+        [JsonPropertyName("Available")]
+        public bool Available { get; set; }
+
+        [JsonPropertyName("Size")]
+        [System.ComponentModel.DataAnnotations.Required]
+        public Size Size { get; set; } = new Size();
+
+        /// <summary>
+        /// The kind of the manifest.
+        /// <br/>
+        /// <br/>kind         | description
+        /// <br/>-------------|-----------------------------------------------------------
+        /// <br/>image        | Image manifest that can be used to start a container.
+        /// <br/>attestation  | Attestation manifest produced by the Buildkit builder for a specific image manifest.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("Kind")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+       
+        public ImageManifestSummaryKind Kind { get; set; }
+
+        /// <summary>
+        /// The image data for the image manifest.
+        /// <br/>This field is only populated when Kind is "image".
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("ImageData")]
+        public ImageData ImageData { get; set; }
+
+        /// <summary>
+        /// The image data for the attestation manifest.
+        /// <br/>This field is only populated when Kind is "attestation".
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("AttestationData")]
+        public AttestationData AttestationData { get; set; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Body : ContainerConfig
     {
 
@@ -9351,7 +10936,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Update : Resources
     {
 
@@ -9366,7 +10951,7 @@ namespace SDK
     /// <br/>Defaults to `not-running` if omitted or empty.
     /// <br/>
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public enum Condition
     {
 
@@ -9381,7 +10966,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public enum ContentType
     {
 
@@ -9397,7 +10982,7 @@ namespace SDK
     /// <br/>- `2` is [BuildKit](https://github.com/moby/buildkit)
     /// <br/>
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public enum Version
     {
 
@@ -9409,7 +10994,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public enum Anonymous
     {
 
@@ -9427,7 +11012,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ExecConfig
     {
         /// <summary>
@@ -9519,7 +11104,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ExecStartConfig
     {
         /// <summary>
@@ -9550,7 +11135,7 @@ namespace SDK
     /// <summary>
     /// Volume configuration
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Body2
     {
 
@@ -9559,7 +11144,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class NetworkCreateRequest
     {
         /// <summary>
@@ -9571,19 +11156,20 @@ namespace SDK
         public string Name { get; set; }
 
         /// <summary>
-        /// Deprecated: CheckDuplicate is now always enabled.
-        /// <br/>
-        /// </summary>
-
-        [JsonPropertyName("CheckDuplicate")]
-        public bool? CheckDuplicate { get; set; }
-
-        /// <summary>
         /// Name of the network driver plugin to use.
         /// </summary>
 
         [JsonPropertyName("Driver")]
         public string Driver { get; set; } = "bridge";
+
+        /// <summary>
+        /// The level at which the network exists (e.g. `swarm` for cluster-wide
+        /// <br/>or `local` for machine level).
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("Scope")]
+        public string Scope { get; set; }
 
         /// <summary>
         /// Restrict external access to the network.
@@ -9611,11 +11197,39 @@ namespace SDK
         public bool? Ingress { get; set; }
 
         /// <summary>
+        /// Creates a config-only network. Config-only networks are placeholder
+        /// <br/>networks for network configurations to be used by other networks.
+        /// <br/>Config-only networks cannot be used directly to run containers
+        /// <br/>or services.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("ConfigOnly")]
+        public bool? ConfigOnly { get; set; } = false;
+
+        /// <summary>
+        /// Specifies the source which will provide the configuration for
+        /// <br/>this network. The specified network must be an existing
+        /// <br/>config-only network; see ConfigOnly.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("ConfigFrom")]
+        public ConfigReference ConfigFrom { get; set; }
+
+        /// <summary>
         /// Optional custom IP scheme for the network.
         /// </summary>
 
         [JsonPropertyName("IPAM")]
         public IPAM IPAM { get; set; }
+
+        /// <summary>
+        /// Enable IPv4 on the network.
+        /// </summary>
+
+        [JsonPropertyName("EnableIPv4")]
+        public bool? EnableIPv4 { get; set; }
 
         /// <summary>
         /// Enable IPv6 on the network.
@@ -9640,7 +11254,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class NetworkConnectRequest
     {
         /// <summary>
@@ -9655,7 +11269,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class NetworkDisconnectRequest
     {
         /// <summary>
@@ -9676,7 +11290,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class SwarmInitRequest
     {
         /// <summary>
@@ -9762,7 +11376,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class SwarmJoinRequest
     {
         /// <summary>
@@ -9822,7 +11436,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class SwarmUnlockRequest
     {
         /// <summary>
@@ -9834,13 +11448,13 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Body3 : ServiceSpec
     {
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Body4 : ServiceSpec
     {
 
@@ -9851,7 +11465,7 @@ namespace SDK
     /// <br/>indicates where to find registry authorization credentials.
     /// <br/>
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public enum RegistryAuthFrom
     {
 
@@ -9863,169 +11477,19 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Body5 : SecretSpec
     {
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Body6 : ConfigSpec
     {
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
-    public partial class ContainerInspectResponse
-    {
-        /// <summary>
-        /// The ID of the container
-        /// </summary>
-
-        [JsonPropertyName("Id")]
-        public string Id { get; set; }
-
-        /// <summary>
-        /// The time the container was created
-        /// </summary>
-
-        [JsonPropertyName("Created")]
-        public string Created { get; set; }
-
-        /// <summary>
-        /// The path to the command being run
-        /// </summary>
-
-        [JsonPropertyName("Path")]
-        public string Path { get; set; }
-
-        /// <summary>
-        /// The arguments to the command being run
-        /// </summary>
-
-        [JsonPropertyName("Args")]
-        public ICollection<string> Args { get; set; }
-
-        [JsonPropertyName("State")]
-        public ContainerState State { get; set; }
-
-        /// <summary>
-        /// The container's image ID
-        /// </summary>
-
-        [JsonPropertyName("Image")]
-        public string Image { get; set; }
-
-        [JsonPropertyName("ResolvConfPath")]
-        public string ResolvConfPath { get; set; }
-
-        [JsonPropertyName("HostnamePath")]
-        public string HostnamePath { get; set; }
-
-        [JsonPropertyName("HostsPath")]
-        public string HostsPath { get; set; }
-
-        [JsonPropertyName("LogPath")]
-        public string LogPath { get; set; }
-
-        [JsonPropertyName("Name")]
-        public string Name { get; set; }
-
-        [JsonPropertyName("RestartCount")]
-        public int? RestartCount { get; set; }
-
-        [JsonPropertyName("Driver")]
-        public string Driver { get; set; }
-
-        [JsonPropertyName("Platform")]
-        public string Platform { get; set; }
-
-        [JsonPropertyName("MountLabel")]
-        public string MountLabel { get; set; }
-
-        [JsonPropertyName("ProcessLabel")]
-        public string ProcessLabel { get; set; }
-
-        [JsonPropertyName("AppArmorProfile")]
-        public string AppArmorProfile { get; set; }
-
-        /// <summary>
-        /// IDs of exec instances that are running in the container.
-        /// </summary>
-
-        [JsonPropertyName("ExecIDs")]
-        public ICollection<string> ExecIDs { get; set; }
-
-        [JsonPropertyName("HostConfig")]
-        public HostConfig HostConfig { get; set; }
-
-        [JsonPropertyName("GraphDriver")]
-        public GraphDriverData GraphDriver { get; set; }
-
-        /// <summary>
-        /// The size of files that have been created or changed by this
-        /// <br/>container.
-        /// <br/>
-        /// </summary>
-
-        [JsonPropertyName("SizeRw")]
-        public long? SizeRw { get; set; }
-
-        /// <summary>
-        /// The total size of all the files in this container.
-        /// </summary>
-
-        [JsonPropertyName("SizeRootFs")]
-        public long? SizeRootFs { get; set; }
-
-        [JsonPropertyName("Mounts")]
-        public ICollection<MountPoint> Mounts { get; set; }
-
-        [JsonPropertyName("Config")]
-        public ContainerConfig Config { get; set; }
-
-        [JsonPropertyName("NetworkSettings")]
-        public NetworkSettings NetworkSettings { get; set; }
-
-    }
-
-    /// <summary>
-    /// OK response to ContainerTop operation
-    /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
-    public partial class ContainerTopResponse
-    {
-        /// <summary>
-        /// The ps column titles
-        /// </summary>
-
-        [JsonPropertyName("Titles")]
-        public ICollection<string> Titles { get; set; }
-
-        /// <summary>
-        /// Each process running in the container, where each is process
-        /// <br/>is an array of values corresponding to the titles.
-        /// <br/>
-        /// </summary>
-
-        [JsonPropertyName("Processes")]
-        public ICollection<ICollection<string>> Processes { get; set; }
-
-    }
-
-    /// <summary>
-    /// OK response to ContainerUpdate operation
-    /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
-    public partial class ContainerUpdateResponse
-    {
-
-        [JsonPropertyName("Warnings")]
-        public ICollection<string> Warnings { get; set; }
-
-    }
-
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ContainerPruneResponse
     {
         /// <summary>
@@ -10044,7 +11508,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class BuildPruneResponse
     {
 
@@ -10063,7 +11527,7 @@ namespace SDK
     /// <summary>
     /// individual image layer information in response to ImageHistory operation
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class HistoryResponseItem
     {
 
@@ -10091,7 +11555,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ImageSearchResponseItem
     {
 
@@ -10099,7 +11563,7 @@ namespace SDK
         public string Description { get; set; }
 
         [JsonPropertyName("is_official")]
-        public bool? Is_official { get; set; }
+        public bool? IsOfficial { get; set; }
 
         /// <summary>
         /// Whether this repository has automated builds enabled.
@@ -10111,17 +11575,17 @@ namespace SDK
         /// </summary>
 
         [JsonPropertyName("is_automated")]
-        public bool? Is_automated { get; set; }
+        public bool? IsAutomated { get; set; }
 
         [JsonPropertyName("name")]
         public string Name { get; set; }
 
         [JsonPropertyName("star_count")]
-        public int? Star_count { get; set; }
+        public int? StarCount { get; set; }
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ImagePruneResponse
     {
         /// <summary>
@@ -10140,7 +11604,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Response
     {
         /// <summary>
@@ -10160,7 +11624,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class SystemDataUsageResponse
     {
 
@@ -10181,7 +11645,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ExecInspectResponse
     {
 
@@ -10224,7 +11688,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class VolumePruneResponse
     {
         /// <summary>
@@ -10243,22 +11707,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
-    public partial class NetworkCreateResponse
-    {
-        /// <summary>
-        /// The ID of the created network.
-        /// </summary>
-
-        [JsonPropertyName("Id")]
-        public string Id { get; set; }
-
-        [JsonPropertyName("Warning")]
-        public string Warning { get; set; }
-
-    }
-
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class NetworkPruneResponse
     {
         /// <summary>
@@ -10270,7 +11719,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class UnlockKeyResponse
     {
         /// <summary>
@@ -10282,7 +11731,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public enum PortType
     {
 
@@ -10297,7 +11746,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public enum MountPointType
     {
 
@@ -10307,18 +11756,21 @@ namespace SDK
         [System.Runtime.Serialization.EnumMember(Value = @"volume")]
         Volume = 1,
 
+        [System.Runtime.Serialization.EnumMember(Value = @"image")]
+        Image = 2,
+
         [System.Runtime.Serialization.EnumMember(Value = @"tmpfs")]
-        Tmpfs = 2,
+        Tmpfs = 3,
 
         [System.Runtime.Serialization.EnumMember(Value = @"npipe")]
-        Npipe = 3,
+        Npipe = 4,
 
         [System.Runtime.Serialization.EnumMember(Value = @"cluster")]
-        Cluster = 4,
+        Cluster = 5,
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public enum MountType
     {
 
@@ -10328,18 +11780,21 @@ namespace SDK
         [System.Runtime.Serialization.EnumMember(Value = @"volume")]
         Volume = 1,
 
+        [System.Runtime.Serialization.EnumMember(Value = @"image")]
+        Image = 2,
+
         [System.Runtime.Serialization.EnumMember(Value = @"tmpfs")]
-        Tmpfs = 2,
+        Tmpfs = 3,
 
         [System.Runtime.Serialization.EnumMember(Value = @"npipe")]
-        Npipe = 3,
+        Npipe = 4,
 
         [System.Runtime.Serialization.EnumMember(Value = @"cluster")]
-        Cluster = 4,
+        Cluster = 5,
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class BindOptions
     {
         /// <summary>
@@ -10347,7 +11802,8 @@ namespace SDK
         /// </summary>
 
         [JsonPropertyName("Propagation")]
-        public string Propagation { get; set; }
+       
+        public BindOptionsPropagation? Propagation { get; set; }
 
         /// <summary>
         /// Disable recursive bind mount.
@@ -10367,7 +11823,7 @@ namespace SDK
         /// Make the mount non-recursively read-only, but still leave the mount recursive
         /// <br/>(unless NonRecursive is set to `true` in conjunction).
         /// <br/>
-        /// <br/>Addded in v1.44, before that version all read-only mounts were
+        /// <br/>Added in v1.44, before that version all read-only mounts were
         /// <br/>non-recursive by default. To match the previous behaviour this
         /// <br/>will default to `true` for clients on versions prior to v1.44.
         /// <br/>
@@ -10385,7 +11841,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class VolumeOptions
     {
         /// <summary>
@@ -10418,7 +11874,19 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class ImageOptions
+    {
+        /// <summary>
+        /// Source path inside the image. Must be relative without any back traversals.
+        /// </summary>
+
+        [JsonPropertyName("Subpath")]
+        public string Subpath { get; set; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class TmpfsOptions
     {
         /// <summary>
@@ -10435,9 +11903,20 @@ namespace SDK
         [JsonPropertyName("Mode")]
         public int? Mode { get; set; }
 
+        /// <summary>
+        /// The options to be passed to the tmpfs mount. An array of arrays.
+        /// <br/>Flag options should be provided as 1-length arrays. Other types
+        /// <br/>should be provided as as 2-length arrays, where the first item is
+        /// <br/>the key and the second the value.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("Options")]
+        public ICollection<ICollection<string>> Options { get; set; }
+
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public enum RestartPolicyName
     {
 
@@ -10458,7 +11937,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class BlkioWeightDevice
     {
 
@@ -10471,7 +11950,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Ulimits
     {
         /// <summary>
@@ -10497,7 +11976,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Anonymous2
     {
 
@@ -10509,7 +11988,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public enum HealthStatus
     {
 
@@ -10527,19 +12006,28 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class LogConfig
     {
+        /// <summary>
+        /// Name of the logging driver used for the container or "none"
+        /// <br/>if logging is disabled.
+        /// </summary>
 
         [JsonPropertyName("Type")]
-        public string Type { get; set; }
+       
+        public LogConfigType? Type { get; set; }
+
+        /// <summary>
+        /// Driver-specific configuration options for the logging driver.
+        /// </summary>
 
         [JsonPropertyName("Config")]
         public IDictionary<string, string> Config { get; set; }
 
     }
-    
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public enum HostConfigCgroupnsMode
     {
 
@@ -10551,7 +12039,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public enum HostConfigIsolation
     {
 
@@ -10564,9 +12052,12 @@ namespace SDK
         [System.Runtime.Serialization.EnumMember(Value = @"hyperv")]
         Hyperv = 2,
 
+        [System.Runtime.Serialization.EnumMember(Value = @"")]
+        Empty = 3,
+
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public enum Anonymous3
     {
 
@@ -10575,7 +12066,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public enum Anonymous4
     {
 
@@ -10584,7 +12075,25 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
+    public enum Anonymous5
+    {
+
+        [System.Runtime.Serialization.EnumMember(Value = @"{}")]
+        __ = 0,
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
+    public enum Anonymous6
+    {
+
+        [System.Runtime.Serialization.EnumMember(Value = @"{}")]
+        __ = 0,
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class RootFS
     {
 
@@ -10597,7 +12106,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Metadata
     {
         /// <summary>
@@ -10614,7 +12123,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public enum VolumeScope
     {
 
@@ -10626,7 +12135,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class UsageData
     {
         /// <summary>
@@ -10651,7 +12160,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public enum BuildCacheType
     {
 
@@ -10675,7 +12184,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Settings
     {
 
@@ -10697,7 +12206,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Config2
     {
         /// <summary>
@@ -10769,7 +12278,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public enum NodeSpecRole
     {
 
@@ -10781,7 +12290,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public enum NodeSpecAvailability
     {
 
@@ -10796,7 +12305,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Plugins
     {
 
@@ -10808,7 +12317,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Orchestration
     {
         /// <summary>
@@ -10822,7 +12331,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Raft
     {
         /// <summary>
@@ -10876,7 +12385,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Dispatcher
     {
         /// <summary>
@@ -10889,7 +12398,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class CAConfig
     {
         /// <summary>
@@ -10938,7 +12447,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class EncryptionConfig
     {
         /// <summary>
@@ -10952,7 +12461,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class TaskDefaults
     {
         /// <summary>
@@ -10969,7 +12478,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class PluginSpec
     {
         /// <summary>
@@ -10998,7 +12507,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ContainerSpec
     {
         /// <summary>
@@ -11156,6 +12665,15 @@ namespace SDK
         public ICollection<Secrets> Secrets { get; set; }
 
         /// <summary>
+        /// An integer value containing the score given to the container in
+        /// <br/>order to tune OOM killer preferences.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("OomScoreAdj")]
+        public long? OomScoreAdj { get; set; }
+
+        /// <summary>
         /// Configs contains references to zero or more configs that will be
         /// <br/>exposed to the service.
         /// <br/>
@@ -11171,7 +12689,7 @@ namespace SDK
         /// </summary>
 
         [JsonPropertyName("Isolation")]
-        [JsonConverter(typeof(JsonStringEnumConverter<ContainerSpecIsolation>))]
+       
         public ContainerSpecIsolation? Isolation { get; set; }
 
         /// <summary>
@@ -11226,7 +12744,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class NetworkAttachmentSpec
     {
         /// <summary>
@@ -11238,7 +12756,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Resources2
     {
         /// <summary>
@@ -11257,7 +12775,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class RestartPolicy2
     {
         /// <summary>
@@ -11265,7 +12783,7 @@ namespace SDK
         /// </summary>
 
         [JsonPropertyName("Condition")]
-        [JsonConverter(typeof(JsonStringEnumConverter<RestartPolicy2Condition>))]
+       
         public RestartPolicy2Condition? Condition { get; set; }
 
         /// <summary>
@@ -11295,7 +12813,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Placement
     {
         /// <summary>
@@ -11313,7 +12831,7 @@ namespace SDK
         /// <br/>`node.platform.os`   | Node operating system          | `node.platform.os==windows`
         /// <br/>`node.platform.arch` | Node architecture              | `node.platform.arch==x86_64`
         /// <br/>`node.labels`        | User-defined node labels       | `node.labels.security==high`
-        /// <br/>`engine.labels`      | Docker Engine's labels         | `engine.labels.operatingsystem==ubuntu-14.04`
+        /// <br/>`engine.labels`      | Docker Engine's labels         | `engine.labels.operatingsystem==ubuntu-24.04`
         /// <br/>
         /// <br/>`engine.labels` apply to Docker Engine labels like operating system,
         /// <br/>drivers, etc. Swarm administrators add `node.labels` for operational
@@ -11356,7 +12874,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class LogDriver
     {
 
@@ -11368,7 +12886,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Mode
     {
 
@@ -11398,7 +12916,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class UpdateConfig
     {
         /// <summary>
@@ -11424,7 +12942,7 @@ namespace SDK
         /// </summary>
 
         [JsonPropertyName("FailureAction")]
-        [JsonConverter(typeof(JsonStringEnumConverter<UpdateConfigFailureAction>))]
+       
         public UpdateConfigFailureAction? FailureAction { get; set; }
 
         /// <summary>
@@ -11454,12 +12972,12 @@ namespace SDK
         /// </summary>
 
         [JsonPropertyName("Order")]
-        [JsonConverter(typeof(JsonStringEnumConverter<UpdateConfigOrder>))]
+       
         public UpdateConfigOrder? Order { get; set; }
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class RollbackConfig
     {
         /// <summary>
@@ -11486,7 +13004,7 @@ namespace SDK
         /// </summary>
 
         [JsonPropertyName("FailureAction")]
-        [JsonConverter(typeof(JsonStringEnumConverter<RollbackConfigFailureAction>))]
+       
         public RollbackConfigFailureAction? FailureAction { get; set; }
 
         /// <summary>
@@ -11516,12 +13034,12 @@ namespace SDK
         /// </summary>
 
         [JsonPropertyName("Order")]
-        [JsonConverter(typeof(JsonStringEnumConverter<RollbackConfigOrder>))]
+       
         public RollbackConfigOrder? Order { get; set; }
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public enum EndpointPortConfigProtocol
     {
 
@@ -11536,7 +13054,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public enum EndpointPortConfigPublishMode
     {
 
@@ -11548,7 +13066,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public enum EndpointSpecMode
     {
 
@@ -11560,7 +13078,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Endpoint
     {
 
@@ -11575,12 +13093,12 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class UpdateStatus
     {
 
         [JsonPropertyName("State")]
-        [JsonConverter(typeof(JsonStringEnumConverter<UpdateStatusState>))]
+       
         public UpdateStatusState? State { get; set; }
 
         [JsonPropertyName("StartedAt")]
@@ -11594,7 +13112,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ServiceStatus
     {
         /// <summary>
@@ -11630,7 +13148,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class JobStatus
     {
         /// <summary>
@@ -11659,25 +13177,72 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
+    public enum ContainerSummaryState
+    {
+
+        [System.Runtime.Serialization.EnumMember(Value = @"created")]
+        Created = 0,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"running")]
+        Running = 1,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"paused")]
+        Paused = 2,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"restarting")]
+        Restarting = 3,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"exited")]
+        Exited = 4,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"removing")]
+        Removing = 5,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"dead")]
+        Dead = 6,
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class HostConfig2
     {
+        /// <summary>
+        /// Networking mode (`host`, `none`, `container:&lt;id&gt;`) or name of the
+        /// <br/>primary network the container is using.
+        /// <br/>
+        /// <br/>This field is primarily for backward compatibility. The container
+        /// <br/>can be connected to multiple networks for which information can be
+        /// <br/>found in the `NetworkSettings.Networks` field, which enumerates
+        /// <br/>settings per network.
+        /// </summary>
 
         [JsonPropertyName("NetworkMode")]
         public string NetworkMode { get; set; }
 
+        /// <summary>
+        /// Arbitrary key-value metadata attached to the container.
+        /// </summary>
+
+        [JsonPropertyName("Annotations")]
+        public IDictionary<string, string> Annotations { get; set; }
+
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class NetworkSettings2
     {
+        /// <summary>
+        /// Summary of network-settings for each network the container is
+        /// <br/>attached to.
+        /// </summary>
 
         [JsonPropertyName("Networks")]
         public IDictionary<string, EndpointSettings> Networks { get; set; }
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public enum ContainerStateStatus
     {
 
@@ -11704,7 +13269,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Platform2
     {
 
@@ -11714,7 +13279,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Components
     {
         /// <summary>
@@ -11750,7 +13315,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public enum SystemInfoCgroupDriver
     {
 
@@ -11765,7 +13330,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public enum SystemInfoCgroupVersion
     {
 
@@ -11777,7 +13342,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public enum SystemInfoIsolation
     {
 
@@ -11790,9 +13355,12 @@ namespace SDK
         [System.Runtime.Serialization.EnumMember(Value = @"process")]
         Process = 2,
 
+        [System.Runtime.Serialization.EnumMember(Value = @"")]
+        Empty = 3,
+
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class DefaultAddressPools
     {
         /// <summary>
@@ -11811,7 +13379,40 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class Namespaces
+    {
+        /// <summary>
+        /// The default containerd namespace used for containers managed
+        /// <br/>by the daemon.
+        /// <br/>
+        /// <br/>The default namespace for containers is "moby", but will be
+        /// <br/>suffixed with the `&lt;uid&gt;.&lt;gid&gt;` of the remapped `root` if
+        /// <br/>user-namespaces are enabled and the containerd image-store
+        /// <br/>is used.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("Containers")]
+        public string Containers { get; set; } = "moby";
+
+        /// <summary>
+        /// The default containerd namespace used for plugins managed by
+        /// <br/>the daemon.
+        /// <br/>
+        /// <br/>The default namespace for plugins is "plugins.moby", but will be
+        /// <br/>suffixed with the `&lt;uid&gt;.&lt;gid&gt;` of the remapped `root` if
+        /// <br/>user-namespaces are enabled and the containerd image-store
+        /// <br/>is used.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("Plugins")]
+        public string Plugins { get; set; } = "plugins.moby";
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public enum EventMessageType
     {
 
@@ -11850,7 +13451,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public enum EventMessageScope
     {
 
@@ -11862,7 +13463,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Info
     {
         /// <summary>
@@ -11905,7 +13506,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class PublishStatus
     {
         /// <summary>
@@ -11926,7 +13527,7 @@ namespace SDK
         /// </summary>
 
         [JsonPropertyName("State")]
-        [JsonConverter(typeof(JsonStringEnumConverter<PublishStatusState>))]
+       
         public PublishStatusState? State { get; set; }
 
         /// <summary>
@@ -11940,7 +13541,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class AccessMode
     {
         /// <summary>
@@ -11951,7 +13552,7 @@ namespace SDK
         /// </summary>
 
         [JsonPropertyName("Scope")]
-        [JsonConverter(typeof(JsonStringEnumConverter<AccessModeScope>))]
+       
         public AccessModeScope? Scope { get; set; } = SDK.AccessModeScope.Single;
 
         /// <summary>
@@ -11965,7 +13566,7 @@ namespace SDK
         /// </summary>
 
         [JsonPropertyName("Sharing")]
-        [JsonConverter(typeof(JsonStringEnumConverter<AccessModeSharing>))]
+       
         public AccessModeSharing? Sharing { get; set; } = SDK.AccessModeSharing.None;
 
         /// <summary>
@@ -12033,12 +13634,100 @@ namespace SDK
         /// </summary>
 
         [JsonPropertyName("Availability")]
-        [JsonConverter(typeof(JsonStringEnumConverter<AccessModeAvailability>))]
+       
         public AccessModeAvailability? Availability { get; set; } = SDK.AccessModeAvailability.Active;
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class Size
+    {
+        /// <summary>
+        /// Total is the total size (in bytes) of all the locally present
+        /// <br/>data (both distributable and non-distributable) that's related to
+        /// <br/>this manifest and its children.
+        /// <br/>This equal to the sum of [Content] size AND all the sizes in the
+        /// <br/>[Size] struct present in the Kind-specific data struct.
+        /// <br/>For example, for an image kind (Kind == "image")
+        /// <br/>this would include the size of the image content and unpacked
+        /// <br/>image snapshots ([Size.Content] + [ImageData.Size.Unpacked]).
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("Total")]
+        public long Total { get; set; }
+
+        /// <summary>
+        /// Content is the size (in bytes) of all the locally present
+        /// <br/>content in the content store (e.g. image config, layers)
+        /// <br/>referenced by this manifest and its children.
+        /// <br/>This only includes blobs in the content store.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("Content")]
+        public long Content { get; set; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
+    public enum ImageManifestSummaryKind
+    {
+
+        [System.Runtime.Serialization.EnumMember(Value = @"image")]
+        Image = 0,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"attestation")]
+        Attestation = 1,
+
+        [System.Runtime.Serialization.EnumMember(Value = @"unknown")]
+        Unknown = 2,
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class ImageData
+    {
+        /// <summary>
+        /// OCI platform of the image. This will be the platform specified in the
+        /// <br/>manifest descriptor from the index/manifest list.
+        /// <br/>If it's not available, it will be obtained from the image config.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("Platform")]
+        public OCIPlatform Platform { get; set; }
+
+        /// <summary>
+        /// The IDs of the containers that are using this image.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("Containers")]
+        [System.ComponentModel.DataAnnotations.Required]
+        public ICollection<string> Containers { get; set; } = new System.Collections.ObjectModel.Collection<string>();
+
+        [JsonPropertyName("Size")]
+        [System.ComponentModel.DataAnnotations.Required]
+        public Size2 Size { get; set; } = new Size2();
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class AttestationData
+    {
+        /// <summary>
+        /// The digest of the image manifest that this attestation is for.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("For")]
+        [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
+        public string For { get; set; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public enum BindOptionsPropagation
     {
 
@@ -12062,7 +13751,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class DriverConfig
     {
         /// <summary>
@@ -12081,7 +13770,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class NamedResourceSpec
     {
 
@@ -12093,7 +13782,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class DiscreteResourceSpec
     {
 
@@ -12105,40 +13794,43 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public enum LogConfigType
     {
 
+        [System.Runtime.Serialization.EnumMember(Value = @"local")]
+        Local = 0,
+
         [System.Runtime.Serialization.EnumMember(Value = @"json-file")]
-        JsonFile = 0,
+        JsonFile = 1,
 
         [System.Runtime.Serialization.EnumMember(Value = @"syslog")]
-        Syslog = 1,
+        Syslog = 2,
 
         [System.Runtime.Serialization.EnumMember(Value = @"journald")]
-        Journald = 2,
+        Journald = 3,
 
         [System.Runtime.Serialization.EnumMember(Value = @"gelf")]
-        Gelf = 3,
+        Gelf = 4,
 
         [System.Runtime.Serialization.EnumMember(Value = @"fluentd")]
-        Fluentd = 4,
+        Fluentd = 5,
 
         [System.Runtime.Serialization.EnumMember(Value = @"awslogs")]
-        Awslogs = 5,
+        Awslogs = 6,
 
         [System.Runtime.Serialization.EnumMember(Value = @"splunk")]
-        Splunk = 6,
+        Splunk = 7,
 
         [System.Runtime.Serialization.EnumMember(Value = @"etwlogs")]
-        Etwlogs = 7,
+        Etwlogs = 8,
 
         [System.Runtime.Serialization.EnumMember(Value = @"none")]
-        None = 8,
+        None = 9,
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Interface
     {
 
@@ -12155,12 +13847,12 @@ namespace SDK
         /// </summary>
 
         [JsonPropertyName("ProtocolScheme")]
-        [JsonConverter(typeof(JsonStringEnumConverter<InterfaceProtocolScheme>))]
+       
         public InterfaceProtocolScheme? ProtocolScheme { get; set; }
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class User
     {
 
@@ -12172,7 +13864,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Network2
     {
 
@@ -12182,7 +13874,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Linux
     {
 
@@ -12199,7 +13891,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Args
     {
 
@@ -12221,7 +13913,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Rootfs
     {
 
@@ -12229,11 +13921,11 @@ namespace SDK
         public string Type { get; set; }
 
         [JsonPropertyName("diff_ids")]
-        public ICollection<string> Diff_ids { get; set; }
+        public ICollection<string> DiffIds { get; set; }
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ExternalCAs
     {
         /// <summary>
@@ -12243,7 +13935,7 @@ namespace SDK
         /// </summary>
 
         [JsonPropertyName("Protocol")]
-        [JsonConverter(typeof(JsonStringEnumConverter<ExternalCAsProtocol>))]
+       
         public ExternalCAsProtocol? Protocol { get; set; } = SDK.ExternalCAsProtocol.Cfssl;
 
         /// <summary>
@@ -12275,7 +13967,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class LogDriver2
     {
         /// <summary>
@@ -12287,7 +13979,7 @@ namespace SDK
         public string Name { get; set; }
 
         /// <summary>
-        /// Driver-specific options for the selectd log driver, specified
+        /// Driver-specific options for the selected log driver, specified
         /// <br/>as key/value pairs.
         /// <br/>
         /// </summary>
@@ -12297,7 +13989,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Privileges
     {
         /// <summary>
@@ -12337,7 +14029,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class DNSConfig
     {
         /// <summary>
@@ -12365,7 +14057,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Secrets
     {
         /// <summary>
@@ -12397,7 +14089,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Configs
     {
         /// <summary>
@@ -12447,7 +14139,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public enum ContainerSpecIsolation
     {
 
@@ -12460,9 +14152,12 @@ namespace SDK
         [System.Runtime.Serialization.EnumMember(Value = @"hyperv")]
         Hyperv = 2,
 
+        [System.Runtime.Serialization.EnumMember(Value = @"")]
+        Empty = 3,
+
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Ulimits2
     {
         /// <summary>
@@ -12488,7 +14183,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public enum RestartPolicy2Condition
     {
 
@@ -12503,7 +14198,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Preferences
     {
 
@@ -12512,7 +14207,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Replicated
     {
 
@@ -12521,7 +14216,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class ReplicatedJob
     {
         /// <summary>
@@ -12543,7 +14238,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public enum UpdateConfigFailureAction
     {
 
@@ -12558,7 +14253,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public enum UpdateConfigOrder
     {
 
@@ -12570,7 +14265,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public enum RollbackConfigFailureAction
     {
 
@@ -12582,7 +14277,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public enum RollbackConfigOrder
     {
 
@@ -12594,7 +14289,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class VirtualIPs
     {
 
@@ -12606,7 +14301,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public enum UpdateStatusState
     {
 
@@ -12621,7 +14316,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public enum PublishStatusState
     {
 
@@ -12639,7 +14334,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public enum AccessModeScope
     {
 
@@ -12651,7 +14346,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public enum AccessModeSharing
     {
 
@@ -12674,7 +14369,7 @@ namespace SDK
     /// <br/>is passed to the plugin.
     /// <br/>
     /// </summary>
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Secrets2
     {
         /// <summary>
@@ -12699,7 +14394,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class AccessibilityRequirements
     {
         /// <summary>
@@ -12722,7 +14417,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class CapacityRange
     {
         /// <summary>
@@ -12745,7 +14440,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public enum AccessModeAvailability
     {
 
@@ -12760,7 +14455,26 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class Size2
+    {
+        /// <summary>
+        /// Unpacked is the size (in bytes) of the locally unpacked
+        /// <br/>(uncompressed) image content that's directly usable by the containers
+        /// <br/>running this image.
+        /// <br/>It's independent of the distributable content - e.g.
+        /// <br/>the image might still have an unpacked data that's still used by
+        /// <br/>some container even when the distributable/compressed content is
+        /// <br/>already gone.
+        /// <br/>
+        /// </summary>
+
+        [JsonPropertyName("Unpacked")]
+        public long Unpacked { get; set; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public enum InterfaceProtocolScheme
     {
 
@@ -12772,7 +14486,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public enum ExternalCAsProtocol
     {
 
@@ -12781,7 +14495,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class CredentialSpec
     {
         /// <summary>
@@ -12838,7 +14552,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class SELinuxContext
     {
         /// <summary>
@@ -12878,12 +14592,12 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Seccomp
     {
 
         [JsonPropertyName("Mode")]
-        [JsonConverter(typeof(JsonStringEnumConverter<SeccompMode>))]
+       
         public SeccompMode? Mode { get; set; }
 
         /// <summary>
@@ -12895,17 +14609,17 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class AppArmor
     {
 
         [JsonPropertyName("Mode")]
-        [JsonConverter(typeof(JsonStringEnumConverter<AppArmorMode>))]
+       
         public AppArmorMode? Mode { get; set; }
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class File
     {
         /// <summary>
@@ -12939,7 +14653,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class File2
     {
         /// <summary>
@@ -12973,7 +14687,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class Spread
     {
         /// <summary>
@@ -12986,7 +14700,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public enum SeccompMode
     {
 
@@ -13001,7 +14715,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public enum AppArmorMode
     {
 
@@ -13013,7 +14727,7 @@ namespace SDK
 
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NSwag", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NSwag", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class FileParameter
     {
         public FileParameter(System.IO.Stream data)
@@ -13040,7 +14754,7 @@ namespace SDK
         public string ContentType { get; private set; }
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NSwag", "14.0.8.0 (NJsonSchema v11.0.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    [System.CodeDom.Compiler.GeneratedCode("NSwag", "14.3.0.0 (NJsonSchema v11.2.0.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class FileResponse : System.IDisposable
     {
         private System.IDisposable _client;
@@ -13076,6 +14790,8 @@ namespace SDK
         }
     }
 
+
+
 }
 
 #pragma warning restore  108
@@ -13086,6 +14802,8 @@ namespace SDK
 #pragma warning restore 1591
 #pragma warning restore 8073
 #pragma warning restore 3016
+#pragma warning restore 8600
+#pragma warning restore 8602
 #pragma warning restore 8603
 #pragma warning restore 8604
 #pragma warning restore 8625

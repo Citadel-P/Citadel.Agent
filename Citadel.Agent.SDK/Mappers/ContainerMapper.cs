@@ -14,7 +14,7 @@ public static partial class ContainerMapper
             Id = container.Id,
             Name = container.Names.ElementAt(0),
             Image = container.Image,
-            State = container.State,
+            State = container.State?.Map() ?? ContainerStateType.Unknown,
             Created = container.Created.Value,
             Ports = { container.Ports.Map() },
             Stack = container.Labels.TryGetValue("com.docker.compose.project", out var stack) == true ? stack : null,
@@ -22,6 +22,35 @@ public static partial class ContainerMapper
             //Labels = container.Labels,
             //Mounts = container.Mounts,
             //Networks = container.Networks
+        };
+    }
+
+    private static ContainerStateType Map(this ContainerSummaryState state)
+    {
+        return state switch
+        {
+            ContainerSummaryState.Created => ContainerStateType.Created,
+            ContainerSummaryState.Running => ContainerStateType.Running,
+            ContainerSummaryState.Paused => ContainerStateType.Paused,
+            ContainerSummaryState.Restarting => ContainerStateType.Restarting,
+            ContainerSummaryState.Exited => ContainerStateType.Exited,
+            ContainerSummaryState.Dead => ContainerStateType.Dead,
+            _ => ContainerStateType.Unknown
+        };
+    }
+
+    private static ContainerStateType Map(this ContainerStateStatus state)
+    {
+        return state switch
+        {
+            ContainerStateStatus.Created => ContainerStateType.Created,
+            ContainerStateStatus.Running => ContainerStateType.Running,
+            ContainerStateStatus.Paused => ContainerStateType.Paused,
+            ContainerStateStatus.Restarting => ContainerStateType.Restarting,
+            ContainerStateStatus.Removing => ContainerStateType.Removing,
+            ContainerStateStatus.Exited => ContainerStateType.Exited,
+            ContainerStateStatus.Dead => ContainerStateType.Dead,
+            _ => ContainerStateType.Unknown
         };
     }
 
@@ -76,7 +105,7 @@ public static partial class ContainerMapper
             CapAdd = { hostConfig.CapAdd ?? [] },
             CapDrop = { hostConfig.CapDrop ?? [] },
             Cgroup = hostConfig.Cgroup,
-            CgroupnsMode = hostConfig.CgroupnsMode,
+            CgroupnsMode = hostConfig.CgroupnsMode?.ToString(),
             ConsoleSize = { hostConfig.ConsoleSize ?? [] },
             ContainerIDFile = hostConfig.ContainerIDFile,
             CpuCount = hostConfig.CpuCount,
@@ -89,7 +118,7 @@ public static partial class ContainerMapper
             GroupAdd = { hostConfig.GroupAdd ?? [] },
             IOMaximumBandwidth = hostConfig.IOMaximumBandwidth,
             IpcMode = hostConfig.IpcMode,
-            Isolation = hostConfig.Isolation,
+            Isolation = hostConfig.Isolation?.ToString(),
             KernelMemoryTCP = hostConfig.KernelMemoryTCP,
             Links = { hostConfig.Links ?? [] },
             LogConfig = hostConfig.LogConfig?.Map(),
@@ -126,7 +155,7 @@ public static partial class ContainerMapper
     public static Citadel.Common.Mount Map(this Mount mount)
         => new()
         {
-            Type = mount.Type,
+            Type = mount.Type?.ToString(),
             Source = mount.Source,
             Target = mount.Target,
             ReadOnly = mount.ReadOnly,
@@ -150,7 +179,7 @@ public static partial class ContainerMapper
         };
     public static Citadel.Common.BindOptions Map(this BindOptions bindOptions) => new()
     {
-        Propagation = bindOptions.Propagation,
+        Propagation = bindOptions.Propagation.ToString(),
         NonRecursive = bindOptions.NonRecursive
     };
     public static IEnumerable<Citadel.Common.Ulimits> Map(this IEnumerable<Ulimits> ulimits)
@@ -166,15 +195,15 @@ public static partial class ContainerMapper
         => new()
         {
             Config = { logConfig.Config ?? new Dictionary<string, string>() },
-            Type = logConfig.Type
+            Type = logConfig.Type?.ToString(),
         };
     public static Citadel.Common.RestartPolicy Map(this RestartPolicy restartPolicy)
         => new()
         {
             MaximumRetryCount = restartPolicy.MaximumRetryCount,
-            Name = restartPolicy.Name
+            Name = restartPolicy.Name?.ToString()
         };
-    public static Citadel.Common.GraphDriverData Map(this GraphDriverData graphDriverData)
+    public static Citadel.Common.GraphDriverData Map(this DriverData graphDriverData)
         => new()
         {
             Data = { graphDriverData.Data ?? new Dictionary<string, string>() },
@@ -217,7 +246,7 @@ public static partial class ContainerMapper
             Propagation = mount.Propagation,
             RW = mount.RW,
             Source = mount.Source,
-            Type = mount.Type
+            Type = mount.Type?.ToString()
         };
     public static Citadel.Common.ContainerState Map(this ContainerState containerState)
         => new()
@@ -232,7 +261,7 @@ public static partial class ContainerMapper
             Restarting = containerState.Restarting,
             Running = containerState.Running,
             StartedAt = containerState.StartedAt,
-            Status = containerState.Status,
+            Status = containerState.Status?.Map() ?? ContainerStateType.Unknown,
         };
     public static Citadel.Common.NetworkSettings Map(this NetworkSettings networkSettings)
         => new()

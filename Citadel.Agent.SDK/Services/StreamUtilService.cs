@@ -2,7 +2,6 @@
 using System.IO.Pipelines;
 using System.Runtime.CompilerServices;
 using System.Text;
-using System.Text.Json.Serialization;
 using System.Text.Json;
 using SDK.Serializer;
 
@@ -68,18 +67,18 @@ internal class StreamUtilService : IStreamUtilService
     // Adapted from https://github.com/dotnet/runtime/issues/33030#issuecomment-1524227075
     public async IAsyncEnumerable<T> MonitorStreamForMessagesAsync<T>(Task<Stream> streamTask, [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
-        using var stream = await streamTask.ConfigureAwait(false);
+        using var stream = await streamTask;
         var reader = PipeReader.Create(stream);
 
         while (true)
         {
-            var result = await reader.ReadAsync(cancellationToken).ConfigureAwait(false);
+            var result = await reader.ReadAsync(cancellationToken);
             var buffer = result.Buffer;
             SequencePosition? consumed = null;
 
             try
             {
-                while (!buffer.IsEmpty && CustomJsonSerializer.TryParseJson(ref buffer, out T? item))
+                while (!buffer.IsEmpty && TryParseJson(ref buffer, out T item))
                 {
                     if (item != null)
                         yield return item;
@@ -102,74 +101,20 @@ internal class StreamUtilService : IStreamUtilService
         await reader.CompleteAsync().ConfigureAwait(false);
     }
 
-    internal class CustomJsonSerializer
+    private static bool TryParseJson<T>(ref ReadOnlySequence<byte> buffer, out T result)
     {
-        private static readonly JsonSerializerOptions _options = new()
-        {
-            TypeInfoResolver = JsonStreamContext.Default,
-            Converters =
-            {
-                new JsonDateTimeConverter(),
-                new JsonNullableDateTimeConverter()
-            },
-        };
+        var reader = new Utf8JsonReader(buffer, isFinalBlock: false, default);
 
-        public static bool TryParseJson<T>(ref ReadOnlySequence<byte> buffer, out T? result, JsonSerializerOptions options = null)
+        try
         {
-            var reader = new Utf8JsonReader(buffer, isFinalBlock: false, default);
-
-            try
-            {
-                result = JsonSerializer.Deserialize<T>(ref reader, options ?? _options);
-                buffer = buffer.Slice(reader.BytesConsumed);
-                return true;
-            }
-            catch
-            {
-                result = default;
-                return false;
-            }
+            result = JsonSerializer.Deserialize<T>(ref reader, STJSourceGeneratorSerializer.DefaultOptions);
+            buffer = buffer.Slice(reader.BytesConsumed);
+            return true;
         }
-    }
-
-    internal class JsonDateTimeConverter : JsonConverter<DateTime>
-    {
-        private static readonly DateTime UnixEpochBase = new(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc);
-
-        public override DateTime Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        catch
         {
-            return reader.TokenType switch
-            {
-                JsonTokenType.Number => UnixEpochBase.AddSeconds(reader.GetInt64()),
-                JsonTokenType.String => reader.GetDateTime(),
-                _ => throw new NotImplementedException($"Deserializing a JSON {reader.TokenType} to DateTime is not handled.")
-            };
-        }
-
-        public override void Write(Utf8JsonWriter writer, DateTime value, JsonSerializerOptions options)
-        {
-            throw new NotImplementedException();
-        }
-    }
-
-    internal class JsonNullableDateTimeConverter : JsonConverter<DateTime?>
-    {
-        private static readonly DateTime UnixEpochBase = new(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc);
-
-        public override DateTime? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
-        {
-            return reader.TokenType switch
-            {
-                JsonTokenType.Null => null,
-                JsonTokenType.Number => UnixEpochBase.AddSeconds(reader.GetInt64()),
-                JsonTokenType.String => reader.GetDateTime(),
-                _ => throw new NotImplementedException($"Deserializing a JSON {reader.TokenType} to DateTime? is not handled.")
-            };
-        }
-
-        public override void Write(Utf8JsonWriter writer, DateTime? value, JsonSerializerOptions options)
-        {
-            throw new NotImplementedException();
+            result = default;
+            return false;
         }
     }
 }
