@@ -2,6 +2,8 @@
 using Hosting.Common.ErrorTypes;
 using LightResults;
 using Mediator;
+using Refit;
+using SDK.Helpers;
 
 namespace SDK.Features.Images.Queries;
 
@@ -40,6 +42,10 @@ internal class ListImagesHandler(IDockerClient dockerClient) : IQueryHandler<Lis
 
             // Return the original collection without unnecessary copying
             return images.ToList();
+        }
+        catch (ApiException ex)
+        {
+            return ex.ToError<IEnumerable<ImageSummary>>();
         }
         catch (Exception ex)
         {

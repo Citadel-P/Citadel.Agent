@@ -1,9 +1,11 @@
 ﻿using System.Net;
+using Agent.Server.Networks;
 using FluentValidation;
 using Hosting.Common;
 using LightResults;
 using Mediator;
 using Refit;
+using SDK.Helpers;
 
 namespace SDK.Features.Containers.Commands;
 
@@ -52,12 +54,7 @@ internal sealed class PatchContainersHandler(IDockerClient dockerClient) : IComm
         }
         catch (ApiException ex)
         {
-            return ex.StatusCode switch
-            {
-                HttpStatusCode.InternalServerError => Result.Failure(ex.Message),
-                HttpStatusCode.Conflict => Result.Failure(ex.Message),
-                _ => Result.Success() // for 304 and 404 errors we send a NoError response
-            };
+            return ex.ToError();
         }
         catch (Exception ex)
         {

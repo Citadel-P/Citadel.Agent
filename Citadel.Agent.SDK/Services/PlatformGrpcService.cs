@@ -2,13 +2,15 @@
 using Citadel.Common;
 using Google.Protobuf.WellKnownTypes;
 using Grpc.Core;
+using Hosting.Extensions;
 
 namespace SDK.Services;
 
 internal class PlatformGrpcService(IPlatformService systemInfoService) : gPlatform.gPlatformBase
 {
-    public override Task<PlatformInfoMessage> GetPlatformInfo(Empty request, ServerCallContext context)
+    public override async Task<PlatformInfoMessage> GetPlatformInfo(Empty request, ServerCallContext context)
     {
-        return systemInfoService.GetPlatformInfo(context.CancellationToken);
+        var result = await systemInfoService.GetPlatformInfo(context.CancellationToken);
+        return GrpcEndpointHandlers.HandleResult(result, v => v);
     }
 }

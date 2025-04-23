@@ -15,7 +15,7 @@ namespace SDK.Services;
 /// <summary>
 /// Grpc service to manage docker networks
 /// </summary>
-internal class NetworksGrpcService(IMediator mediator, ILogger<NetworksGrpcService> logger) : Agent.Server.Networks.Networks.NetworksBase
+internal class NetworksGrpcService(IMediator mediator, ILogger<NetworksGrpcService> logger) : Networks.NetworksBase
 {
     public override async Task<CreateNetworkReply> Create(CreateNetworkMessage request, ServerCallContext context)
     {

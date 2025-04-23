@@ -7,9 +7,12 @@ using System.Threading.Tasks;
 using Agent.Server.Networks;
 using FluentValidation;
 using Hosting.Common;
+using Hosting.Common.ErrorTypes;
 using LightResults;
 using Mediator;
+using Refit;
 using SDK.Features.Images.Commands;
+using SDK.Helpers;
 
 namespace SDK.Features.Networks.Commands;
 
@@ -88,36 +91,51 @@ public sealed record CreateNetwork(CreateNetworkMessage CreateNetworkMessage) : 
     }
 }
 
-
 internal sealed class CreateNetworkHandler(IDockerClient dockerClient) : ICommandHandler<CreateNetwork, Result<CreateNetworkReply>>
 {
     public async ValueTask<Result<CreateNetworkReply>> Handle(CreateNetwork command, CancellationToken cancellationToken)
     {
-        var message = command.CreateNetworkMessage;
-        NetworkCreateRequest request = new () 
+        try
         {
-            Name = message.Name,
-            Driver = message.Driver,
-            Scope = message.Scope,
-            Internal = message.Internal,
-            Attachable = message.Attachable,
-            Ingress = message.Ingress,
-            EnableIPv6 = message.EnableIPv6,
-            Options = message.Options,
-
-            IPAM = new IPAM
+            var message = command.CreateNetworkMessage;
+            NetworkCreateRequest request = new()
             {
-                Driver = message.Ipam.Driver,
-                Config = [.. message.Ipam.Config.Select(config => new IPAMConfig()
+                Name = message.Name,
+                Driver = message.Driver,
+                Scope = message.Scope,
+                Internal = message.Internal,
+                Attachable = message.Attachable,
+                Ingress = message.Ingress,
+                EnableIPv6 = message.EnableIPv6,
+                EnableIPv4 = message.EnableIPv4,
+                ConfigOnly = message.ConfigOnly,
+                ConfigFrom = message.ConfigFrom != null ? new ConfigReference() { Network = message.ConfigFrom.Network } : null,
+                IPAM = new IPAM
+                {
+                    Driver = message.Ipam.Driver,
+                    Config = [.. message.Ipam.Config.Select(config => new IPAMConfig()
                 {
                     Gateway = config.Gateway,
                     IPRange = config.IpRange,
                     Subnet = config.Subnet
                 })]
-            },
-            Labels = message.Labels 
-        };
-        var network = await dockerClient.NetworkCreate(request, cancellationToken);
-        return new CreateNetworkReply();//Result.Success(network);
+                },
+                Options = message.Options,
+                Labels = message.Labels
+            };
+            var network = await dockerClient.NetworkCreate(request, cancellationToken);
+            return new CreateNetworkReply()
+            {
+                Id = network.Id
+            };
+        }
+        catch (ApiException ex)
+        {
+            return ex.ToError<CreateNetworkReply>();
+        }
+        catch (Exception ex)
+        {
+            return Result.Failure<CreateNetworkReply>(new InternalServerError(ex.Message));
+        }
     }
 }

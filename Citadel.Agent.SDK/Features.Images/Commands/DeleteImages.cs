@@ -1,12 +1,11 @@
-﻿using System.Collections.Concurrent;
-using System.Net;
-using Agent.Server.Images;
+﻿using Agent.Server.Images;
 using FluentValidation;
 using Hosting.Common;
 using Hosting.Common.ErrorTypes;
 using LightResults;
 using Mediator;
 using Refit;
+using SDK.Helpers;
 
 namespace SDK.Features.Images.Commands;
 
@@ -44,13 +43,9 @@ internal sealed class DeleteImagesHandler(IDockerClient dockerClient) : ICommand
 
             return result;
         }
-        catch (ApiException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
+        catch (ApiException ex)
         {
-            return Result.Failure<DeleteImagesReply>(new NotFoundError(ex.Message));
-        }
-        catch (ApiException ex) when (ex.StatusCode == HttpStatusCode.Conflict)
-        {
-            return Result.Failure<DeleteImagesReply>(new ConflictError(ex.Message));
+            return ex.ToError<DeleteImagesReply>();
         }
         catch (Exception ex)
         {

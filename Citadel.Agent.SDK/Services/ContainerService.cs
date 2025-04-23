@@ -1,8 +1,7 @@
-﻿using System.Net;
-using Citadel.Common;
-using Hosting.Common.ErrorTypes;
+﻿using Citadel.Common;
 using LightResults;
 using Refit;
+using SDK.Helpers;
 
 namespace SDK.Services;
 
@@ -52,13 +51,9 @@ internal class ContainerService(IDockerClient dockerClient) : IContainerService
                 TxBytes = txBytes
             });
         }
-        catch (ApiException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
+        catch (ApiException ex)
         {
-            return Result.Failure<ContainerStatMessage>(new NotFoundError(ex.Message));
-        }
-        catch (ApiException ex) when (ex.StatusCode == HttpStatusCode.Conflict)
-        {
-            return Result.Failure<ContainerStatMessage>(new ConflictError(ex.Message));
+            return ex.ToError<ContainerStatMessage>();
         }
     }
 }

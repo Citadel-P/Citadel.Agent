@@ -1,11 +1,36 @@
+using System.Net;
+using Hosting.Common.ErrorTypes;
+using LightResults;
+using Refit;
 
 namespace SDK.Helpers;
 
 internal static class Extensions
 {
-    public static CancellationTokenSource WithTimeout(this CancellationToken cancellationToken, int timeout = 30)
+
+    public static Result<T> ToError<T>(this ApiException ex) where T : class
     {
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(timeout));
-        return CancellationTokenSource.CreateLinkedTokenSource(cts.Token, cancellationToken);
+        return ex.StatusCode switch
+        {
+            HttpStatusCode.BadRequest => Result.Failure<T>(new BadRequestError(ex.Message)),
+            HttpStatusCode.Forbidden => Result.Failure<T>(new ForbiddenError(ex.Message)),
+            HttpStatusCode.Conflict => Result.Failure<T>(new ConflictError(ex.Message)),
+            HttpStatusCode.NotFound => Result.Failure<T>(new NotFoundError(ex.Message)),
+            HttpStatusCode.Unauthorized => Result.Failure<T>(new UnauthorizedError(ex.Message)),
+            _ => Result.Failure<T>(new InternalServerError(ex.Message))
+        };
+    }
+
+    public static Result ToError(this ApiException ex)
+    {
+        return ex.StatusCode switch
+        {
+            HttpStatusCode.BadRequest => Result.Failure(new BadRequestError(ex.Message)),
+            HttpStatusCode.Forbidden => Result.Failure(new ForbiddenError(ex.Message)),
+            HttpStatusCode.Conflict => Result.Failure(new ConflictError(ex.Message)),
+            HttpStatusCode.NotFound => Result.Failure(new NotFoundError(ex.Message)),
+            HttpStatusCode.Unauthorized => Result.Failure(new UnauthorizedError(ex.Message)),
+            _ => Result.Failure(new InternalServerError(ex.Message))
+        };
     }
 }

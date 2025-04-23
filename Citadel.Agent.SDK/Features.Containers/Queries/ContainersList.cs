@@ -2,10 +2,10 @@
 using System.Text.Json;
 using Agent.Server.Containers;
 using Citadel.Common;
-using Hosting.Common.ErrorTypes;
 using LightResults;
 using Mediator;
 using Refit;
+using SDK.Helpers;
 using SDK.Mappers;
 using SDK.Services;
 
@@ -44,13 +44,9 @@ internal sealed class ListContainersHandler(
                 filters,
                 cancellationToken).ConfigureAwait(false);
         }
-        catch (ApiException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
+        catch (ApiException ex)
         {
-            return Result.Failure<ContainersListReply>(new NotFoundError(ex.Message));
-        }
-        catch (ApiException ex) when (ex.StatusCode == HttpStatusCode.Conflict)
-        {
-            return Result.Failure<ContainersListReply>(new ConflictError(ex.Message));
+            return ex.ToError<ContainersListReply>();
         }
 
         var message = new ContainersListReply();
