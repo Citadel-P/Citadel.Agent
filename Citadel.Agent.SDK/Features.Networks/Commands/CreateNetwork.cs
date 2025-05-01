@@ -1,18 +1,12 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Net;
-using System.Text;
-using System.Threading.Tasks;
-using Agent.Server.Networks;
+﻿using Agent.Server.Networks;
 using FluentValidation;
 using Hosting.Common;
 using Hosting.Common.ErrorTypes;
 using LightResults;
 using Mediator;
 using Refit;
-using SDK.Features.Images.Commands;
 using SDK.Helpers;
+using static Hosting.Common.Validators;
 
 namespace SDK.Features.Networks.Commands;
 
@@ -32,16 +26,48 @@ public sealed record CreateNetwork(CreateNetworkMessage CreateNetworkMessage) : 
             public CreateNetworkMessageValidator()
             {
                 RuleFor(s => s.Name).ValidNameIdentifier();
-                RuleFor(s => s.Driver)
+                When(s => s.Driver is not null, () =>
+                {
+                    RuleFor(s => s.Driver)
                     .Must(static driver => networkTypes.Contains(driver))
                     .WithMessage($"Driver must be one of the following: {string.Join(", ", networkTypes)}");
-                RuleFor(s => s.Scope)
+                });
+                When(s => s.Scope is not null, () =>
+                {
+                    RuleFor(s => s.Scope)
                     .Must(static scope => scopeTypes.Contains(scope))
                     .WithMessage($"Scope must be one of the following: {string.Join(", ", scopeTypes)}");
-
-                RuleFor(s => s.Ipam).SetValidator(new IPAMValidator());
-                RuleForEach(s => s.Options).SetValidator(new KeyPairValidator());
-                RuleForEach(s => s.Labels).SetValidator(new KeyPairValidator());
+                });
+                When(s => s.Attachable is not null, () =>
+                {
+                    RuleFor(s => s)
+                        .Must(s => s.Driver == "overlay")
+                        .WithMessage("The Attachable option is only relevant for overlay networks, and is not relevant for other network types.");
+                });
+                When(s => s.Internal is not null, () =>
+                {
+                    RuleFor(s => s)
+                        .Must(s => s.Driver == "bridge" || s.Driver == "overlay")
+                        .WithMessage("The Internal option is only applicable to bridge and overlay networks.");
+                });
+                When(s => s.Ipam is not null, () => 
+                {
+                    RuleFor(s => s.Ipam).SetValidator(new IPAMValidator());
+                });
+                When(s => s.Options is not null, () =>
+                {
+                    RuleForEach(s => s.Options).SetValidator(new KeyPairValidator());
+                });
+                When(s => s.Labels is not null, () =>
+                {
+                    RuleForEach(s => s.Labels).SetValidator(new KeyPairValidator());
+                });
+                When(s => s.EnableIPv4 is not null || s.EnableIPv6 is not null, () =>
+                {
+                    RuleFor(s => s)
+                    .Must(s => s.EnableIPv4.Value || s.EnableIPv6.Value)
+                    .WithMessage("At least one of EnableIPv4 or EnableIPv6 must be enabled.");
+                });
             }
         }
 
@@ -49,7 +75,10 @@ public sealed record CreateNetwork(CreateNetworkMessage CreateNetworkMessage) : 
         {
             public IPAMValidator()
             {
-                RuleFor(x => x.Driver).NotEmpty().MinimumLength(3);
+                When(s => s.Driver is not null, () =>
+                {
+                    RuleFor(x => x.Driver).NotEmpty().MinimumLength(3);
+                });
                 RuleForEach(x => x.Config).SetValidator(new IPAMConfigValidator());
             }
         }
@@ -70,21 +99,6 @@ public sealed record CreateNetwork(CreateNetworkMessage CreateNetworkMessage) : 
                             context.AddFailure("Gateway", "The Gateway must be within the specified Subnet.");
                         }
                     });
-            }
-        }
-
-        internal sealed class KeyPairValidator : AbstractValidator<KeyValuePair<string, string>>
-        {
-            public KeyPairValidator()
-            {
-                RuleFor(x => x).Must(pair => IsValidKeyPair(pair.Key, pair.Value))
-                    .WithMessage(pair => $"Invalid option: Key='{pair.Key}', Value='{pair.Value}'");
-            }
-
-            private static bool IsValidKeyPair(string key, string value)
-            {
-                return !string.IsNullOrWhiteSpace(key) && key.Length >= 3 &&
-                       !string.IsNullOrWhiteSpace(value) && value.Length <= 50;
             }
         }
 
@@ -110,15 +124,15 @@ internal sealed class CreateNetworkHandler(IDockerClient dockerClient) : IComman
                 EnableIPv4 = message.EnableIPv4,
                 ConfigOnly = message.ConfigOnly,
                 ConfigFrom = message.ConfigFrom != null ? new ConfigReference() { Network = message.ConfigFrom.Network } : null,
-                IPAM = new IPAM
+                IPAM = message.Ipam is null ? null : new IPAM
                 {
                     Driver = message.Ipam.Driver,
                     Config = [.. message.Ipam.Config.Select(config => new IPAMConfig()
-                {
-                    Gateway = config.Gateway,
-                    IPRange = config.IpRange,
-                    Subnet = config.Subnet
-                })]
+                    {
+                        Gateway = config.Gateway,
+                        IPRange = config.IpRange,
+                        Subnet = config.Subnet
+                    })]
                 },
                 Options = message.Options,
                 Labels = message.Labels

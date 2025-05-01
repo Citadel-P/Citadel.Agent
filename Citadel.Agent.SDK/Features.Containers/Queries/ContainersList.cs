@@ -1,5 +1,4 @@
-﻿using System.Net;
-using System.Text.Json;
+﻿using System.Text.Json;
 using Agent.Server.Containers;
 using Citadel.Common;
 using LightResults;
@@ -21,9 +20,10 @@ internal sealed class ListContainersHandler(
     IDockerClient dockerClient,
     IContainerService containerService) : IQueryHandler<ContainersList, Result<ContainersListReply>>
 {
+    private readonly Lock @lock = new();
     private static readonly ParallelOptions _parallelOptions = new()
     {
-        MaxDegreeOfParallelism = Environment.ProcessorCount
+        MaxDegreeOfParallelism = Environment.ProcessorCount,
     };
 
     public async ValueTask<Result<ContainersListReply>> Handle(ContainersList query, CancellationToken cancellationToken)
@@ -49,34 +49,35 @@ internal sealed class ListContainersHandler(
             return ex.ToError<ContainersListReply>();
         }
 
-        var message = new ContainersListReply();
-        message.Containers.AddRange(ContainerMapper.Map(containerList));
-
+        var message = new ContainersListReply() 
+        {
+            Containers = { ContainerMapper.Map(containerList).ToDictionary(s => s.Id, s => s) }
+        };
+        
         List<IError> errors = null;
         _parallelOptions.CancellationToken = cancellationToken;
 
         // Only process running containers
-        var runningContainers = message.Containers.Where(s => s.State == ContainerStateType.Running);
+        var runningContainers = message.Containers.Where(s => s.Value.State == ContainerStateType.Running);
 
         await Parallel.ForEachAsync(runningContainers, _parallelOptions,
             async (container, token) =>
             {
-                var statsResult = await containerService.GetStats(container.Id, token);
-
-                if (statsResult.IsSuccess(out var stats))
+                var statsResult = await containerService.GetStats(container.Key, token);
+                lock (@lock)
                 {
-                    container.ContainerStatMessage = new ContainerStatMessage
+                    if (statsResult.IsSuccess(out var stats))
                     {
-                        MemoryUsage = stats.MemoryUsage,
-                        MemoryLimit = stats.MemoryLimit,
-                        CpuUsage = stats.CpuUsage,
-                        RxBytes = stats.RxBytes,
-                        TxBytes = stats.TxBytes
-                    };
-                }
-                else
-                {
-                    lock (message)
+                        container.Value.ContainerStatMessage = new ContainerStatMessage
+                        {
+                            MemoryUsage = stats.MemoryUsage,
+                            MemoryLimit = stats.MemoryLimit,
+                            CpuUsage = stats.CpuUsage,
+                            RxBytes = stats.RxBytes,
+                            TxBytes = stats.TxBytes
+                        };
+                    }
+                    else
                     {
                         errors ??= new List<IError>(statsResult.Errors.Count);
                         errors.AddRange(statsResult.Errors);
