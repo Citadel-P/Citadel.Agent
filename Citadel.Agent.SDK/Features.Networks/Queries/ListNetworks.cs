@@ -7,7 +7,7 @@ using SDK.Helpers;
 
 namespace SDK.Features.Networks.Queries;
 
-public sealed record ListNetworks(bool? Dangling = false, string Driver = null, string Id = null, string Name = null) : IQuery<Result<ListNetworksReply>>;
+public sealed record ListNetworks(bool? Dangling = true, string Driver = null, string Id = null, string Name = null) : IQuery<Result<ListNetworksReply>>;
 
 internal sealed class ListNetworksHandler(IDockerClient dockerClient) : IQueryHandler<ListNetworks, Result<ListNetworksReply>>
 {
@@ -37,7 +37,7 @@ internal sealed class ListNetworksHandler(IDockerClient dockerClient) : IQueryHa
             string filters = filtersDict.Count > 0 ? JsonSerializer.Serialize(filtersDict) : null;
 
             var response = await dockerClient.NetworkList(filters, cancellationToken);
-            return new ListNetworksReply { Networks = { response.Map() } };
+            return new ListNetworksReply { Networks = { response.OrderByDescending(c => c.Created).ToList().Map() } };
         }
         catch (ApiException ex)
         {

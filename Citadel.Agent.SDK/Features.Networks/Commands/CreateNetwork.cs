@@ -38,13 +38,13 @@ public sealed record CreateNetwork(CreateNetworkMessage CreateNetworkMessage) : 
                     .Must(static scope => scopeTypes.Contains(scope))
                     .WithMessage($"Scope must be one of the following: {string.Join(", ", scopeTypes)}");
                 });
-                When(s => s.Attachable is not null, () =>
+                When(s => s.Attachable is not null && s.Attachable.Value, () =>
                 {
                     RuleFor(s => s)
                         .Must(s => s.Driver == "overlay")
                         .WithMessage("The Attachable option is only relevant for overlay networks, and is not relevant for other network types.");
                 });
-                When(s => s.Internal is not null, () =>
+                When(s => s.Internal is not null && s.Internal.Value, () =>
                 {
                     RuleFor(s => s)
                         .Must(s => s.Driver == "bridge" || s.Driver == "overlay")
@@ -87,21 +87,32 @@ public sealed record CreateNetwork(CreateNetworkMessage CreateNetworkMessage) : 
         {
             public IPAMConfigValidator()
             {
-                RuleFor(x => x.Gateway).ValidGatewayAddress();
-                RuleFor(x => x.IpRange).ValidIpRangeOrSubnet();
-                RuleFor(x => x.Subnet).ValidIpRangeOrSubnet("Subnet must be a valid CIDR notation (e.g., 172.20.0.0/16)");
+                When(s => !string.IsNullOrEmpty(s.Gateway), () =>
+                {
+                    RuleFor(x => x.Gateway).ValidGatewayAddress();
+                });
+                When(s => !string.IsNullOrEmpty(s.IpRange), () =>
+                {
+                    RuleFor(x => x.IpRange).ValidIpRangeOrSubnet();
+                });
+                When(s => !string.IsNullOrEmpty(s.Subnet), () =>
+                {
+                    RuleFor(x => x.Subnet).ValidIpRangeOrSubnet("Subnet must be a valid CIDR notation (e.g., 172.20.0.0/16)");
+                });
 
-                RuleFor(x => x)
-                    .Custom((config, context) =>
+                When(s => !string.IsNullOrEmpty(s.Gateway), () =>
+                {
+                    RuleFor(x => x).Custom((config, context) =>
                     {
-                        if (!Validators.IsGatewayInSubnet(config.Gateway, config.Subnet))
+                        if (!IsGatewayInSubnet(config.Gateway, config.Subnet))
                         {
                             context.AddFailure("Gateway", "The Gateway must be within the specified Subnet.");
                         }
                     });
+                });
+
             }
         }
-
     }
 }
 
@@ -127,16 +138,19 @@ internal sealed class CreateNetworkHandler(IDockerClient dockerClient) : IComman
                 IPAM = message.Ipam is null ? null : new IPAM
                 {
                     Driver = message.Ipam.Driver,
-                    Config = [.. message.Ipam.Config.Select(config => new IPAMConfig()
-                    {
-                        Gateway = config.Gateway,
-                        IPRange = config.IpRange,
-                        Subnet = config.Subnet
-                    })]
+                    Config = [.. message.Ipam.Config
+                        .Where(c => !(string.IsNullOrEmpty(c.Gateway) && string.IsNullOrEmpty(c.IpRange) && string.IsNullOrEmpty(c.Subnet)))
+                        .Select(config => new IPAMConfig()
+                        {
+                            Gateway = string.IsNullOrEmpty(config.Gateway) ? null : config.Gateway,
+                            IPRange = string.IsNullOrEmpty(config.IpRange) ? null : config.IpRange,
+                            Subnet = string.IsNullOrEmpty(config.Subnet) ? null : config.Subnet
+                        })]
                 },
                 Options = message.Options,
                 Labels = message.Labels
             };
+
             var network = await dockerClient.NetworkCreate(request, cancellationToken);
             return new CreateNetworkReply()
             {
