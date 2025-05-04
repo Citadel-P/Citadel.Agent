@@ -1,4 +1,5 @@
-﻿using System.Text.Json;
+﻿using System.Collections.Concurrent;
+using System.Text.Json;
 using Agent.Server.Networks;
 using LightResults;
 using Mediator;
@@ -7,37 +8,31 @@ using SDK.Helpers;
 
 namespace SDK.Features.Networks.Queries;
 
-public sealed record ListNetworks(bool? Dangling = true, string Driver = null, string Id = null, string Name = null) : IQuery<Result<ListNetworksReply>>;
+public sealed record ListNetworks(bool? Dangling = null, string Driver = null, string Id = null, string Name = null) : IQuery<Result<ListNetworksReply>>;
 
 internal sealed class ListNetworksHandler(IDockerClient dockerClient) : IQueryHandler<ListNetworks, Result<ListNetworksReply>>
 {
+    private static readonly Dictionary<string, List<string>> filtersDict = [];
+
     public async ValueTask<Result<ListNetworksReply>> Handle(ListNetworks query, CancellationToken cancellationToken)
     {
         try
         {
-            var filtersDict = new Dictionary<string, List<string>>();
+            var response = await GetNetworks(query, cancellationToken);
+            var networks = new ConcurrentBag<NetworkMessage>(response.OrderByDescending(c => c.Created).ToList().Map());
 
-            if (query.Dangling.HasValue)
+            // Get the networks that are currently in use
+            var parallelOptions = new ParallelOptions 
+            { 
+                CancellationToken = cancellationToken, 
+                MaxDegreeOfParallelism = 4 
+            };
+            await Parallel.ForEachAsync(networks, parallelOptions, async (network, ct) =>
             {
-                filtersDict["dangling"] = [query.Dangling.Value.ToString().ToLower()];
-            }
-            if (!string.IsNullOrEmpty(query.Driver))
-            {
-                filtersDict["driver"] = [query.Driver];
-            }
-            if (!string.IsNullOrEmpty(query.Id))
-            {
-                filtersDict["id"] = [query.Id];
-            }
-            if (!string.IsNullOrEmpty(query.Name))
-            {
-                filtersDict["name"] = [query.Name];
-            }
-
-            string filters = filtersDict.Count > 0 ? JsonSerializer.Serialize(filtersDict) : null;
-
-            var response = await dockerClient.NetworkList(filters, cancellationToken);
-            return new ListNetworksReply { Networks = { response.OrderByDescending(c => c.Created).ToList().Map() } };
+                var result = await dockerClient.NetworkInspect(network.Id, null, null, cancellationToken: ct);
+                networks.FirstOrDefault(network => network.Id == result.Id).InUse = result.Containers.Any();
+            });
+            return new ListNetworksReply { Networks = { networks } };
         }
         catch (ApiException ex)
         {
@@ -48,6 +43,30 @@ internal sealed class ListNetworksHandler(IDockerClient dockerClient) : IQueryHa
             return Result.Failure<ListNetworksReply>(ex.Message);
         }
     }
+    private async Task<ICollection<Network>> GetNetworks(ListNetworks query, CancellationToken cancellationToken)
+    {
+        if (query.Dangling.HasValue)
+        {
+            filtersDict["dangling"] = [query.Dangling.Value.ToString().ToLower()];
+        }
+        if (!string.IsNullOrEmpty(query.Driver))
+        {
+            filtersDict["driver"] = [query.Driver];
+        }
+        if (!string.IsNullOrEmpty(query.Id))
+        {
+            filtersDict["id"] = [query.Id];
+        }
+        if (!string.IsNullOrEmpty(query.Name))
+        {
+            filtersDict["name"] = [query.Name];
+        }
+
+        string filters = filtersDict.Count > 0 ? JsonSerializer.Serialize(filtersDict) : null;
+
+        return await dockerClient.NetworkList(filters, cancellationToken);
+    }
+
 }
 
 internal static class MappingExtensions

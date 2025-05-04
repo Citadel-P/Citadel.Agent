@@ -100,6 +100,8 @@ internal partial class ImageContext : JsonSerializerContext
 [JsonSerializable(typeof(ConfigReference))]
 [JsonSerializable(typeof(IPAM))]
 [JsonSerializable(typeof(IPAMConfig))]
+[JsonSerializable(typeof(NetworkPruneResponse))]
+[JsonSerializable(typeof(NetworkPruneResponse))]
 internal partial class NetworkContext : JsonSerializerContext
 {
 }
