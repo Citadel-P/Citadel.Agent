@@ -16,8 +16,7 @@ internal static class SocketFactory
         }
         else if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
         {
-            // Todo: create windows pipe
-            return null;
+            return CreatePipeHandler();
         }
 
         throw new NotSupportedException("The current operating system is not supported");
@@ -33,4 +32,20 @@ internal static class SocketFactory
             ConnectCallback = connection.ConnectAsync
         };
     }
+
+    private static SocketsHttpHandler CreatePipeHandler() =>
+        new ()
+        {
+            ConnectCallback = async (context, cancellationToken) =>
+            {
+                var pipeStream = new System.IO.Pipes.NamedPipeClientStream(
+                    ".",
+                    "docker_engine",
+                    System.IO.Pipes.PipeDirection.InOut,
+                    System.IO.Pipes.PipeOptions.Asynchronous);
+
+                await pipeStream.ConnectAsync(cancellationToken).ConfigureAwait(false);
+                return pipeStream;
+            }
+        };
 }

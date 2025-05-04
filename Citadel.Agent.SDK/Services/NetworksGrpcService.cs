@@ -24,4 +24,10 @@ internal class NetworksGrpcService(IMediator mediator, ILogger<NetworksGrpcServi
         var response = await mediator.Send(new ListNetworks(request.Dangling, request.Driver, request.Id, request.Name), context.CancellationToken);
         return GrpcEndpointHandlers.HandleResult(response, v => v);
     }
+
+    public override async Task<DeleteNetworkReply> Delete(DeleteNetworkMessage request, ServerCallContext context)
+    {
+        var response = await mediator.Send(new DeleteNetwork([.. request.Ids]), context.CancellationToken);
+        return GrpcEndpointHandlers.HandleResult(response, v => v);
+    }
 }
