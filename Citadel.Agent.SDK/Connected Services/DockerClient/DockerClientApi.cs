@@ -5181,7 +5181,7 @@ namespace SDK
         /// </summary>
 
         [JsonPropertyName("ExposedPorts")]
-        public IDictionary<string, Anonymous5> ExposedPorts { get; set; }
+        public IDictionary<string, EmptyStruct> ExposedPorts { get; set; }
 
         /// <summary>
         /// Attach standard streams to a TTY, including `stdin` if it is not closed.
@@ -5271,7 +5271,7 @@ namespace SDK
         /// </summary>
 
         [JsonPropertyName("Volumes")]
-        public IDictionary<string, Anonymous6> Volumes { get; set; }
+        public IDictionary<string, EmptyStruct> Volumes { get; set; }
 
         /// <summary>
         /// The working directory for commands to run in.

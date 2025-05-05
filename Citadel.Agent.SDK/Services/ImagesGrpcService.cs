@@ -5,6 +5,7 @@ using Mediator;
 using Microsoft.Extensions.Logging;
 using SDK.Features.Images.Commands;
 using SDK.Features.Images.Queries;
+using SDK.Features.Networks.Queries;
 using SDK.Mappers;
 
 namespace SDK.Services;
@@ -42,5 +43,11 @@ internal class ImagesGrpcService(IMediator mediator, ILogger<ImagesGrpcService> 
     {
         var reply = await mediator.Send(new DeleteImages([.. request.Ids], request.Force, request.Noprune), context.CancellationToken);
         return GrpcEndpointHandlers.HandleResult(reply, v => v);
+    }
+
+    public override async Task<InspectImageReply> Inspect(InspectImageMessage request, ServerCallContext context)
+    {
+        var response = await mediator.Send(new InspectImage(request.Id), context.CancellationToken);
+        return GrpcEndpointHandlers.HandleResult(response, v => v);
     }
 }

@@ -85,6 +85,16 @@ internal partial class VolumeContext : JsonSerializerContext
 [JsonSourceGenerationOptions(GenerationMode = JsonSourceGenerationMode.Default)]
 [JsonSerializable(typeof(ICollection<ImageSummary>))]
 [JsonSerializable(typeof(ICollection<ImageDeleteResponseItem>))]
+[JsonSerializable(typeof(ImageInspect))]
+[JsonSerializable(typeof(OCIDescriptor))]
+[JsonSerializable(typeof(ImageConfig))]
+[JsonSerializable(typeof(HealthConfig))]
+[JsonSerializable(typeof(ImageData))]
+[JsonSerializable(typeof(OCIPlatform))]
+[JsonSerializable(typeof(Size))]
+[JsonSerializable(typeof(Size2))]
+[JsonSerializable(typeof(AttestationData))]
+[JsonSerializable(typeof(ICollection<ImageManifestSummary>))]
 internal partial class ImageContext : JsonSerializerContext
 {
 }
