@@ -69,7 +69,7 @@ internal sealed class ListNetworksHandler(IDockerClient dockerClient) : IQueryHa
 
 }
 
-internal static class MappingExtensions
+internal static partial class MappingExtensions
 {
     public static List<NetworkMessage> Map(this ICollection<Network> networks)
         => [.. networks.Select(Map)];
