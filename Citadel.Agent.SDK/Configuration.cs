@@ -54,5 +54,6 @@ public static class Configuration
         app.MapGrpcService<PlatformGrpcService>();
         app.MapGrpcService<NetworksGrpcService>();
         app.MapGrpcService<ImagesGrpcService>();
+        app.MapGrpcService<VolumesGrpcService>();
     }
 }

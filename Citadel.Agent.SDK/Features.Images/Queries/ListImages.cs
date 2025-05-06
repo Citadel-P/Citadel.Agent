@@ -18,16 +18,11 @@ internal class ListImagesHandler(IDockerClient dockerClient) : IQueryHandler<Lis
             var imagesTask = dockerClient.ImageList(all: true, filters: null, shared_size: null, digests: null, manifests: null, cancellationToken: cancellationToken);
             var containersTask = dockerClient.ContainerList(true, null, null, null, cancellationToken);
 
-            // Wait for both tasks to complete
-            await Task.WhenAll(imagesTask, containersTask).ConfigureAwait(false);
+            var images = await imagesTask;
+            var containers = await containersTask;
 
-            var images = imagesTask.Result;
-            var containers = containersTask.Result;
-
-            // Pre-size the dictionary to avoid resizing and rehashing
             var containerCounts = new Dictionary<string, int>(containers.Count);
 
-            // Single-pass container aggregation
             foreach (var container in containers)
             {
                 ref int count = ref CollectionsMarshal.GetValueRefOrAddDefault(containerCounts, container.ImageID, out _);
@@ -41,7 +36,7 @@ internal class ListImagesHandler(IDockerClient dockerClient) : IQueryHandler<Lis
             }
 
             // Return the original collection without unnecessary copying
-            return images.ToList();
+            return images.OrderByDescending(c => c.Created).ToList();
         }
         catch (ApiException ex)
         {

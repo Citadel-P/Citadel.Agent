@@ -12,7 +12,7 @@ public sealed record ListNetworks(bool? Dangling = null, string Driver = null, s
 
 internal sealed class ListNetworksHandler(IDockerClient dockerClient) : IQueryHandler<ListNetworks, Result<ListNetworksReply>>
 {
-    private static readonly Dictionary<string, List<string>> filtersDict = [];
+    private static readonly Dictionary<string, List<string>> filters = [];
 
     public async ValueTask<Result<ListNetworksReply>> Handle(ListNetworks query, CancellationToken cancellationToken)
     {
@@ -47,24 +47,24 @@ internal sealed class ListNetworksHandler(IDockerClient dockerClient) : IQueryHa
     {
         if (query.Dangling.HasValue)
         {
-            filtersDict["dangling"] = [query.Dangling.Value.ToString().ToLower()];
+            filters["dangling"] = [query.Dangling.Value.ToString().ToLower()];
         }
         if (!string.IsNullOrEmpty(query.Driver))
         {
-            filtersDict["driver"] = [query.Driver];
+            filters["driver"] = [query.Driver];
         }
         if (!string.IsNullOrEmpty(query.Id))
         {
-            filtersDict["id"] = [query.Id];
+            filters["id"] = [query.Id];
         }
         if (!string.IsNullOrEmpty(query.Name))
         {
-            filtersDict["name"] = [query.Name];
+            filters["name"] = [query.Name];
         }
 
-        string filters = filtersDict.Count > 0 ? JsonSerializer.Serialize(filtersDict) : null;
+        string searchQuery = filters.Count > 0 ? JsonSerializer.Serialize(filters) : null;
 
-        return await dockerClient.NetworkList(filters, cancellationToken);
+        return await dockerClient.NetworkList(searchQuery, cancellationToken);
     }
 
 }

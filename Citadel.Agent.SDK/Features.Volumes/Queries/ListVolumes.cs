@@ -1,0 +1,98 @@
+﻿using System.Text.Json;
+using Agent.Server.Volumes;
+using LightResults;
+using Mediator;
+using Refit;
+using SDK.Helpers;
+
+namespace SDK.Features.Volumes.Queries;
+
+public sealed record ListVolumes(bool? Dangling = null, string Driver = null, string Name = null) : IQuery<Result<VolumeListReply>>;
+
+internal class ListVolumesHandler(IDockerClient dockerClient) : IQueryHandler<ListVolumes, Result<VolumeListReply>>
+{
+    private static readonly Dictionary<string, List<string>> filters = [];
+
+    public async ValueTask<Result<VolumeListReply>> Handle(ListVolumes query, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var volumes = await GetVolumes(query, cancellationToken);
+            var mappedVolumes = volumes.Map();
+
+            if (query.Dangling is null)
+            {
+                var usedVolumes = await GetVolumes(new ListVolumes(false), cancellationToken);
+                foreach (var volume in mappedVolumes.Volumes)
+                {
+                    volume.InUse = usedVolumes.Any(v => v.Name == volume.Name);
+                }
+            }
+            else
+            {
+                foreach (var volume in mappedVolumes.Volumes)
+                {
+                    volume.InUse = !query.Dangling.Value;
+                }
+            }
+            return mappedVolumes;
+
+        }
+        catch (ApiException ex)
+        {
+            return ex.ToError<VolumeListReply>();
+        }
+        catch (Exception ex)
+        {
+            return Result.Failure<VolumeListReply>(ex.Message);
+        }
+    }
+
+    private async Task<ICollection<Volume>> GetVolumes(ListVolumes query, CancellationToken cancellationToken)
+    {
+        if (query.Dangling.HasValue)
+        {
+            filters["dangling"] = [query.Dangling.Value.ToString().ToLower()];
+        }
+        if (!string.IsNullOrEmpty(query.Driver))
+        {
+            filters["driver"] = [query.Driver];
+        }
+        if (!string.IsNullOrEmpty(query.Name))
+        {
+            filters["name"] = [query.Name];
+        }
+
+        string searchQuery = filters.Count > 0 ? JsonSerializer.Serialize(filters) : null;
+
+        var response = await dockerClient.VolumeList(searchQuery, cancellationToken);
+        return response.Volumes;
+    }
+}
+
+internal static partial class MappingExtensions
+{
+    public static VolumeListReply Map(this ICollection<Volume> volumes)
+    {
+        return new VolumeListReply
+        {
+            Volumes = { volumes.Select(Map) }
+        };    
+    }
+
+    public static VolumeReply Map(this Volume volume)
+    {
+        return new VolumeReply
+        {
+            Name = volume.Name,
+            Driver = volume.Driver,
+            Mountpoint = volume.Mountpoint,
+            Scope = volume.Scope.ToString(),
+            CreatedAt = volume.CreatedAt,
+            InUse = false,
+            Labels = { volume.Labels ?? new Dictionary<string, string>() },
+            Options = { volume.Options ?? new Dictionary<string, string>() },
+            Status = { volume.Status?.ToDictionary(s => s.Key, s => s.Value.ToString()) ?? [] },
+        };
+    }
+}
