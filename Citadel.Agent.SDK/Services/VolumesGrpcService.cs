@@ -2,6 +2,7 @@
 using Grpc.Core;
 using Hosting.Extensions;
 using Mediator;
+using SDK.Features.Networks.Queries;
 using SDK.Features.Volumes.Commands;
 using SDK.Features.Volumes.Queries;
 
@@ -22,5 +23,11 @@ internal class VolumesGrpcService(IMediator mediator) : Volumes.VolumesBase
     {
         var reply = await mediator.Send(new DeleteVolume([.. request.Names], request.Force), context.CancellationToken);
         return GrpcEndpointHandlers.HandleResult(reply, v => v);
+    }
+
+    public override async Task<VolumeReply> Inspect(InspectVolumeMessage request, ServerCallContext context)
+    {
+        var response = await mediator.Send(new InspectVolume(request.Name), context.CancellationToken);
+        return GrpcEndpointHandlers.HandleResult(response, v => v);
     }
 }

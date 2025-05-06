@@ -59,6 +59,11 @@ public sealed class STJSourceGeneratorSerializer(JsonSerializerOptions jsonSeria
         serializerOptions.Converters.Add(new NullableEnumConverter<ContainerStateStatus>()); 
         serializerOptions.Converters.Add(new NullableEnumConverter<EventMessageType>());
         serializerOptions.Converters.Add(new NullableEnumConverter<EventMessageScope>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<VolumeScope>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<AccessModeScope>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<AccessModeAvailability>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<AccessModeSharing>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<PublishStatusState>());
 
         serializerOptions.NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals;
         return serializerOptions;
