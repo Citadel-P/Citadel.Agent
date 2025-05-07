@@ -11,30 +11,23 @@ public sealed record ListVolumes(bool? Dangling = null, string Driver = null, st
 
 internal class ListVolumesHandler(IDockerClient dockerClient) : IQueryHandler<ListVolumes, Result<VolumeListReply>>
 {
-    private static readonly Dictionary<string, List<string>> filters = [];
-
     public async ValueTask<Result<VolumeListReply>> Handle(ListVolumes query, CancellationToken cancellationToken)
     {
         try
         {
             var volumes = await GetVolumes(query, cancellationToken);
+            var volumeUsage = await dockerClient.SystemDataUsage([Anonymous.Volume], cancellationToken);
             var mappedVolumes = volumes.Map();
+            foreach (var volume in mappedVolumes.Volumes)
+            {
+                var existing = volumeUsage.Volumes.FirstOrDefault(s => s.Name == volume.Name);
+                if (existing != null)
+                {
+                    volume.InUse = existing.UsageData.RefCount > 0;
+                    volume.UsageData = new UsageDataMessage() { RefCount = existing.UsageData.RefCount, Size = existing.UsageData.Size };
+                }
+            }
 
-            if (query.Dangling is null)
-            {
-                var usedVolumes = await GetVolumes(new ListVolumes(false), cancellationToken);
-                foreach (var volume in mappedVolumes.Volumes)
-                {
-                    volume.InUse = usedVolumes.Any(v => v.Name == volume.Name);
-                }
-            }
-            else
-            {
-                foreach (var volume in mappedVolumes.Volumes)
-                {
-                    volume.InUse = !query.Dangling.Value;
-                }
-            }
             return mappedVolumes;
 
         }
@@ -50,6 +43,7 @@ internal class ListVolumesHandler(IDockerClient dockerClient) : IQueryHandler<Li
 
     private async Task<ICollection<Volume>> GetVolumes(ListVolumes query, CancellationToken cancellationToken)
     {
+        Dictionary<string, List<string>> filters = [];
         if (query.Dangling.HasValue)
         {
             filters["dangling"] = [query.Dangling.Value.ToString().ToLower()];

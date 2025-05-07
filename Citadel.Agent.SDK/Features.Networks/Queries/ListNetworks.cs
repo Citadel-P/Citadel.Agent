@@ -12,8 +12,6 @@ public sealed record ListNetworks(bool? Dangling = null, string Driver = null, s
 
 internal sealed class ListNetworksHandler(IDockerClient dockerClient) : IQueryHandler<ListNetworks, Result<ListNetworksReply>>
 {
-    private static readonly Dictionary<string, List<string>> filters = [];
-
     public async ValueTask<Result<ListNetworksReply>> Handle(ListNetworks query, CancellationToken cancellationToken)
     {
         try
@@ -45,6 +43,7 @@ internal sealed class ListNetworksHandler(IDockerClient dockerClient) : IQueryHa
     }
     private async Task<ICollection<Network>> GetNetworks(ListNetworks query, CancellationToken cancellationToken)
     {
+        Dictionary<string, List<string>> filters = [];
         if (query.Dangling.HasValue)
         {
             filters["dangling"] = [query.Dangling.Value.ToString().ToLower()];

@@ -65,6 +65,7 @@ internal partial class ContainersContext : JsonSerializerContext
 [JsonSerializable(typeof(PeerNode))]
 [JsonSerializable(typeof(ClusterInfo))]
 [JsonSerializable(typeof(ObjectVersion))]
+[JsonSerializable(typeof(SystemDataUsageResponse))]
 internal partial class SystemContext : JsonSerializerContext
 {
 }
