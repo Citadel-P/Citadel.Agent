@@ -12,7 +12,6 @@ namespace SDK.Features.Networks.Commands;
 
 public sealed record CreateNetwork(CreateNetworkMessage CreateNetworkMessage) : ICommand<Result<CreateNetworkReply>>
 {
-
     internal class Validator : AbstractValidator<CreateNetwork>
     {
         private static readonly string[] networkTypes = ["bridge", "macvlan", "ipvlan", "overlay"];

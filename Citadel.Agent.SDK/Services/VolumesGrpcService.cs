@@ -19,6 +19,12 @@ internal class VolumesGrpcService(IMediator mediator) : Volumes.VolumesBase
         return GrpcEndpointHandlers.HandleResult(reply, v => v);
     }
 
+    public override async Task<VolumeReply> Create(CreateVolumeMessage request, ServerCallContext context)
+    {
+        var response = await mediator.Send(new CreateVolume(request), context.CancellationToken);
+        return GrpcEndpointHandlers.HandleResult(response, v => v);
+    }
+
     public override async Task<RemoveVolumeReply> Remove(RemoveVolumeMessage request, ServerCallContext context)
     {
         var reply = await mediator.Send(new DeleteVolume([.. request.Names], request.Force), context.CancellationToken);

@@ -79,6 +79,7 @@ internal partial class SystemContext : JsonSerializerContext
 [JsonSerializable(typeof(UsageData))]
 [JsonSerializable(typeof(ClusterVolumeSpec))]
 [JsonSerializable(typeof(PublishStatus))]
+[JsonSerializable(typeof(VolumeCreateOptions))]
 internal partial class VolumeContext : JsonSerializerContext
 {
 }
