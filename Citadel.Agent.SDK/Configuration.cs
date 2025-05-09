@@ -6,7 +6,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Refit;
 using SDK.Serializer;
 using Hosting.Common.Pipelines;
-using Microsoft.Extensions.Configuration;
 using SDK.Services;
 using Microsoft.AspNetCore.Builder;
 

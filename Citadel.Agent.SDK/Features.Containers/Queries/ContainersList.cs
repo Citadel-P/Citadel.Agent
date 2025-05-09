@@ -6,6 +6,7 @@ using Mediator;
 using Refit;
 using SDK.Helpers;
 using SDK.Mappers;
+using SDK.Serializer;
 using SDK.Services;
 
 namespace SDK.Features.Containers.Queries;
@@ -31,7 +32,7 @@ internal sealed class ListContainersHandler(
         string filters = null;
         if (query.Filters.Count > 0)
         {
-            filters = JsonSerializer.Serialize(query.Filters);
+            filters = JsonSerializer.Serialize(query.Filters, FilterJsonContext.Default.DictionaryStringBoolean);
         }
 
         ICollection<ContainerSummary> containerList;

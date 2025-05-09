@@ -1,7 +1,7 @@
 using Hosting;
+using Hosting.Common;
 using Microsoft.AspNetCore.Http.Json;
 using SDK;
-using WebApi.Helpers;
 
 internal class Program
 {
@@ -32,7 +32,7 @@ internal class Program
             }
 
             app.UseSdkModule();
-            app.MapHealthChecks("/health", HealthCheckOptionsHelper.GetHealthCheckOptions());
+            app.MapHealthChecks("/health", HealthCheck.GetHealthCheckOptions());
         }
 
         void AdditionalJsonOptions(JsonOptions options)

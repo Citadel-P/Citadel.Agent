@@ -39,11 +39,12 @@ public sealed class STJSourceGeneratorSerializer(JsonSerializerOptions jsonSeria
         {
             PropertyNameCaseInsensitive = false,
             PropertyNamingPolicy = null,
+            DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
         };
 
         SDKContext.RegisterContexts(serializerOptions.TypeInfoResolverChain);
 
-        serializerOptions.Converters.Add(new ObjectToInferredTypesConverter());
+        //serializerOptions.Converters.Add(new ObjectToInferredTypesConverter());
         serializerOptions.Converters.Add(new JsonStringEnumConverter());
 
         serializerOptions.Converters.Add(new NullableEnumConverter<ContainerSummaryState>());
@@ -56,7 +57,6 @@ public sealed class STJSourceGeneratorSerializer(JsonSerializerOptions jsonSeria
         serializerOptions.Converters.Add(new NullableEnumConverter<RestartPolicyName>());
         serializerOptions.Converters.Add(new NullableEnumConverter<MountPointType>());
         serializerOptions.Converters.Add(new NullableEnumConverter<ContainerStateStatus>());
-        serializerOptions.Converters.Add(new NullableEnumConverter<ContainerStateStatus>()); 
         serializerOptions.Converters.Add(new NullableEnumConverter<EventMessageType>());
         serializerOptions.Converters.Add(new NullableEnumConverter<EventMessageScope>());
         serializerOptions.Converters.Add(new NullableEnumConverter<VolumeScope>());

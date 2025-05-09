@@ -1,4 +1,5 @@
 ﻿using System.Runtime.CompilerServices;
+using System.Text.Json.Serialization;
 using Agent.Server.Images;
 using FluentValidation;
 using Mediator;
@@ -31,7 +32,7 @@ internal sealed class PullImageStreamHandler(IDockerClient dockerClient, IStream
     public async IAsyncEnumerable<PullImageReply> Handle(PullImageStream command, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         var stream = dockerClient.ImageCreate(command.FromImage, command.FromSrc, command.Repo, command.Tag, null, command.Changes, "", null, command.Auth, cancellationToken);
-        await foreach (var message in streamUtilService.MonitorStreamForMessagesAsync<JSONMessage>(stream, cancellationToken))
+        await foreach (var message in streamUtilService.MonitorStreamForMessagesAsync<JSONMessage>(stream, PullImageJsonContext.Default.JSONMessage, cancellationToken))
         {
             yield return message.Map();
         }
@@ -74,4 +75,12 @@ internal static partial class Mapper
             Message = message.Message,
         };
     }
+}
+
+[JsonSourceGenerationOptions(GenerationMode = JsonSourceGenerationMode.Default)]
+[JsonSerializable(typeof(JSONMessage))]
+[JsonSerializable(typeof(JSONProgress))]
+[JsonSerializable(typeof(JSONError))]
+public partial class PullImageJsonContext : JsonSerializerContext
+{
 }

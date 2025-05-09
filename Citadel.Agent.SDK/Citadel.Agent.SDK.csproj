@@ -6,11 +6,10 @@
   </PropertyGroup>
 
   <ItemGroup>	  
-    <PackageReference Include="Mediator.SourceGenerator" Version="2.1.7">
+    <PackageReference Include="Mediator.SourceGenerator" Version="3.0.0-preview.64">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
-	<PackageReference Include="Quartz.AspNetCore" Version="4.0.0-preview-20241209-2120" />
   </ItemGroup>
 
 	<ItemGroup>

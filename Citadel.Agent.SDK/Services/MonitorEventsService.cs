@@ -1,8 +1,12 @@
 ﻿using System.Runtime.CompilerServices;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Agent.Server.Containers;
 using Citadel.Common;
+using Hosting.Common.Converters;
+using Microsoft.Extensions.Options;
 using SDK.Mappers;
+using SDK.Serializer;
 
 namespace SDK.Services;
 
@@ -20,7 +24,7 @@ internal class MonitorEventsService(
     public async IAsyncEnumerable<DaemonEventReply> StreamEvents([EnumeratorCancellation] CancellationToken cancellationToken)
     {
         var tsc = dockerClient.SystemEvents(null, null, null, cancellationToken);
-        var events = streamUtilService.MonitorStreamForMessagesAsync<EventMessage>(tsc, cancellationToken);
+        var events = streamUtilService.MonitorStreamForMessagesAsync<EventMessage>(tsc, MonitorEventsJsonContext.Default.EventMessage, cancellationToken);
         await foreach (var ev in events)
         {
             var result = await GetEvent(ev, cancellationToken);
@@ -65,7 +69,7 @@ internal class MonitorEventsService(
             };
 
             await Task.Delay(500, cancellationToken);
-            var containerList = await dockerClient.ContainerList(true, null, null, JsonSerializer.Serialize(filters), cancellationToken);
+            var containerList = await dockerClient.ContainerList(true, null, null, JsonSerializer.Serialize(filters, FilterJsonContext.Default.DictionaryStringListString), cancellationToken);
             container = ContainerMapper.Map(containerList.First());
         }
 
@@ -131,4 +135,17 @@ internal class MonitorEventsService(
     {
         // todo
     }
+}
+
+
+[JsonSourceGenerationOptions(
+    GenerationMode = JsonSourceGenerationMode.Default,
+    Converters = [ typeof(NullableEnumConverter<EventMessageType>), typeof(NullableEnumConverter<EventMessageScope>)]
+)]
+[JsonSerializable(typeof(EventMessage))]
+[JsonSerializable(typeof(EventActor))]
+[JsonSerializable(typeof(IDictionary<string, string>))]
+
+public partial class MonitorEventsJsonContext : JsonSerializerContext
+{
 }

@@ -3,7 +3,7 @@ using System.IO.Pipelines;
 using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
-using SDK.Serializer;
+using System.Text.Json.Serialization.Metadata;
 
 namespace SDK.Services;
 
@@ -11,7 +11,7 @@ public interface IStreamUtilService
 {
     IAsyncEnumerable<string> MonitorStreamForMessagesAsync(Task<Stream> streamTask, CancellationToken cancellationToken = default);
 
-    IAsyncEnumerable<T> MonitorStreamForMessagesAsync<T>(Task<Stream> streamTask, CancellationToken cancellationToken = default);
+    IAsyncEnumerable<T> MonitorStreamForMessagesAsync<T>(Task<Stream> streamTask, JsonTypeInfo jsonTypeInfo, CancellationToken cancellationToken = default) where T : class;
 }
 
 internal class StreamUtilService : IStreamUtilService
@@ -65,11 +65,11 @@ internal class StreamUtilService : IStreamUtilService
     }
 
     // Adapted from https://github.com/dotnet/runtime/issues/33030#issuecomment-1524227075
-    public async IAsyncEnumerable<T> MonitorStreamForMessagesAsync<T>(Task<Stream> streamTask, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    public async IAsyncEnumerable<T> MonitorStreamForMessagesAsync<T>(Task<Stream> streamTask, JsonTypeInfo jsonTypeInfo, [EnumeratorCancellation] CancellationToken cancellationToken = default) where T : class
     {
         using var stream = await streamTask;
         var reader = PipeReader.Create(stream);
-
+        
         while (true)
         {
             var result = await reader.ReadAsync(cancellationToken);
@@ -78,7 +78,7 @@ internal class StreamUtilService : IStreamUtilService
 
             try
             {
-                while (!buffer.IsEmpty && TryParseJson(ref buffer, out T item))
+                while (!buffer.IsEmpty && TryParseJson(ref buffer, out T item, jsonTypeInfo))
                 {
                     if (item != null)
                         yield return item;
@@ -101,13 +101,13 @@ internal class StreamUtilService : IStreamUtilService
         await reader.CompleteAsync().ConfigureAwait(false);
     }
 
-    private static bool TryParseJson<T>(ref ReadOnlySequence<byte> buffer, out T result)
+    private static bool TryParseJson<T>(ref ReadOnlySequence<byte> buffer, out T result, JsonTypeInfo jsonTypeInfo) where T : class
     {
         var reader = new Utf8JsonReader(buffer, isFinalBlock: false, default);
 
         try
         {
-            result = JsonSerializer.Deserialize<T>(ref reader, STJSourceGeneratorSerializer.DefaultOptions);
+            result = JsonSerializer.Deserialize(ref reader, jsonTypeInfo) as T;
             buffer = buffer.Slice(reader.BytesConsumed);
             return true;
         }

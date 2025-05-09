@@ -5,6 +5,7 @@ using LightResults;
 using Mediator;
 using Refit;
 using SDK.Helpers;
+using SDK.Serializer;
 
 namespace SDK.Features.Networks.Queries;
 
@@ -61,7 +62,7 @@ internal sealed class ListNetworksHandler(IDockerClient dockerClient) : IQueryHa
             filters["name"] = [query.Name];
         }
 
-        string searchQuery = filters.Count > 0 ? JsonSerializer.Serialize(filters) : null;
+        string searchQuery = filters.Count > 0 ? JsonSerializer.Serialize(filters, FilterJsonContext.Default.DictionaryStringListString) : null;
 
         return await dockerClient.NetworkList(searchQuery, cancellationToken);
     }

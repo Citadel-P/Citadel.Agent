@@ -137,6 +137,13 @@ public partial class CustomTypesContext : JsonSerializerContext
 {
 }
 
+[JsonSourceGenerationOptions(GenerationMode = JsonSourceGenerationMode.Default)]
+[JsonSerializable(typeof(Dictionary<string, List<string>>))]
+[JsonSerializable(typeof(Dictionary<string, bool>))]
+internal partial class FilterJsonContext : JsonSerializerContext
+{
+}
+
 public static class SDKContext
 {
     public static void RegisterContexts(IList<IJsonTypeInfoResolver> typeInfoResolverChain)

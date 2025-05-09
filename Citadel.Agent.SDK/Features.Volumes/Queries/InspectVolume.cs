@@ -1,7 +1,10 @@
 ﻿using System.Text.Json;
+using System.Text.Json.Serialization;
+using Agent.Server.Containers;
 using Agent.Server.Volumes;
 using LightResults;
 using Mediator;
+using SDK.Serializer;
 
 namespace SDK.Features.Volumes.Queries;
 
@@ -31,7 +34,7 @@ internal sealed class InspectVolumeHandler(IDockerClient dockerClient) : IQueryH
             ["name"] = [volumeName]
         };
         
-        var dangling = await dockerClient.VolumeList(JsonSerializer.Serialize(filters), cancellationToken: cancellationToken);
+        var dangling = await dockerClient.VolumeList(JsonSerializer.Serialize(filters, FilterJsonContext.Default.DictionaryStringListString), cancellationToken: cancellationToken);
         return dangling.Volumes.Count != 0;
     }
 }
@@ -161,4 +164,3 @@ internal static partial class MappingExtensions
         };
     }
 }
-    

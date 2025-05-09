@@ -4,6 +4,7 @@ using LightResults;
 using Mediator;
 using Refit;
 using SDK.Helpers;
+using SDK.Serializer;
 
 namespace SDK.Features.Volumes.Queries;
 
@@ -57,7 +58,7 @@ internal class ListVolumesHandler(IDockerClient dockerClient) : IQueryHandler<Li
             filters["name"] = [query.Name];
         }
 
-        string searchQuery = filters.Count > 0 ? JsonSerializer.Serialize(filters) : null;
+        string searchQuery = filters.Count > 0 ? JsonSerializer.Serialize(filters, FilterJsonContext.Default.DictionaryStringListString) : null;
 
         var response = await dockerClient.VolumeList(searchQuery, cancellationToken);
         return response.Volumes;
