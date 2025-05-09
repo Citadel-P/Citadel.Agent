@@ -4,7 +4,6 @@ using System.Text.Json.Serialization;
 using Agent.Server.Containers;
 using Citadel.Common;
 using Hosting.Common.Converters;
-using Microsoft.Extensions.Options;
 using SDK.Mappers;
 using SDK.Serializer;
 

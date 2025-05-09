@@ -22,6 +22,7 @@ namespace SDK
     /// * Type <see cref="NetworkStats"/>  has been added (not present in the v1.49)
     /// * remove the converter attribute  [JsonConverter(typeof(JsonStringEnumConverter))] as it takes precedence over the global json config
     /// * Some anonymous types has been replaced with empty struct
+    /// * Make VolumeScope? Scope nullable
     /// if you were to regenerate this Docker client, you must keep the changes above
     /// </summary>
     [System.CodeDom.Compiler.GeneratedCode("Refitter", "1.5.3.0")]
@@ -6192,7 +6193,7 @@ namespace SDK
         [JsonPropertyName("Scope")]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
        
-        public VolumeScope Scope { get; set; } = SDK.VolumeScope.Local;
+        public VolumeScope? Scope { get; set; } = SDK.VolumeScope.Local;
 
         [JsonPropertyName("ClusterVolume")]
         public ClusterVolume ClusterVolume { get; set; }

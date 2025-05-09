@@ -40,9 +40,9 @@ public static class Configuration
             .AddSingleton(typeof(IPipelineBehavior<,>), typeof(ValidatorBehavior<,>))
             .AddSingleton<ICacheService, CacheService>()
             .AddSingleton<IStreamUtilService, StreamUtilService>()
-            .AddSingleton<IContainerService, ContainerService>()
-            .AddSingleton<IPlatformService, PlatformService>()
-            .AddSingleton<IMonitorEventsService, MonitorEventsService>();
+            .AddScoped<IContainerService, ContainerService>()
+            .AddScoped<IPlatformService, PlatformService>()
+            .AddScoped<IMonitorEventsService, MonitorEventsService>();
 
         return services;
     }

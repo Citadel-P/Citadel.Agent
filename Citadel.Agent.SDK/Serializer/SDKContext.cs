@@ -1,6 +1,8 @@
-﻿using System.Text.Json.Serialization;
+﻿using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 using Agent.Server.Images;
+using Hosting.Common.Converters;
 using SDK.Features.Images.Commands;
 
 namespace SDK.Serializer;
@@ -146,14 +148,80 @@ internal partial class FilterJsonContext : JsonSerializerContext
 
 public static class SDKContext
 {
-    public static void RegisterContexts(IList<IJsonTypeInfoResolver> typeInfoResolverChain)
+    public static readonly JsonSerializerOptions JsonSerializerOptions = JsonOptions();
+    private static JsonSerializerOptions JsonOptions()
     {
-        typeInfoResolverChain.Add(ContainersContext.Default);
-        typeInfoResolverChain.Add(ImageContext.Default);
-        typeInfoResolverChain.Add(SystemContext.Default);
-        typeInfoResolverChain.Add(VolumeContext.Default);
-        typeInfoResolverChain.Add(NetworkContext.Default);
-        typeInfoResolverChain.Add(JsonStreamContext.Default);
-        typeInfoResolverChain.Add(CustomTypesContext.Default);
+        var serializerOptions = new JsonSerializerOptions()
+        {
+            PropertyNamingPolicy = null,
+            PropertyNameCaseInsensitive = false,
+            DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+            NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals
+        };
+
+        // Resolvers
+        serializerOptions.TypeInfoResolverChain.Add(ContainersContext.Default);
+        serializerOptions.TypeInfoResolverChain.Add(ImageContext.Default);
+        serializerOptions.TypeInfoResolverChain.Add(SystemContext.Default);
+        serializerOptions.TypeInfoResolverChain.Add(VolumeContext.Default);
+        serializerOptions.TypeInfoResolverChain.Add(ContainersContext.Default);
+        serializerOptions.TypeInfoResolverChain.Add(NetworkContext.Default);
+        serializerOptions.TypeInfoResolverChain.Add(JsonStreamContext.Default);
+        serializerOptions.TypeInfoResolverChain.Add(CustomTypesContext.Default);
+
+        // Converters
+        //serializerOptions.Converters.Add(new ObjectToInferredTypesConverter());
+
+        serializerOptions.Converters.Add(new NullableEnumConverter<ContainerSummaryState>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<HostConfigCgroupnsMode>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<HostConfigIsolation>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<SystemInfoIsolation>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<MountType>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<BindOptionsPropagation>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<LogConfigType>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<RestartPolicyName>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<MountPointType>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<ContainerStateStatus>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<EventMessageType>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<EventMessageScope>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<VolumeScope>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<AccessModeScope>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<AccessModeAvailability>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<AccessModeSharing>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<PublishStatusState>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<SystemInfoCgroupDriver>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<SystemInfoCgroupVersion>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<HealthStatus>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<BuildCacheType>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<ChangeType>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<NodeState>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<Reachability>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<TaskState>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<LocalNodeState>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<Condition>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<ContentType>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<Version>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<RegistryAuthFrom>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<PortType>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<NodeSpecRole>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<NodeSpecAvailability>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<EndpointPortConfigProtocol>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<EndpointPortConfigPublishMode>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<EndpointSpecMode>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<ImageManifestSummaryKind>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<BindOptionsPropagation>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<ContainerSpecIsolation>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<RestartPolicy2Condition>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<UpdateConfigFailureAction>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<UpdateConfigOrder>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<RollbackConfigFailureAction>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<RollbackConfigOrder>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<UpdateStatusState>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<InterfaceProtocolScheme>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<ExternalCAsProtocol>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<SeccompMode>());
+        serializerOptions.Converters.Add(new NullableEnumConverter<AppArmorMode>());
+
+        return serializerOptions;
     }
 }

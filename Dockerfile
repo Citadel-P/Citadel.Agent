@@ -18,7 +18,7 @@ RUN dotnet build "./Citadel.Agent.WebApi.csproj" -c $BUILD_CONFIGURATION -o /app
 
 FROM build AS publish
 ARG BUILD_CONFIGURATION=Release
-RUN dotnet publish "./Citadel.Agent.WebApi.csproj" -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=true /p:PublishTrimmed=true /p:PublishAot=true
+RUN dotnet publish "./Citadel.Agent.WebApi.csproj" -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=true /p:PublishTrimmed=true
 
 FROM base AS final
 WORKDIR /app
