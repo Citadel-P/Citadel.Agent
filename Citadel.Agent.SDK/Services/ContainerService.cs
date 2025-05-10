@@ -27,7 +27,7 @@ internal class ContainerService(IDockerClient dockerClient) : IContainerService
             // Calculate CPU usage
             var cpuDelta = (response.CpuStats.CpuUsage.TotalUsage - response.PrecpuStats.CpuUsage.TotalUsage) ?? 0d;
             var systemCpuDelta = (response.CpuStats.SystemCpuUsage - response.PrecpuStats.SystemCpuUsage) ?? 0d;
-            var numberCpus = response.CpuStats.OnlineCpus ?? 0d;
+            var numberCpus = response.CpuStats.OnlineCpus ?? response.CpuStats.CpuUsage.PercpuUsage?.Count ?? 1;
             var cpuUsage = Math.Round((cpuDelta / systemCpuDelta) * numberCpus * 100.0, 2);
 
             // Calculate network usage
