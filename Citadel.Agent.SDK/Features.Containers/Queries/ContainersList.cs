@@ -21,10 +21,9 @@ internal sealed class ListContainersHandler(
     IDockerClient dockerClient,
     IContainerService containerService) : IQueryHandler<ContainersList, Result<ContainersListReply>>
 {
-    private readonly Lock @lock = new();
     private static readonly ParallelOptions _parallelOptions = new()
     {
-        MaxDegreeOfParallelism = Environment.ProcessorCount,
+        MaxDegreeOfParallelism = 4,
     };
 
     public async ValueTask<Result<ContainersListReply>> Handle(ContainersList query, CancellationToken cancellationToken)
@@ -50,43 +49,50 @@ internal sealed class ListContainersHandler(
             return ex.ToError<ContainersListReply>();
         }
 
-        var message = new ContainersListReply() 
+        var message = new ContainersListReply()
         {
             Containers = { ContainerMapper.Map(containerList).ToDictionary(s => s.Id, s => s) }
         };
-        
-        List<IError> errors = null;
-        _parallelOptions.CancellationToken = cancellationToken;
 
         // Only process running containers
-        var runningContainers = message.Containers.Where(s => s.Value.State == ContainerStateType.Running);
+        var runningContainers = message.Containers.Where(s => s.Value.State == ContainerStateType.Running).ToArray();
 
-        await Parallel.ForEachAsync(runningContainers, _parallelOptions,
-            async (container, token) =>
+        // Pre-allocate array for results
+        var results = new Result<ContainerStatMessage>[runningContainers.Length];
+        _parallelOptions.CancellationToken = cancellationToken;
+
+        await Parallel.ForEachAsync(runningContainers, _parallelOptions, async (container, token) =>
+        {
+            var index = Array.IndexOf(runningContainers, container);
+            var statsResult = await containerService.GetStats(container.Key, token);
+            results[index] = statsResult;
+        });
+
+        // Process results after parallel execution completes
+        var errors = new List<IError>();
+        for (int i = 0; i < runningContainers.Length; i++)
+        {
+            var container = runningContainers[i];
+            var result = results[i];
+
+            if (result.IsSuccess(out var stats))
             {
-                var statsResult = await containerService.GetStats(container.Key, token);
-                lock (@lock)
+                container.Value.ContainerStatMessage = new ContainerStatMessage
                 {
-                    if (statsResult.IsSuccess(out var stats))
-                    {
-                        container.Value.ContainerStatMessage = new ContainerStatMessage
-                        {
-                            MemoryUsage = stats.MemoryUsage,
-                            MemoryLimit = stats.MemoryLimit,
-                            CpuUsage = stats.CpuUsage,
-                            RxBytes = stats.RxBytes,
-                            TxBytes = stats.TxBytes
-                        };
-                    }
-                    else
-                    {
-                        errors ??= new List<IError>(statsResult.Errors.Count);
-                        errors.AddRange(statsResult.Errors);
-                    }
-                }
-            });
+                    MemoryUsage = stats.MemoryUsage,
+                    MemoryLimit = stats.MemoryLimit,
+                    CpuUsage = stats.CpuUsage,
+                    RxBytes = stats.RxBytes,
+                    TxBytes = stats.TxBytes
+                };
+            }
+            else
+            {
+                errors.AddRange(result.Errors);
+            }
+        }
 
-        return errors?.Count > 0
+        return errors.Count > 0
             ? Result.Failure<ContainersListReply>(errors)
             : message;
     }

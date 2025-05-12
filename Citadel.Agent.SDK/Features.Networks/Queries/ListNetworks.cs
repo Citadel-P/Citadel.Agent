@@ -1,5 +1,7 @@
 ﻿using System.Collections.Concurrent;
+using System.Linq;
 using System.Text.Json;
+using System.Threading;
 using Agent.Server.Networks;
 using LightResults;
 using Mediator;
@@ -13,25 +15,20 @@ public sealed record ListNetworks(bool? Dangling = null, string Driver = null, s
 
 internal sealed class ListNetworksHandler(IDockerClient dockerClient) : IQueryHandler<ListNetworks, Result<ListNetworksReply>>
 {
+    private static readonly ParallelOptions DefaultParallelOptions = new()
+    {
+        MaxDegreeOfParallelism = 4
+    };
+
     public async ValueTask<Result<ListNetworksReply>> Handle(ListNetworks query, CancellationToken cancellationToken)
     {
         try
         {
-            var response = await GetNetworks(query, cancellationToken);
-            var networks = new ConcurrentBag<NetworkMessage>(response.OrderByDescending(c => c.Created).ToList().Map());
+            var networks = await GetNetworks(query, cancellationToken);
+            var networkMessages = networks.Map().OrderByDescending(c => c.Created).ToArray();
 
-            // Get the networks that are currently in use
-            var parallelOptions = new ParallelOptions 
-            { 
-                CancellationToken = cancellationToken, 
-                MaxDegreeOfParallelism = 4 
-            };
-            await Parallel.ForEachAsync(networks, parallelOptions, async (network, ct) =>
-            {
-                var result = await dockerClient.NetworkInspect(network.Id, null, null, cancellationToken: ct);
-                networks.FirstOrDefault(network => network.Id == result.Id).InUse = result.Containers.Any();
-            });
-            return new ListNetworksReply { Networks = { networks } };
+            await UpdateNetworkUsageStatus(networkMessages, cancellationToken);
+            return new ListNetworksReply { Networks = { networkMessages } };
         }
         catch (ApiException ex)
         {
@@ -42,6 +39,17 @@ internal sealed class ListNetworksHandler(IDockerClient dockerClient) : IQueryHa
             return Result.Failure<ListNetworksReply>(ex.Message);
         }
     }
+
+    private async Task UpdateNetworkUsageStatus(NetworkMessage[] networkMessages, CancellationToken cancellationToken)
+    {
+        DefaultParallelOptions.CancellationToken = cancellationToken ;
+        await Parallel.ForEachAsync(networkMessages, DefaultParallelOptions, async (network, ct) =>
+        {
+            var result = await dockerClient.NetworkInspect(network.Id, null, null, cancellationToken: ct);
+            network.InUse = result.Containers.Any();
+        });
+    }
+
     private async Task<ICollection<Network>> GetNetworks(ListNetworks query, CancellationToken cancellationToken)
     {
         Dictionary<string, List<string>> filters = [];
@@ -62,11 +70,12 @@ internal sealed class ListNetworksHandler(IDockerClient dockerClient) : IQueryHa
             filters["name"] = [query.Name];
         }
 
-        string searchQuery = filters.Count > 0 ? JsonSerializer.Serialize(filters, FilterJsonContext.Default.DictionaryStringListString) : null;
+        string searchQuery = filters.Count > 0 ?
+            JsonSerializer.Serialize(filters, FilterJsonContext.Default.DictionaryStringListString) :
+            null;
 
         return await dockerClient.NetworkList(searchQuery, cancellationToken);
     }
-
 }
 
 internal static partial class MappingExtensions
