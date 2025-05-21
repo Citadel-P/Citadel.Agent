@@ -2,7 +2,6 @@
 using Grpc.Core;
 using Hosting.Extensions;
 using Mediator;
-using SDK.Features.Networks.Queries;
 using SDK.Features.Volumes.Commands;
 using SDK.Features.Volumes.Queries;
 

@@ -6,10 +6,11 @@
   </PropertyGroup>
 
  <PropertyGroup>
+	<TargetFramework>net9.0</TargetFramework>
+	<ImplicitUsings>enable</ImplicitUsings>
+	<Nullable>enable</Nullable>
 	<PublishTrimmed>true</PublishTrimmed>
 	<InvariantGlobalization>true</InvariantGlobalization>
-	<ImplicitUsings>enable</ImplicitUsings>
-	<TargetFramework>net9.0</TargetFramework>
 	<RepositoryType>git</RepositoryType>
 	<RepositoryUrl>https://github.com/Citadel/Citadel</RepositoryUrl>
 	<PublishRepositoryUrl>true</PublishRepositoryUrl>

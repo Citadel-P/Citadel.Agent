@@ -26,7 +26,7 @@ internal class PlatformService(IDockerClient dockerClient, IContainerService con
             var networks = await networksTsk;
             var volumes = await volumesTsk;
 
-            PlatformInfoMessage message = SystemInfoMapper.ResponseToMessage(sysInfo);
+            PlatformInfoMessage message = sysInfo.Map();
             message.Id = sysInfo.ID;
             message.AgentVersion = Constants.GetAssemblyVersion;
             message.MemoryUsage = stats.MemUsage ?? 0;
@@ -88,3 +88,5 @@ internal class PlatformService(IDockerClient dockerClient, IContainerService con
 }
 
 public record SystemStat(double? MemUsage, double? CpuUsage, double? RxBytes, double? TxBytes);
+
+

@@ -5,7 +5,6 @@ using Mediator;
 using Microsoft.Extensions.Logging;
 using SDK.Features.Images.Commands;
 using SDK.Features.Images.Queries;
-using SDK.Features.Networks.Queries;
 using SDK.Mappers;
 
 namespace SDK.Services;

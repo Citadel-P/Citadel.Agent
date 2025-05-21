@@ -1,13 +1,13 @@
-﻿using System.Reflection;
-using SDK.Factories;
-using FluentValidation;
+﻿using Hosting.Common.Pipelines;
+using Hosting.Common.Pipelines.Interfaces;
 using Mediator;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using Refit;
+using SDK.Factories;
 using SDK.Serializer;
-using Hosting.Common.Pipelines;
 using SDK.Services;
-using Microsoft.AspNetCore.Builder;
+using Citadel.SourceGen;
 
 namespace SDK;
 
@@ -32,11 +32,12 @@ public static class Configuration
         services.AddGrpc();
        
        services
-            .AddValidatorsFromAssembly(Assembly.GetExecutingAssembly(), includeInternalTypes: true, lifetime: ServiceLifetime.Singleton)
             .AddMediator(options =>
             {
                 options.ServiceLifetime = ServiceLifetime.Scoped;
             })
+            .AddSingleton<IErrorFactoryProvider, ErrorFactoryProvider>()
+            .AddSingleton<IValidatorMetadataProvider, ValidatorMetadataProvider>()
             .AddSingleton(typeof(IPipelineBehavior<,>), typeof(ValidatorBehavior<,>))
             .AddSingleton<ICacheService, CacheService>()
             .AddSingleton<IStreamUtilService, StreamUtilService>()
