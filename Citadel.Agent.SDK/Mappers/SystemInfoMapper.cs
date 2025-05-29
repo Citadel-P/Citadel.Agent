@@ -11,10 +11,6 @@ internal static class SystemInfoMapper
         {
             Id = response.ID,
             AgentVersion = Constants.GetAssemblyVersion,
-            MemoryUsage = 0 ,// Placeholder, will be set later
-            CpuUsage = 0, // Placeholder, will be set later
-            RxBytes = 0, // Placeholder, will be set later
-            TxBytes = 0, // Placeholder, will be set later
             NetworksCount = 0, // Placeholder, will be set later
             VolumesCount = 0, // Placeholder, will be set later
             Created = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),

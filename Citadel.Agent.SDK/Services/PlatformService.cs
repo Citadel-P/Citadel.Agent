@@ -29,10 +29,13 @@ internal class PlatformService(IDockerClient dockerClient, IContainerService con
             PlatformInfoMessage message = sysInfo.Map();
             message.Id = sysInfo.ID;
             message.AgentVersion = Constants.GetAssemblyVersion;
-            message.MemoryUsage = stats.MemUsage ?? 0;
-            message.CpuUsage = stats.CpuUsage ?? 0;
-            message.RxBytes = stats.RxBytes ?? 0;
-            message.TxBytes = stats.TxBytes ?? 0;
+            message.PlatformStat = new PlatformStatMessage
+            {
+                MemoryUsage = stats.MemUsage ?? 0,
+                CpuUsage = stats.CpuUsage ?? 0,
+                RxBytes = stats.RxBytes ?? 0,
+                TxBytes = stats.TxBytes ?? 0,
+            };
             message.Created = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             message.NetworksCount = Convert.ToInt16(networks.Count);
             message.VolumesCount = Convert.ToInt16(volumes.Volumes.Count);

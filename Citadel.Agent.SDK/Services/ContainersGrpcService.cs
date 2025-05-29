@@ -123,6 +123,31 @@ internal class ContainersGrpcService(
     }
 
     /// <summary>
+    /// Stream containers stats
+    /// </summary>
+    public override async Task StreamContainersStats(ContainersStatsRequest request, IServerStreamWriter<ContainersStatsReply> responseStream, ServerCallContext context)
+    {
+        try
+        {
+            await foreach (var containers in mediator.CreateStream(new StreamContainersStats(request.FetchIntervalMs), context.CancellationToken))
+            {
+                await responseStream.WriteAsync(containers, context.CancellationToken);
+            }
+        }
+        catch (Exception ex)
+        {
+            if (context.CancellationToken.IsCancellationRequested)
+            {
+                logger.LogInformation("Stream canceled");
+            }
+            else
+            {
+                logger.LogError(ex, "{Message}", ex.Message);
+            }
+        }
+    }
+
+    /// <summary>
     /// Inspect container
     /// </summary>
     public override async Task<ContainerInspectReply> InspectContainer(InspectContainerRequest request, ServerCallContext context)
@@ -130,4 +155,5 @@ internal class ContainersGrpcService(
         var reply = await mediator.Send(new ContainerInspect(request.ContainerId), context.CancellationToken);
         return GrpcEndpointHandlers.HandleResult(reply, (v) => v);
     }
+
 }
