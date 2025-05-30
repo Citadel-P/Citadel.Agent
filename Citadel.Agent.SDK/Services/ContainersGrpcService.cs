@@ -102,10 +102,49 @@ internal class ContainersGrpcService(
     {
         try
         {
-            var stream = dockerClient.ContainerLogs(id: request.ContainerId, follow: true, stdout: true, stderr: true, since: 0, until: 0, timestamps: true, tail: "50", context.CancellationToken);
-            await foreach (var log in streamUtilService.MonitorStreamForMessagesAsync(stream, context.CancellationToken))
+            // Detect and report early if there are no logs available for the given container
+            var stream = dockerClient.ContainerLogs(
+                id: request.ContainerId,
+                follow: true,
+                stdout: true,
+                stderr: true,
+                since: 0,
+                until: 0,
+                timestamps: true,
+                tail: "50",
+                cancellationToken: context.CancellationToken);
+
+            var streamEnumerator = streamUtilService.MonitorStreamForMessagesAsync(stream, context.CancellationToken).GetAsyncEnumerator(context.CancellationToken);
+
+            var hasOutput = false;
+            var timeout = Task.Delay(TimeSpan.FromSeconds(3), context.CancellationToken);
+
+            // Wait for first log or timeout
+            if (await Task.WhenAny(streamEnumerator.MoveNextAsync().AsTask(), timeout) is Task<bool> firstResult && await firstResult)
             {
-                await responseStream.WriteAsync(new ContainerLogReply() { ContainerId = request.ContainerId, Log = log }, context.CancellationToken);
+                hasOutput = true;
+                await responseStream.WriteAsync(new ContainerLogReply
+                {
+                    Log = streamEnumerator.Current
+                }, context.CancellationToken);
+            }
+            else
+            {
+                // No logs received in timeout window
+                await responseStream.WriteAsync(new ContainerLogReply
+                {
+                    Log = "No logs available yet."
+                }, context.CancellationToken);
+            }
+
+            // Continue streaming if more logs appear
+            while (await streamEnumerator.MoveNextAsync())
+            {
+                await responseStream.WriteAsync(new ContainerLogReply
+                {
+                    Log = streamEnumerator.Current
+                }, context.CancellationToken);
+
                 await Task.Delay(100, context.CancellationToken);
             }
         }

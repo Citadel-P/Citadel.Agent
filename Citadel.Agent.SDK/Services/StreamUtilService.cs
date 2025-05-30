@@ -1,9 +1,11 @@
 ﻿using System.Buffers;
+using System.Buffers.Binary;
 using System.IO.Pipelines;
 using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
+using System.Text.RegularExpressions;
 
 namespace SDK.Services;
 
@@ -16,51 +18,148 @@ public interface IStreamUtilService
 
 internal class StreamUtilService : IStreamUtilService
 {
-    public async IAsyncEnumerable<string> MonitorStreamForMessagesAsync(Task<Stream> streamTask, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    private const int HeaderLength = 8;
+    private const int MaxPayloadLength = 2_000_000; // ~2MB
+
+    public async IAsyncEnumerable<string> MonitorStreamForMessagesAsync(
+        Task<Stream> streamTask,
+        [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         using var stream = await streamTask;
-        using var reader = new StreamReader(stream, new UTF8Encoding(false), bufferSize: 4096);
 
-        var buffer = ArrayPool<char>.Shared.Rent(1024);
-        var sb = new StringBuilder();
+        var bufferPool = MemoryPool<byte>.Shared;
+        using var rentedPrimaryBuffer = bufferPool.Rent(8192); // Primary buffer for reading stream data
+        var primaryBufferMemory = rentedPrimaryBuffer.Memory;
+        
+        char[] charBuffer = ArrayPool<char>.Shared.Rent(8192);
+        var charBufferMemory = charBuffer.AsMemory();
+        Decoder decoder = Encoding.UTF8.GetDecoder();
 
         try
         {
             while (!cancellationToken.IsCancellationRequested)
             {
-                int read = await reader.ReadAsync(buffer, 0, buffer.Length);
-                if (read == 0) break;
+                using var readTimeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                readTimeoutCts.CancelAfter(TimeSpan.FromSeconds(30));
 
-                // Process span inside the same scope (no await/yield in here)
-                for (int i = 0; i < read; i++)
+                int initialBytesRead = 0;
+                try
                 {
-                    var ch = buffer[i];
-                    if (ch == '\n')
-                    {
-                        var line = sb.ToString().TrimEnd('\r');
-                        sb.Clear();
+                    // Read up to HeaderLength bytes into the beginning of our primary buffer memory
+                    initialBytesRead = await stream.ReadAsync(primaryBufferMemory.Slice(0, HeaderLength), readTimeoutCts.Token);
+                }
+                catch (OperationCanceledException ex) when (ex.CancellationToken == readTimeoutCts?.Token)
+                {
+                    Console.WriteLine("Docker log stream no data received within timeout for a new frame/line.");
+                    yield break;
+                }
 
-                        if (!string.IsNullOrWhiteSpace(line))
-                            yield return line;
+                if (initialBytesRead == 0)
+                {
+                    Console.WriteLine("Docker log stream ended gracefully.");
+                    yield break;
+                }
+
+                // Check if it's a valid Docker log header
+                bool isFramedLog = false;
+                if (initialBytesRead >= HeaderLength &&
+                    primaryBufferMemory.Span[1] == 0 &&
+                    primaryBufferMemory.Span[2] == 0 &&
+                    primaryBufferMemory.Span[3] == 0)
+                {
+                    isFramedLog = true;
+                }
+
+                if (isFramedLog)
+                {
+                    // It's a framed log. Header is in primaryBufferMemory.Span.
+                    // Access Span again for BinaryPrimitives.ReadInt32BigEndian
+                    int payloadLength = BinaryPrimitives.ReadInt32BigEndian(primaryBufferMemory.Span.Slice(4, 4));
+
+                    if (payloadLength < 0 || payloadLength > MaxPayloadLength)
+                    {
+                        var hex = BitConverter.ToString(primaryBufferMemory.Slice(0, HeaderLength).ToArray()); // Convert Memory to Array for BitConverter
+                        throw new InvalidDataException($"Invalid payload length {payloadLength} from header bytes: {hex}. This indicates stream corruption.");
+                    }
+
+                    if (payloadLength == 0)
+                    {
+                        continue; // No payload for this frame, continue to next header
+                    }
+
+                    IMemoryOwner<byte>? tempRentedPayloadBuffer = null;
+                    Memory<byte> currentPayloadMemory;
+
+                    if (payloadLength > primaryBufferMemory.Length - HeaderLength)
+                    {
+                        tempRentedPayloadBuffer = bufferPool.Rent(payloadLength);
+                        currentPayloadMemory = tempRentedPayloadBuffer.Memory[..payloadLength];
                     }
                     else
                     {
-                        sb.Append(ch);
+                        currentPayloadMemory = primaryBufferMemory.Slice(HeaderLength, payloadLength);
+                    }
+
+                    int bytesReadForPayload = 0;
+                    while (bytesReadForPayload < payloadLength)
+                    {
+                        int readResult = await stream.ReadAsync(currentPayloadMemory.Slice(bytesReadForPayload), cancellationToken);
+
+                        if (readResult == 0)
+                        {
+                            throw new IOException($"Docker log stream ended prematurely while reading payload (expected {payloadLength}, read {bytesReadForPayload}).");
+                        }
+                        bytesReadForPayload += readResult;
+                    }
+
+                    // Decode from currentPayloadMemory.Span to charBufferMemory.Span
+                    int charsDecoded = decoder.GetChars(currentPayloadMemory.Span, charBufferMemory.Span, flush: false);
+                    if (charsDecoded > 0)
+                    {
+                        var log = new string(charBuffer, 0, charsDecoded);
+                        var processedLog = StripAnsiCodes(log).TrimEnd('\r', '\n');
+                        if (!string.IsNullOrWhiteSpace(processedLog))
+                        {
+                            yield return processedLog;
+                        }
+                    }
+                    tempRentedPayloadBuffer?.Dispose();
+                }
+                else // It's not a framed log; treat as raw text
+                {
+                    int currentReadLength = initialBytesRead;
+
+                    while (currentReadLength < primaryBufferMemory.Length)
+                    {
+                        int readResult = await stream.ReadAsync(primaryBufferMemory.Slice(currentReadLength, 1), cancellationToken);
+                        if (readResult == 0)
+                        {
+                            break; // Stream ended while reading a raw line.
+                        }
+                        currentReadLength += readResult;
+                        if (primaryBufferMemory.Span[currentReadLength - 1] == '\n')
+                        {
+                            break; // End of line
+                        }
+                    }
+
+                    // Decode the raw line from primaryBufferMemory.Span to charBufferMemory.Span
+                    int charsDecoded = decoder.GetChars(primaryBufferMemory.Span.Slice(0, currentReadLength), charBufferMemory.Span, flush: false);
+                    if (charsDecoded > 0)
+                    {
+                        var log = new string(charBuffer, 0, charsDecoded);
+                        var processedLog = StripAnsiCodes(log).TrimEnd('\r', '\n');
+                        if (!string.IsNullOrWhiteSpace(processedLog))
+                        {
+                            yield return processedLog;
+                        }
                     }
                 }
-            }
-
-            // Final line (EOF, no newline)
-            if (sb.Length > 0)
-            {
-                var line = sb.ToString();
-                if (!string.IsNullOrWhiteSpace(line))
-                    yield return line;
             }
         }
         finally
         {
-            ArrayPool<char>.Shared.Return(buffer, clearArray: true);
+            ArrayPool<char>.Shared.Return(charBuffer, clearArray: true);
         }
     }
 
@@ -117,4 +216,7 @@ internal class StreamUtilService : IStreamUtilService
             return false;
         }
     }
+
+    private static string StripAnsiCodes(string input) =>
+        Regex.Replace(input, @"\x1B\[[0-9;]*[mGKH]", "");
 }
