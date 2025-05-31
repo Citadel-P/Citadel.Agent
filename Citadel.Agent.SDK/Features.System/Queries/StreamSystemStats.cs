@@ -32,14 +32,14 @@ internal sealed class StreamSystemStatsHandler(
                 if (platform.IsSuccess(out var platformInfo))
                 {
                     reply.Stat = platformInfo.PlatformStat;
-                    reply.NetworksCount = platformInfo.NetworksCount;
-                    reply.VolumesCount = platformInfo.VolumesCount;
-                    reply.Containers = platformInfo.Containers;
+                    reply.NetworkCount = platformInfo.NetworkCount;
+                    reply.VolumeCount = platformInfo.VolumeCount;
+                    reply.ContainerCount = platformInfo.ContainerCount;
                     reply.ContainersPaused = platformInfo.ContainersPaused;
                     reply.ContainersRunning = platformInfo.ContainersRunning;
                     reply.ContainersStopped = platformInfo.ContainersStopped;
                     reply.MemTotal = platformInfo.MemTotal;
-                    reply.Images = platformInfo.Images;
+                    reply.ImageCount = platformInfo.ImageCount;
                 } 
             }
 

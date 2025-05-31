@@ -11,22 +11,22 @@ internal static class SystemInfoMapper
         {
             Id = response.ID,
             AgentVersion = Constants.GetAssemblyVersion,
-            NetworksCount = 0, // Placeholder, will be set later
-            VolumesCount = 0, // Placeholder, will be set later
+            NetworkCount = 0, // Placeholder, will be set later
+            VolumeCount = 0, // Placeholder, will be set later
             Created = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
             Architecture = response.Architecture,
             OperatingSystem = response.OperatingSystem,
             ServerVersion = response.ServerVersion,
             Driver = response.Driver,
-            Containers = response.Containers ?? 0,
+            ContainerCount = response.Containers ?? 0,
             ContainersRunning = response.ContainersRunning ?? 0,
             ContainersPaused = response.ContainersPaused ?? 0,
             ContainersStopped = response.ContainersStopped ?? 0,
-            Images = response.Images ?? 0,
+            ImageCount = response.Images ?? 0,
             OsType = response.OSType,
             OsVersion = response.OSVersion,
             MemTotal = response.MemTotal ?? 0,
-            Ncpu = response.NCPU ?? 0,
+            CpuCount = response.NCPU ?? 0,
             SwarmInfo = response.Swarm?.Map(),
         };
     }

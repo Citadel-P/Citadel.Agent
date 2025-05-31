@@ -37,8 +37,8 @@ internal class PlatformService(IDockerClient dockerClient, IContainerService con
                 TxBytes = stats.TxBytes ?? 0,
             };
             message.Created = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-            message.NetworksCount = Convert.ToInt16(networks.Count);
-            message.VolumesCount = Convert.ToInt16(volumes.Volumes.Count);
+            message.NetworkCount = Convert.ToInt16(networks.Count);
+            message.VolumeCount = Convert.ToInt16(volumes.Volumes.Count);
 
             return message;
         }
