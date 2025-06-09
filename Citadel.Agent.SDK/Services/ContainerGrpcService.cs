@@ -1,5 +1,5 @@
-﻿using Agent.Server.Containers;
-using Citadel.Common;
+﻿using Citadel.Agent.Common.V1;
+using Citadel.Agent.Containers.V1;
 using Google.Protobuf.WellKnownTypes;
 using Grpc.Core;
 using Hosting.Extensions;
@@ -13,14 +13,14 @@ namespace SDK.Services;
 /// <summary>
 /// Grpc service to manage docker containers
 /// </summary>
-internal class ContainersGrpcService(
+internal class ContainerGrpcService(
     IMediator mediator, 
     IDockerClient dockerClient, 
     IStreamUtilService streamUtilService,
     IMonitorEventsService monitorEventsService,
-    ILogger<ContainersGrpcService> logger) : Containers.ContainersBase
+    ILogger<ContainerGrpcService> logger) : Citadel.Agent.Containers.V1.ContainerService.ContainerServiceBase
 {
-    public override async Task<ContainersListReply> ListContainers(ContainersListMessage request, ServerCallContext context)
+    public override async Task<ListContainersResponse> List(ListContainersMessage request, ServerCallContext context)
     {
         var filters = request.Filters.ToDictionary(
             filter => filter.Key,
@@ -32,42 +32,42 @@ internal class ContainersGrpcService(
         return GrpcEndpointHandlers.HandleResult(response, v => v);
     }
 
-    public override async Task<Empty> StartContainers(ContainersId request, ServerCallContext context)
+    public override async Task<Empty> Start(ContainerIds request, ServerCallContext context)
     {
         var command = new PatchContainers([.. request.Ids], ContainerAction.START);
         var result = await mediator.Send(command, context.CancellationToken);
         return GrpcEndpointHandlers.HandleResultForNoContent<ContainersActionReply>(result);
     }
 
-    public override async Task<Empty> PauseContainers(ContainersId request, ServerCallContext context)
+    public override async Task<Empty> Pause(ContainerIds request, ServerCallContext context)
     {
         var command = new PatchContainers([.. request.Ids], ContainerAction.PAUSE);
         var result = await mediator.Send(command, context.CancellationToken);
         return GrpcEndpointHandlers.HandleResultForNoContent<ContainersActionReply>(result);
     }
 
-    public override async Task<Empty> RestartContainers(ContainersId request, ServerCallContext context)
+    public override async Task<Empty> Restart(ContainerIds request, ServerCallContext context)
     {
         var command = new PatchContainers([.. request.Ids], ContainerAction.RESTART);
         var result = await mediator.Send(command, context.CancellationToken);
         return GrpcEndpointHandlers.HandleResultForNoContent<ContainersActionReply>(result);
     }
 
-    public override async Task<Empty> UnpauseContainers(ContainersId request, ServerCallContext context)
+    public override async Task<Empty> Unpause(ContainerIds request, ServerCallContext context)
     {
         var command = new PatchContainers([.. request.Ids], ContainerAction.UNPAUSE);
         var result = await mediator.Send(command, context.CancellationToken);
         return GrpcEndpointHandlers.HandleResultForNoContent<ContainersActionReply>(result);
     }
 
-    public override async Task<Empty> DeleteContainers(DeleteContainersMessage request, ServerCallContext context)
+    public override async Task<Empty> Delete(DeleteContainerMessage request, ServerCallContext context)
     {
         var command = new DeleteContainers([.. request.Ids], request.V, request.Force, request.Link);
         var result = await mediator.Send(command, context.CancellationToken);
         return GrpcEndpointHandlers.HandleResultForNoContent<ContainersActionReply>(result);
     }
 
-    public override async Task<Empty> StopContainers(ContainersId request, ServerCallContext context)
+    public override async Task<Empty> Stop(ContainerIds request, ServerCallContext context)
     {
         var command = new PatchContainers([.. request.Ids], ContainerAction.STOP);
         var result = await mediator.Send(command, context.CancellationToken);
@@ -161,10 +161,7 @@ internal class ContainersGrpcService(
         }
     }
 
-    /// <summary>
-    /// Stream containers stats
-    /// </summary>
-    public override async Task StreamContainersStats(ContainersStatsRequest request, IServerStreamWriter<ContainersStatsReply> responseStream, ServerCallContext context)
+    public override async Task StreamContainerStats(ContainerStatsRequest request, IServerStreamWriter<ContainerStatsReply> responseStream, ServerCallContext context)
     {
         try
         {
@@ -186,10 +183,7 @@ internal class ContainersGrpcService(
         }
     }
 
-    /// <summary>
-    /// Inspect container
-    /// </summary>
-    public override async Task<ContainerInspectReply> InspectContainer(InspectContainerRequest request, ServerCallContext context)
+    public override async Task<ContainerInspectReply> Inspect(InspectContainerRequest request, ServerCallContext context)
     {
         var reply = await mediator.Send(new ContainerInspect(request.ContainerId), context.CancellationToken);
         return GrpcEndpointHandlers.HandleResult(reply, (v) => v);

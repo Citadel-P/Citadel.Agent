@@ -1,6 +1,6 @@
 ﻿using System.Text.Json;
-using Agent.Server.Containers;
-using Citadel.Common;
+using Citadel.Agent.Common.V1;
+using Citadel.Agent.Containers.V1;
 using LightResults;
 using Mediator;
 using Refit;
@@ -15,18 +15,18 @@ public sealed record ContainersList(
     bool? All,
     int? Limit,
     bool? Size,
-    Dictionary<string, Dictionary<string, bool>> Filters) : IQuery<Result<ContainersListReply>>;
+    Dictionary<string, Dictionary<string, bool>> Filters) : IQuery<Result<ListContainersResponse>>;
 
 internal sealed class ListContainersHandler(
     IDockerClient dockerClient,
-    IContainerService containerService) : IQueryHandler<ContainersList, Result<ContainersListReply>>
+    IContainerService containerService) : IQueryHandler<ContainersList, Result<ListContainersResponse>>
 {
     private static readonly ParallelOptions _parallelOptions = new()
     {
         MaxDegreeOfParallelism = 4,
     };
 
-    public async ValueTask<Result<ContainersListReply>> Handle(ContainersList query, CancellationToken cancellationToken)
+    public async ValueTask<Result<ListContainersResponse>> Handle(ContainersList query, CancellationToken cancellationToken)
     {
         string filters = null;
         if (query.Filters.Count > 0)
@@ -46,10 +46,10 @@ internal sealed class ListContainersHandler(
         }
         catch (ApiException ex)
         {
-            return ex.ToError<ContainersListReply>();
+            return ex.ToError<ListContainersResponse>();
         }
 
-        var message = new ContainersListReply()
+        var message = new ListContainersResponse()
         {
             Containers = { ContainerMapper.Map(containerList).ToDictionary(s => s.Id, s => s) }
         };
@@ -93,7 +93,7 @@ internal sealed class ListContainersHandler(
         }
 
         return errors.Count > 0
-            ? Result.Failure<ContainersListReply>(errors)
+            ? Result.Failure<ListContainersResponse>(errors)
             : message;
     }
 }

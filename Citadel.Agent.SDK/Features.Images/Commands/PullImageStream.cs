@@ -1,6 +1,6 @@
 ﻿using System.Runtime.CompilerServices;
 using System.Text.Json.Serialization;
-using Agent.Server.Images;
+using Citadel.Agent.Images.V1;
 using FluentValidation;
 using Mediator;
 using SDK.Services;

@@ -50,10 +50,10 @@ public static class Configuration
 
     public static void UseSdkModule(this WebApplication app)
     {
-        app.MapGrpcService<ContainersGrpcService>();
+        app.MapGrpcService<ContainerGrpcService>();
         app.MapGrpcService<PlatformGrpcService>();
-        app.MapGrpcService<NetworksGrpcService>();
-        app.MapGrpcService<ImagesGrpcService>();
-        app.MapGrpcService<VolumesGrpcService>();
+        app.MapGrpcService<NetworkGrpcService>();
+        app.MapGrpcService<ImageGrpcService>();
+        app.MapGrpcService<VolumeGrpcService>();
     }
 }

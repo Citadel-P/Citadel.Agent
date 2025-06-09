@@ -1,4 +1,4 @@
-﻿using Citadel.Common;
+﻿using Citadel.Agent.Common.V1;
 using SDK.Helpers;
 
 namespace SDK.Mappers;

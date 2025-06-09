@@ -1,5 +1,5 @@
 ﻿using System.Text.Json;
-using Agent.Server.Volumes;
+using Citadel.Agent.Volumes.V1;
 using LightResults;
 using Mediator;
 using Refit;
@@ -8,11 +8,11 @@ using SDK.Serializer;
 
 namespace SDK.Features.Volumes.Queries;
 
-public sealed record ListVolumes(bool? Dangling = null, string Driver = null, string Name = null) : IQuery<Result<VolumeListReply>>;
+public sealed record ListVolumes(bool? Dangling = null, string Driver = null, string Name = null) : IQuery<Result<ListVolumeReply>>;
 
-internal class ListVolumesHandler(IDockerClient dockerClient) : IQueryHandler<ListVolumes, Result<VolumeListReply>>
+internal class ListVolumesHandler(IDockerClient dockerClient) : IQueryHandler<ListVolumes, Result<ListVolumeReply>>
 {
-    public async ValueTask<Result<VolumeListReply>> Handle(ListVolumes query, CancellationToken cancellationToken)
+    public async ValueTask<Result<ListVolumeReply>> Handle(ListVolumes query, CancellationToken cancellationToken)
     {
         try
         {
@@ -34,11 +34,11 @@ internal class ListVolumesHandler(IDockerClient dockerClient) : IQueryHandler<Li
         }
         catch (ApiException ex)
         {
-            return ex.ToError<VolumeListReply>();
+            return ex.ToError<ListVolumeReply>();
         }
         catch (Exception ex)
         {
-            return Result.Failure<VolumeListReply>(ex.Message);
+            return Result.Failure<ListVolumeReply>(ex.Message);
         }
     }
 
@@ -67,9 +67,9 @@ internal class ListVolumesHandler(IDockerClient dockerClient) : IQueryHandler<Li
 
 internal static partial class MappingExtensions
 {
-    public static VolumeListReply Map(this ICollection<Volume> volumes)
+    public static ListVolumeReply Map(this ICollection<Volume> volumes)
     {
-        return new VolumeListReply
+        return new ListVolumeReply
         {
             Volumes = { volumes.Select(Map) }
         };    

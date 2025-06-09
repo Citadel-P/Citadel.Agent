@@ -1,9 +1,9 @@
-﻿using Citadel.Common;
-using LightResults;
+﻿using LightResults;
 using Refit;
 using SDK.Helpers;
 using SDK.Mappers;
 using Hosting.Common.ErrorTypes;
+using Citadel.Agent.Common.V1;
 
 namespace SDK.Services;
 

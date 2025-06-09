@@ -1,6 +1,4 @@
-﻿using System.Net;
-using Agent.Server.Networks;
-using FluentValidation;
+﻿using FluentValidation;
 using Hosting.Common;
 using LightResults;
 using Mediator;

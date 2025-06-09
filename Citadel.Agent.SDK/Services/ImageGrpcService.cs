@@ -1,4 +1,4 @@
-﻿using Agent.Server.Images;
+﻿using Citadel.Agent.Images.V1;
 using Grpc.Core;
 using Hosting.Extensions;
 using Mediator;
@@ -12,15 +12,15 @@ namespace SDK.Services;
 /// <summary>
 /// Grpc service to manage docker images
 /// </summary>
-internal class ImagesGrpcService(IMediator mediator, ILogger<ImagesGrpcService> logger) : Images.ImagesBase
+internal class ImageGrpcService(IMediator mediator, ILogger<ImageGrpcService> logger) : ImageService.ImageServiceBase
 {
-    public override async Task<ImageListReply> GetAll(ListImagesMessage request, ServerCallContext context)
+    public override async Task<ListImageResponse> List(ListImagesMessage request, ServerCallContext context)
     {
         var reply = await mediator.Send(new ListImages(), context.CancellationToken);
         return GrpcEndpointHandlers.HandleResult(reply, ImageMapper.Map);
     }
 
-    public override async Task PullImage(PullImageMessage request, IServerStreamWriter<PullImageReply> responseStream, ServerCallContext context)
+    public override async Task Pull(PullImageMessage request, IServerStreamWriter<PullImageReply> responseStream, ServerCallContext context)
     {
         try
         {
@@ -38,7 +38,7 @@ internal class ImagesGrpcService(IMediator mediator, ILogger<ImagesGrpcService> 
         }
     }
 
-    public override async Task<DeleteImagesReply> Delete(DeleteImagesMessage request, ServerCallContext context)
+    public override async Task<DeleteImagesReply> Delete(DeleteImageMessage request, ServerCallContext context)
     {
         var reply = await mediator.Send(new DeleteImages([.. request.Ids], request.Force, request.Noprune), context.CancellationToken);
         return GrpcEndpointHandlers.HandleResult(reply, v => v);

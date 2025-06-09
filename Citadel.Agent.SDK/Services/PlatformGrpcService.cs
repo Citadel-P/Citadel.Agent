@@ -1,5 +1,5 @@
-﻿using Agent.Server.GPlatform;
-using Citadel.Common;
+﻿using Citadel.Agent.Common.V1;
+using Citadel.Agent.Platforms.V1;
 using Google.Protobuf.WellKnownTypes;
 using Grpc.Core;
 using Hosting.Extensions;
@@ -12,15 +12,15 @@ namespace SDK.Services;
 internal class PlatformGrpcService(
     IMediator mediator, 
     IPlatformService systemInfoService,
-    ILogger<PlatformGrpcService> logger) : gPlatform.gPlatformBase
+    ILogger<PlatformGrpcService> logger) : Citadel.Agent.Platforms.V1.PlatformService.PlatformServiceBase
 {
-    public override async Task<PlatformInfoMessage> GetPlatformInfo(Empty request, ServerCallContext context)
+    public override async Task<PlatformInfoMessage> ListPlatformInfo(Empty request, ServerCallContext context)
     {
         var result = await systemInfoService.GetPlatformInfo(context.CancellationToken);
         return GrpcEndpointHandlers.HandleResult(result, v => v);
     }
 
-    public override async Task<HealthCheckReply> HealthCheck(Empty request, ServerCallContext context)
+    public override async Task<CheckHealthResponse> CheckHealth(Empty request, ServerCallContext context)
     {
         var result = await mediator.Send(new HealthCheck(), context.CancellationToken);
         return GrpcEndpointHandlers.HandleResult(result, v => v);

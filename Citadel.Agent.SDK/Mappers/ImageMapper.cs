@@ -1,10 +1,10 @@
-﻿using Agent.Server.Images;
+﻿using Citadel.Agent.Images.V1;
 
 namespace SDK.Mappers;
 
 internal static class ImageMapper
 {
-    public static ImageListReply Map(IEnumerable<ImageSummary> imageSummaries) => new() { Images = { imageSummaries.Select(Map) } };
+    public static ListImageResponse Map(IEnumerable<ImageSummary> imageSummaries) => new() { Images = { imageSummaries.Select(Map) } };
     public static ImageReply Map(ImageSummary imageSummary) => new()
     {
         Id = imageSummary.Id,

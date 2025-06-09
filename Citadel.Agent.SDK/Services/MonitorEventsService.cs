@@ -1,8 +1,8 @@
 ﻿using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Agent.Server.Containers;
-using Citadel.Common;
+using Citadel.Agent.Common.V1;
+using Citadel.Agent.Containers.V1;
 using Hosting.Common.Converters;
 using SDK.Mappers;
 using SDK.Serializer;
@@ -87,7 +87,7 @@ internal class MonitorEventsService(
             Id = await cacheService.GetDaemonId(cancellationToken),
             Action = @event.Action,
             ContainerId = @event.Actor.ID,
-            EventMessageType = Agent.Server.Containers.EventMessageType.Container,
+            EventMessageType = Citadel.Agent.Containers.V1.EventMessageType.Container,
             Container = container
         };
     }

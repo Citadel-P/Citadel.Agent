@@ -1,18 +1,11 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using Agent.Server.Images;
+﻿using Citadel.Agent.Images.V1;
 using FluentValidation;
 using Hosting.Common;
 using LightResults;
 using Mediator;
 using Refit;
-using SDK.Features.Networks.Queries;
 using SDK.Helpers;
-using SDK.Mappers;
-using static Agent.Server.Images.ConfigMessage.Types;
+using static Citadel.Agent.Images.V1.ConfigMessage.Types;
 
 namespace SDK.Features.Images.Queries;
 

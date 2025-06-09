@@ -1,4 +1,4 @@
-﻿using Agent.Server.Networks;
+﻿using Citadel.Agent.Networks.V1;
 using Grpc.Core;
 using Hosting.Extensions;
 using Mediator;
@@ -11,7 +11,7 @@ namespace SDK.Services;
 /// <summary>
 /// Grpc service to manage docker networks
 /// </summary>
-internal class NetworksGrpcService(IMediator mediator, ILogger<NetworksGrpcService> logger) : Networks.NetworksBase
+internal class NetworkGrpcService(IMediator mediator, ILogger<NetworkGrpcService> logger) : NetworkService.NetworkServiceBase
 {
     public override async Task<CreateNetworkReply> Create(CreateNetworkMessage request, ServerCallContext context)
     {
@@ -19,7 +19,7 @@ internal class NetworksGrpcService(IMediator mediator, ILogger<NetworksGrpcServi
         return GrpcEndpointHandlers.HandleResult(response, v => v);
     }
 
-    public override async Task<ListNetworksReply> ListNetworks(ListNetworksMessage request, ServerCallContext context)
+    public override async Task<ListNetworksReply> List(ListNetworksMessage request, ServerCallContext context)
     {
         var response = await mediator.Send(new ListNetworks(request.Dangling, request.Driver, request.Id, request.Name), context.CancellationToken);
         return GrpcEndpointHandlers.HandleResult(response, v => v);

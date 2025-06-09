@@ -1,4 +1,4 @@
-﻿using Agent.Server.Volumes;
+﻿using Citadel.Agent.Volumes.V1;
 using Grpc.Core;
 using Hosting.Extensions;
 using Mediator;
@@ -10,9 +10,9 @@ namespace SDK.Services;
 /// <summary>
 /// Grpc service to manage docker volumes
 /// </summary>
-internal class VolumesGrpcService(IMediator mediator) : Volumes.VolumesBase
+internal class VolumeGrpcService(IMediator mediator) : VolumeService.VolumeServiceBase
 {
-    public override async Task<VolumeListReply> List(VolumeListMessage request, ServerCallContext context)
+    public override async Task<ListVolumeReply> List(ListVolumeMessage request, ServerCallContext context)
     {
         var reply = await mediator.Send(new ListVolumes(request.Dangling, request.Driver, request.Name), context.CancellationToken);
         return GrpcEndpointHandlers.HandleResult(reply, v => v);

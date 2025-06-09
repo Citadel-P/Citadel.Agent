@@ -1,5 +1,5 @@
 ﻿using System.Runtime.CompilerServices;
-using Agent.Server.GPlatform;
+using Citadel.Agent.Platforms.V1;
 using Mediator;
 using Microsoft.Extensions.Logging;
 using SDK.Services;

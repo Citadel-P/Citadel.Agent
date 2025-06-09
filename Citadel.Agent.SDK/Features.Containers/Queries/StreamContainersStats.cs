@@ -1,28 +1,28 @@
 ﻿using System.Runtime.CompilerServices;
 using System.Buffers;
-using Agent.Server.Containers;
-using Citadel.Common;
 using LightResults;
 using Mediator;
 using Microsoft.Extensions.Logging;
 using SDK.Services;
+using Citadel.Agent.Containers.V1;
+using Citadel.Agent.Common.V1;
 
 namespace SDK.Features.Containers.Queries;
 
-public sealed record StreamContainersStats(int IntervalMs = 10_000) : IStreamCommand<ContainersStatsReply>;
+public sealed record StreamContainersStats(int IntervalMs = 10_000) : IStreamCommand<ContainerStatsReply>;
 
 internal sealed class StreamContainersStatsHandler(
     IDockerClient dockerClient,
     IContainerService containerService,
     ILogger<StreamContainersStatsHandler> logger) 
-    : IStreamCommandHandler<StreamContainersStats, ContainersStatsReply>
+    : IStreamCommandHandler<StreamContainersStats, ContainerStatsReply>
 {
     private static readonly ParallelOptions _parallelOptions = new()
     {
         MaxDegreeOfParallelism = 4,
     };
 
-    public async IAsyncEnumerable<ContainersStatsReply> Handle(StreamContainersStats command, [EnumeratorCancellation] CancellationToken cancellationToken)
+    public async IAsyncEnumerable<ContainerStatsReply> Handle(StreamContainersStats command, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         await foreach (var containers in StreamContainersStatsAsync(command.IntervalMs, cancellationToken))
         {
@@ -30,11 +30,11 @@ internal sealed class StreamContainersStatsHandler(
         }
     }
 
-    private async IAsyncEnumerable<ContainersStatsReply> StreamContainersStatsAsync(int intervalMs, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    private async IAsyncEnumerable<ContainerStatsReply> StreamContainersStatsAsync(int intervalMs, [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         while (!cancellationToken.IsCancellationRequested)
         {
-            var reply = new ContainersStatsReply();
+            var reply = new ContainerStatsReply();
             try
             {
                 var runningContainers = (await dockerClient.ContainerList(false, null, null, null, cancellationToken).ConfigureAwait(false)).ToArray();

@@ -1,5 +1,4 @@
-﻿using System.Net;
-using Citadel.Common;
+﻿using Citadel.Agent.Common.V1;
 using FluentValidation;
 using Hosting.Common;
 using LightResults;

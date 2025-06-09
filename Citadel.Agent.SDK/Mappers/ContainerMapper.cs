@@ -1,4 +1,4 @@
-﻿using Citadel.Common;
+﻿using Citadel.Agent.Common.V1;
 
 namespace SDK.Mappers;
 
@@ -96,7 +96,7 @@ public static partial class ContainerMapper
             State = response.State?.Map(),
         };
     }
-    public static Citadel.Common.HostConfig Map(this HostConfig hostConfig)
+    public static Citadel.Agent.Common.V1.HostConfig Map(this HostConfig hostConfig)
         => new()
         {
             Annotations = { hostConfig.Annotations ?? new Dictionary<string, string>() },
@@ -151,8 +151,8 @@ public static partial class ContainerMapper
             ReadonlyPaths = { hostConfig.ReadonlyPaths ?? [] },
             UTSMode = hostConfig.UTSMode,
         };
-    public static IEnumerable<Citadel.Common.Mount> Map(this IEnumerable<Mount> mounts) => mounts.Select(Map);
-    public static Citadel.Common.Mount Map(this Mount mount)
+    public static IEnumerable< Citadel.Agent.Common.V1.Mount> Map(this IEnumerable<Mount> mounts) => mounts.Select(Map);
+    public static  Citadel.Agent.Common.V1.Mount Map(this Mount mount)
         => new()
         {
             Type = mount.Type?.ToString(),
@@ -163,7 +163,7 @@ public static partial class ContainerMapper
             BindOptions = mount.BindOptions?.Map(),
             VolumeOptions = mount.VolumeOptions?.Map(),
         };
-    public static Citadel.Common.VolumeOptions Map(this VolumeOptions volumeOptions) 
+    public static  Citadel.Agent.Common.V1.VolumeOptions Map(this VolumeOptions volumeOptions) 
         => new ()
         {
             NoCopy = volumeOptions.NoCopy,
@@ -171,45 +171,45 @@ public static partial class ContainerMapper
             DriverConfig = volumeOptions.DriverConfig?.Map(),
             Subpath = volumeOptions.Subpath,
         };
-    public static Citadel.Common.DriverConfig Map(this DriverConfig driverConfig)
+    public static  Citadel.Agent.Common.V1.DriverConfig Map(this DriverConfig driverConfig)
         => new()
         {
             Name = driverConfig.Name,
             Options = { driverConfig.Options },
         };
-    public static Citadel.Common.BindOptions Map(this BindOptions bindOptions) => new()
+    public static  Citadel.Agent.Common.V1.BindOptions Map(this BindOptions bindOptions) => new()
     {
         Propagation = bindOptions.Propagation.ToString(),
         NonRecursive = bindOptions.NonRecursive
     };
-    public static IEnumerable<Citadel.Common.Ulimits> Map(this IEnumerable<Ulimits> ulimits)
+    public static IEnumerable< Citadel.Agent.Common.V1.Ulimits> Map(this IEnumerable<Ulimits> ulimits)
         => ulimits.Select(Map);
-    public static Citadel.Common.Ulimits Map(this Ulimits ulimits)
+    public static  Citadel.Agent.Common.V1.Ulimits Map(this Ulimits ulimits)
         => new()
         {
             Hard = ulimits.Hard,
             Name = ulimits.Name,
             Soft = ulimits.Soft
         };
-    public static Citadel.Common.LogConfig Map(this LogConfig logConfig)
+    public static  Citadel.Agent.Common.V1.LogConfig Map(this LogConfig logConfig)
         => new()
         {
             Config = { logConfig.Config ?? new Dictionary<string, string>() },
             Type = logConfig.Type?.ToString(),
         };
-    public static Citadel.Common.RestartPolicy Map(this RestartPolicy restartPolicy)
+    public static  Citadel.Agent.Common.V1.RestartPolicy Map(this RestartPolicy restartPolicy)
         => new()
         {
             MaximumRetryCount = restartPolicy.MaximumRetryCount,
             Name = restartPolicy.Name?.ToString()
         };
-    public static Citadel.Common.GraphDriverData Map(this DriverData graphDriverData)
+    public static  Citadel.Agent.Common.V1.GraphDriverData Map(this DriverData graphDriverData)
         => new()
         {
             Data = { graphDriverData.Data ?? new Dictionary<string, string>() },
             Name = graphDriverData.Name
         };
-    public static Citadel.Common.ContainerConfig Map(this ContainerConfig containerConfig)
+    public static  Citadel.Agent.Common.V1.ContainerConfig Map(this ContainerConfig containerConfig)
         => new()
         {
             AttachStderr = containerConfig.AttachStderr,
@@ -234,9 +234,9 @@ public static partial class ContainerMapper
             WorkingDir = containerConfig.WorkingDir
         };
     public static IEnumerable<string> Map(this IDictionary<string, EmptyStruct> pairs) => pairs.Select(s => s.Key);
-    public static IEnumerable<Citadel.Common.MountPoint> Map(this IEnumerable<MountPoint> mounts)
+    public static IEnumerable< Citadel.Agent.Common.V1.MountPoint> Map(this IEnumerable<MountPoint> mounts)
         => mounts.Select(Map);
-    public static Citadel.Common.MountPoint Map (this MountPoint mount)
+    public static  Citadel.Agent.Common.V1.MountPoint Map (this MountPoint mount)
         => new()
         {
             Destination = mount.Destination,
@@ -248,7 +248,7 @@ public static partial class ContainerMapper
             Source = mount.Source,
             Type = mount.Type?.ToString()
         };
-    public static Citadel.Common.ContainerState Map(this ContainerState containerState)
+    public static  Citadel.Agent.Common.V1.ContainerState Map(this ContainerState containerState)
         => new()
         {
             Dead = containerState.Dead,
@@ -263,7 +263,7 @@ public static partial class ContainerMapper
             StartedAt = containerState.StartedAt,
             Status = containerState.Status?.Map() ?? ContainerStateType.Unknown,
         };
-    public static Citadel.Common.NetworkSettings Map(this NetworkSettings networkSettings)
+    public static  Citadel.Agent.Common.V1.NetworkSettings Map(this NetworkSettings networkSettings)
         => new()
         {
             Bridge = networkSettings.Bridge,
@@ -296,7 +296,7 @@ public static partial class ContainerMapper
                     Key = port.Key,
                     Value =
                     {
-                        new Citadel.Common.PortBinding()
+                        new  Citadel.Agent.Common.V1.PortBinding()
                         {
                             HostIP = binding.HostIp,
                             HostPort = binding.HostPort
@@ -317,7 +317,7 @@ public static partial class ContainerMapper
             };
         }
     }
-    public static Citadel.Common.EndpointSettings Map(this EndpointSettings endpointSettings)
+    public static  Citadel.Agent.Common.V1.EndpointSettings Map(this EndpointSettings endpointSettings)
         => new ()
         {
             Aliases = { endpointSettings.Aliases ?? [] },
@@ -332,8 +332,8 @@ public static partial class ContainerMapper
             MacAddress = endpointSettings.MacAddress,
             NetworkID = endpointSettings.NetworkID
         };
-    public static IEnumerable<Citadel.Common.Address> Map(this IEnumerable<Address> addresses) => addresses.Select(Map);
-    public static Citadel.Common.Address Map(this Address address) => new()
+    public static IEnumerable< Citadel.Agent.Common.V1.Address> Map(this IEnumerable<Address> addresses) => addresses.Select(Map);
+    public static  Citadel.Agent.Common.V1.Address Map(this Address address) => new()
     {
         Addr = address.Addr,
         PrefixLen = address.PrefixLen

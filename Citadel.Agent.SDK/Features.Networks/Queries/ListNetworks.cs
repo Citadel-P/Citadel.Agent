@@ -1,8 +1,5 @@
-﻿using System.Collections.Concurrent;
-using System.Linq;
-using System.Text.Json;
-using System.Threading;
-using Agent.Server.Networks;
+﻿using System.Text.Json;
+using Citadel.Agent.Networks.V1;
 using LightResults;
 using Mediator;
 using Refit;
@@ -70,9 +67,9 @@ internal sealed class ListNetworksHandler(IDockerClient dockerClient) : IQueryHa
             filters["name"] = [query.Name];
         }
 
-        string searchQuery = filters.Count > 0 ?
-            JsonSerializer.Serialize(filters, FilterJsonContext.Default.DictionaryStringListString) :
-            null;
+        string searchQuery = (filters != null && filters?.Count > 0)
+            ? JsonSerializer.Serialize(filters, FilterJsonContext.Default.DictionaryStringListString) 
+            : null;
 
         return await dockerClient.NetworkList(searchQuery, cancellationToken);
     }
