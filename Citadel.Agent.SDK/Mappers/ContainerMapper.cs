@@ -65,9 +65,9 @@ public static partial class ContainerMapper
             PublicPort = port.PublicPort ?? 0,
             Type = port.Type.ToString()
         };
-    public static ContainerInspectReply Map(this ContainerInspectResponse response)
+    public static InspectContainerResponse Map(this ContainerInspectResponse response)
     {
-        return new ContainerInspectReply()
+        return new InspectContainerResponse()
         {
             Id = response.Id,
             Name = response.Name,

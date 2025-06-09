@@ -8,16 +8,16 @@ using SDK.Serializer;
 
 namespace SDK.Features.Networks.Queries;
 
-public sealed record ListNetworks(bool? Dangling = null, string Driver = null, string Id = null, string Name = null) : IQuery<Result<ListNetworksReply>>;
+public sealed record ListNetworks(bool? Dangling = null, string Driver = null, string Id = null, string Name = null) : IQuery<Result<ListNetworksResponse>>;
 
-internal sealed class ListNetworksHandler(IDockerClient dockerClient) : IQueryHandler<ListNetworks, Result<ListNetworksReply>>
+internal sealed class ListNetworksHandler(IDockerClient dockerClient) : IQueryHandler<ListNetworks, Result<ListNetworksResponse>>
 {
     private static readonly ParallelOptions DefaultParallelOptions = new()
     {
         MaxDegreeOfParallelism = 4
     };
 
-    public async ValueTask<Result<ListNetworksReply>> Handle(ListNetworks query, CancellationToken cancellationToken)
+    public async ValueTask<Result<ListNetworksResponse>> Handle(ListNetworks query, CancellationToken cancellationToken)
     {
         try
         {
@@ -25,19 +25,19 @@ internal sealed class ListNetworksHandler(IDockerClient dockerClient) : IQueryHa
             var networkMessages = networks.Map().OrderByDescending(c => c.Created).ToArray();
 
             await UpdateNetworkUsageStatus(networkMessages, cancellationToken);
-            return new ListNetworksReply { Networks = { networkMessages } };
+            return new ListNetworksResponse { Networks = { networkMessages } };
         }
         catch (ApiException ex)
         {
-            return ex.ToError<ListNetworksReply>();
+            return ex.ToError<ListNetworksResponse>();
         }
         catch (Exception ex)
         {
-            return Result.Failure<ListNetworksReply>(ex.Message);
+            return Result.Failure<ListNetworksResponse>(ex.Message);
         }
     }
 
-    private async Task UpdateNetworkUsageStatus(NetworkMessage[] networkMessages, CancellationToken cancellationToken)
+    private async Task UpdateNetworkUsageStatus(NetworkRequest[] networkMessages, CancellationToken cancellationToken)
     {
         DefaultParallelOptions.CancellationToken = cancellationToken ;
         await Parallel.ForEachAsync(networkMessages, DefaultParallelOptions, async (network, ct) =>
@@ -77,12 +77,12 @@ internal sealed class ListNetworksHandler(IDockerClient dockerClient) : IQueryHa
 
 internal static partial class MappingExtensions
 {
-    public static List<NetworkMessage> Map(this ICollection<Network> networks)
+    public static List<NetworkRequest> Map(this ICollection<Network> networks)
         => [.. networks.Select(Map)];
 
-    public static NetworkMessage Map(this Network network)
+    public static NetworkRequest Map(this Network network)
     {
-        return new NetworkMessage
+        return new NetworkRequest
         {
             Id = network.Id,
             Name = network.Name,

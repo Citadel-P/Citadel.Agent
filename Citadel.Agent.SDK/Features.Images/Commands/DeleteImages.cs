@@ -9,7 +9,7 @@ using SDK.Helpers;
 
 namespace SDK.Features.Images.Commands;
 
-public sealed record DeleteImages(string[] Ids, bool Force = false, bool NoPrune = false) : ICommand<Result<DeleteImagesReply>>
+public sealed record DeleteImages(string[] Ids, bool Force = false, bool NoPrune = false) : ICommand<Result<DeleteImageResponse>>
 {
     internal class Validator : AbstractValidator<DeleteImages>
     {
@@ -20,13 +20,13 @@ public sealed record DeleteImages(string[] Ids, bool Force = false, bool NoPrune
     }
 }
 
-internal sealed class DeleteImagesHandler(IDockerClient dockerClient) : ICommandHandler<DeleteImages, Result<DeleteImagesReply>>
+internal sealed class DeleteImagesHandler(IDockerClient dockerClient) : ICommandHandler<DeleteImages, Result<DeleteImageResponse>>
 {
-    public async ValueTask<Result<DeleteImagesReply>> Handle(DeleteImages command, CancellationToken cancellationToken)
+    public async ValueTask<Result<DeleteImageResponse>> Handle(DeleteImages command, CancellationToken cancellationToken)
     {
         try
         {
-            var result = new DeleteImagesReply();
+            var result = new DeleteImageResponse();
 
             // Create tasks for each image deletion
             var deleteTasks = command.Ids.Select(async id =>
@@ -39,26 +39,26 @@ internal sealed class DeleteImagesHandler(IDockerClient dockerClient) : ICommand
             var replies = await Task.WhenAll(deleteTasks);
             
             // Add replies to the result
-            result.Replies.AddRange(replies.SelectMany(s => s));
+            result.Items.AddRange(replies.SelectMany(s => s));
 
             return result;
         }
         catch (ApiException ex)
         {
-            return ex.ToError<DeleteImagesReply>();
+            return ex.ToError<DeleteImageResponse>();
         }
         catch (Exception ex)
         {
-            return Result.Failure<DeleteImagesReply>(new InternalServerError(ex.Message));
+            return Result.Failure<DeleteImageResponse>(new InternalServerError(ex.Message));
         }
     }
 }
 
 internal static partial class Mapper
 {
-    public static IEnumerable<DeleteImagesReplyItem> Map(this ICollection<ImageDeleteResponseItem> items)
+    public static IEnumerable<DeleteImageResponseItem> Map(this ICollection<ImageDeleteResponseItem> items)
     {
-        return items.Select(s => new DeleteImagesReplyItem()
+        return items.Select(s => new DeleteImageResponseItem()
         {
             Result = 
             {

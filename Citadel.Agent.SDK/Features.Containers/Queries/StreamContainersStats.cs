@@ -4,25 +4,25 @@ using LightResults;
 using Mediator;
 using Microsoft.Extensions.Logging;
 using SDK.Services;
-using Citadel.Agent.Containers.V1;
 using Citadel.Agent.Common.V1;
+using CitadelContainerStatsResponse = Citadel.Agent.Containers.V1.ContainerStatsResponse;
 
 namespace SDK.Features.Containers.Queries;
 
-public sealed record StreamContainersStats(int IntervalMs = 10_000) : IStreamCommand<ContainerStatsReply>;
+public sealed record StreamContainersStats(int IntervalMs = 10_000) : IStreamCommand<CitadelContainerStatsResponse>;
 
 internal sealed class StreamContainersStatsHandler(
     IDockerClient dockerClient,
     IContainerService containerService,
     ILogger<StreamContainersStatsHandler> logger) 
-    : IStreamCommandHandler<StreamContainersStats, ContainerStatsReply>
+    : IStreamCommandHandler<StreamContainersStats, CitadelContainerStatsResponse>
 {
     private static readonly ParallelOptions _parallelOptions = new()
     {
         MaxDegreeOfParallelism = 4,
     };
 
-    public async IAsyncEnumerable<ContainerStatsReply> Handle(StreamContainersStats command, [EnumeratorCancellation] CancellationToken cancellationToken)
+    public async IAsyncEnumerable<CitadelContainerStatsResponse> Handle(StreamContainersStats command, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         await foreach (var containers in StreamContainersStatsAsync(command.IntervalMs, cancellationToken))
         {
@@ -30,11 +30,11 @@ internal sealed class StreamContainersStatsHandler(
         }
     }
 
-    private async IAsyncEnumerable<ContainerStatsReply> StreamContainersStatsAsync(int intervalMs, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    private async IAsyncEnumerable<CitadelContainerStatsResponse> StreamContainersStatsAsync(int intervalMs, [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         while (!cancellationToken.IsCancellationRequested)
         {
-            var reply = new ContainerStatsReply();
+            var reply = new Citadel.Agent.Containers.V1.ContainerStatsResponse();
             try
             {
                 var runningContainers = (await dockerClient.ContainerList(false, null, null, null, cancellationToken).ConfigureAwait(false)).ToArray();

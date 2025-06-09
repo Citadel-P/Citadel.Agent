@@ -9,11 +9,11 @@ namespace SDK.Services;
 
 public interface IPlatformService
 {
-    Task<Result<PlatformInfoMessage>> GetPlatformInfo(CancellationToken cancellationToken);
+    Task<Result<PlatformInfoResponse>> GetPlatformInfo(CancellationToken cancellationToken);
 }
 internal class PlatformService(IDockerClient dockerClient, IContainerService containerService) : IPlatformService
 {
-    public async Task<Result<PlatformInfoMessage>> GetPlatformInfo(CancellationToken cancellationToken)
+    public async Task<Result<PlatformInfoResponse>> GetPlatformInfo(CancellationToken cancellationToken)
     {
         try
         {
@@ -26,7 +26,7 @@ internal class PlatformService(IDockerClient dockerClient, IContainerService con
             var networks = await networksTsk;
             var volumes = await volumesTsk;
 
-            PlatformInfoMessage message = sysInfo.Map();
+            PlatformInfoResponse message = sysInfo.Map();
             message.Id = sysInfo.ID;
             message.AgentVersion = Constants.GetAssemblyVersion;
             message.PlatformStat = new PlatformStatMessage
@@ -44,11 +44,11 @@ internal class PlatformService(IDockerClient dockerClient, IContainerService con
         }
         catch (ApiException ex)
         {
-            return ex.ToError<PlatformInfoMessage>();
+            return ex.ToError<PlatformInfoResponse>();
         }
         catch (Exception ex)
         {
-            return Result.Failure<PlatformInfoMessage>(new InternalServerError(ex.Message));
+            return Result.Failure<PlatformInfoResponse>(new InternalServerError(ex.Message));
         }
     }
 

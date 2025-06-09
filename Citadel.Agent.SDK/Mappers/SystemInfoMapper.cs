@@ -5,9 +5,9 @@ namespace SDK.Mappers;
 
 internal static class SystemInfoMapper
 {
-    public static PlatformInfoMessage Map(this SystemInfo response)
+    public static PlatformInfoResponse Map(this SystemInfo response)
     {
-        return new PlatformInfoMessage()
+        return new PlatformInfoResponse()
         {
             Id = response.ID,
             AgentVersion = Constants.GetAssemblyVersion,

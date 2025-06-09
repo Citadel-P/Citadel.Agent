@@ -20,7 +20,7 @@ internal class ContainerGrpcService(
     IMonitorEventsService monitorEventsService,
     ILogger<ContainerGrpcService> logger) : Citadel.Agent.Containers.V1.ContainerService.ContainerServiceBase
 {
-    public override async Task<ListContainersResponse> List(ListContainersMessage request, ServerCallContext context)
+    public override async Task<ListContainersResponse> List(ListContainersRequest request, ServerCallContext context)
     {
         var filters = request.Filters.ToDictionary(
             filter => filter.Key,
@@ -60,7 +60,7 @@ internal class ContainerGrpcService(
         return GrpcEndpointHandlers.HandleResultForNoContent<ContainersActionReply>(result);
     }
 
-    public override async Task<Empty> Delete(DeleteContainerMessage request, ServerCallContext context)
+    public override async Task<Empty> Delete(DeleteContainerRequest request, ServerCallContext context)
     {
         var command = new DeleteContainers([.. request.Ids], request.V, request.Force, request.Link);
         var result = await mediator.Send(command, context.CancellationToken);
@@ -77,7 +77,7 @@ internal class ContainerGrpcService(
     /// <summary>
     /// Monitoring the Daemon events
     /// </summary>
-    public override async Task StreamDaemonEvent(Empty request, IServerStreamWriter<DaemonEventReply> responseStream, ServerCallContext context)
+    public override async Task StreamDaemonEvent(Empty request, IServerStreamWriter<DaemonEventResponse> responseStream, ServerCallContext context)
     {
         try
         {
@@ -98,7 +98,7 @@ internal class ContainerGrpcService(
     /// <summary>
     /// Stream container logs
     /// </summary>
-    public override async Task StreamContainerLogs(ContainerLogRequest request, IServerStreamWriter<ContainerLogReply> responseStream, ServerCallContext context)
+    public override async Task StreamContainerLogs(ContainerLogRequest request, IServerStreamWriter<ContainerLogResponse> responseStream, ServerCallContext context)
     {
         try
         {
@@ -123,7 +123,7 @@ internal class ContainerGrpcService(
             if (await Task.WhenAny(streamEnumerator.MoveNextAsync().AsTask(), timeout) is Task<bool> firstResult && await firstResult)
             {
                 hasOutput = true;
-                await responseStream.WriteAsync(new ContainerLogReply
+                await responseStream.WriteAsync(new ContainerLogResponse
                 {
                     Log = streamEnumerator.Current
                 }, context.CancellationToken);
@@ -131,7 +131,7 @@ internal class ContainerGrpcService(
             else
             {
                 // No logs received in timeout window
-                await responseStream.WriteAsync(new ContainerLogReply
+                await responseStream.WriteAsync(new ContainerLogResponse
                 {
                     Log = "No logs available yet."
                 }, context.CancellationToken);
@@ -140,7 +140,7 @@ internal class ContainerGrpcService(
             // Continue streaming if more logs appear
             while (await streamEnumerator.MoveNextAsync())
             {
-                await responseStream.WriteAsync(new ContainerLogReply
+                await responseStream.WriteAsync(new ContainerLogResponse
                 {
                     Log = streamEnumerator.Current
                 }, context.CancellationToken);
@@ -161,7 +161,7 @@ internal class ContainerGrpcService(
         }
     }
 
-    public override async Task StreamContainerStats(ContainerStatsRequest request, IServerStreamWriter<ContainerStatsReply> responseStream, ServerCallContext context)
+    public override async Task StreamContainerStats(ContainerStatsRequest request, IServerStreamWriter<Citadel.Agent.Containers.V1.ContainerStatsResponse> responseStream, ServerCallContext context)
     {
         try
         {
@@ -183,7 +183,7 @@ internal class ContainerGrpcService(
         }
     }
 
-    public override async Task<ContainerInspectReply> Inspect(InspectContainerRequest request, ServerCallContext context)
+    public override async Task<InspectContainerResponse> Inspect(InspectContainerRequest request, ServerCallContext context)
     {
         var reply = await mediator.Send(new ContainerInspect(request.ContainerId), context.CancellationToken);
         return GrpcEndpointHandlers.HandleResult(reply, (v) => v);

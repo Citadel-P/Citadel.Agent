@@ -8,7 +8,7 @@ using SDK.Helpers;
 
 namespace SDK.Features.Networks.Queries;
 
-public sealed record InspectNetwork (string Id) : IQuery<Result<InspectNetworkReply>>
+public sealed record InspectNetwork (string Id) : IQuery<Result<InspectNetworkResponse>>
 {
     internal class Validator : AbstractValidator<InspectNetwork>
     {
@@ -19,9 +19,9 @@ public sealed record InspectNetwork (string Id) : IQuery<Result<InspectNetworkRe
     }
 }
 
-internal class InspectNetworkHandler(IDockerClient dockerClient) : IQueryHandler<InspectNetwork, Result<InspectNetworkReply>>
+internal class InspectNetworkHandler(IDockerClient dockerClient) : IQueryHandler<InspectNetwork, Result<InspectNetworkResponse>>
 {
-    public async ValueTask<Result<InspectNetworkReply>> Handle(InspectNetwork query, CancellationToken cancellationToken)
+    public async ValueTask<Result<InspectNetworkResponse>> Handle(InspectNetwork query, CancellationToken cancellationToken)
     {
         try
         {
@@ -30,11 +30,11 @@ internal class InspectNetworkHandler(IDockerClient dockerClient) : IQueryHandler
         }
         catch (ApiException ex)
         {
-            return ex.ToError<InspectNetworkReply>();
+            return ex.ToError<InspectNetworkResponse>();
         }
         catch (Exception ex)
         {
-            return Result.Failure<InspectNetworkReply>(ex.Message);
+            return Result.Failure<InspectNetworkResponse>(ex.Message);
         }
     }
 }
@@ -42,9 +42,9 @@ internal class InspectNetworkHandler(IDockerClient dockerClient) : IQueryHandler
 internal static partial class MappingExtensions
 {
 
-    public static InspectNetworkReply MapInspect(this Network network)
+    public static InspectNetworkResponse MapInspect(this Network network)
     {
-        return new InspectNetworkReply
+        return new InspectNetworkResponse
         {
             Id = network.Id,
             Name = network.Name,

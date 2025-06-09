@@ -9,7 +9,7 @@ using SDK.Mappers;
 
 namespace SDK.Features.Containers.Queries;
 
-public sealed record ContainerInspect(string ContainerId) : IQuery<Result<ContainerInspectReply>>
+public sealed record ContainerInspect(string ContainerId) : IQuery<Result<InspectContainerResponse>>
 {
     internal sealed class Validator : AbstractValidator<ContainerInspect>
     {
@@ -18,9 +18,9 @@ public sealed record ContainerInspect(string ContainerId) : IQuery<Result<Contai
     }
 }
 
-internal sealed class InspectContainerHandler(IDockerClient dockerClient) : IQueryHandler<ContainerInspect, Result<ContainerInspectReply>>
+internal sealed class InspectContainerHandler(IDockerClient dockerClient) : IQueryHandler<ContainerInspect, Result<InspectContainerResponse>>
 {
-    public async ValueTask<Result<ContainerInspectReply>> Handle(ContainerInspect query, CancellationToken cancellationToken)
+    public async ValueTask<Result<InspectContainerResponse>> Handle(ContainerInspect query, CancellationToken cancellationToken)
     {
         try
         {
@@ -29,11 +29,11 @@ internal sealed class InspectContainerHandler(IDockerClient dockerClient) : IQue
         }
         catch (ApiException ex)
         {
-            return ex.ToError<ContainerInspectReply>();
+            return ex.ToError<InspectContainerResponse>();
         }
         catch (Exception ex)
         {
-            return Result.Failure<ContainerInspectReply>(ex.Message);
+            return Result.Failure<InspectContainerResponse>(ex.Message);
         }
     }
 }

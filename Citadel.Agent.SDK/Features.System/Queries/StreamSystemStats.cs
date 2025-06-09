@@ -6,13 +6,13 @@ using SDK.Services;
 
 namespace SDK.Features.System.Queries;
 
-public sealed record StreamSystemStats(int IntervalMs = 10_000) : IStreamCommand<PlatformStatsReply>;
+public sealed record StreamSystemStats(int IntervalMs = 10_000) : IStreamCommand<PlatformStatsResponse>;
 
 internal sealed class StreamSystemStatsHandler(
     IPlatformService platformService, 
-    ILogger<StreamSystemStatsHandler> logger) : IStreamCommandHandler<StreamSystemStats, PlatformStatsReply>
+    ILogger<StreamSystemStatsHandler> logger) : IStreamCommandHandler<StreamSystemStats, PlatformStatsResponse>
 {
-    public async IAsyncEnumerable<PlatformStatsReply> Handle(StreamSystemStats command, [EnumeratorCancellation] CancellationToken cancellationToken)
+    public async IAsyncEnumerable<PlatformStatsResponse> Handle(StreamSystemStats command, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         await foreach (var platformStat in StreamPlatformStatsAsync(command.IntervalMs, cancellationToken))
         {
@@ -20,11 +20,11 @@ internal sealed class StreamSystemStatsHandler(
         }
     }
 
-    private async IAsyncEnumerable<PlatformStatsReply> StreamPlatformStatsAsync(int intervalMs, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async IAsyncEnumerable<PlatformStatsResponse> StreamPlatformStatsAsync(int intervalMs, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         while (!cancellationToken.IsCancellationRequested)
         {
-            var reply = new PlatformStatsReply();
+            var reply = new PlatformStatsResponse();
 
             try
             {

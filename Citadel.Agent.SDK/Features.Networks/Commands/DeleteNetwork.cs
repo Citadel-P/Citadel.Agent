@@ -8,7 +8,7 @@ using SDK.Helpers;
 
 namespace SDK.Features.Networks.Commands;
 
-public sealed record DeleteNetwork(string[] Ids) : ICommand<Result<DeleteNetworkReply>>
+public sealed record DeleteNetwork(string[] Ids) : ICommand<Result<DeleteNetworkResponse>>
 {
     internal class Validator : AbstractValidator<DeleteNetwork>
     {
@@ -19,9 +19,9 @@ public sealed record DeleteNetwork(string[] Ids) : ICommand<Result<DeleteNetwork
     }
 }
 
-internal class DeleteNetworkHandler(IDockerClient dockerClient) : ICommandHandler<DeleteNetwork, Result<DeleteNetworkReply>>
+internal class DeleteNetworkHandler(IDockerClient dockerClient) : ICommandHandler<DeleteNetwork, Result<DeleteNetworkResponse>>
 {
-    public async ValueTask<Result<DeleteNetworkReply>> Handle(DeleteNetwork command, CancellationToken cancellationToken)
+    public async ValueTask<Result<DeleteNetworkResponse>> Handle(DeleteNetwork command, CancellationToken cancellationToken)
     {
         try
         {
@@ -37,15 +37,15 @@ internal class DeleteNetworkHandler(IDockerClient dockerClient) : ICommandHandle
                 });
             }
                 
-            return new DeleteNetworkReply();
+            return new DeleteNetworkResponse();
         }
         catch (ApiException ex)
         {
-            return ex.ToError<DeleteNetworkReply>();
+            return ex.ToError<DeleteNetworkResponse>();
         }
         catch (Exception ex)
         {
-            return Result.Failure<DeleteNetworkReply>(ex.Message);
+            return Result.Failure<DeleteNetworkResponse>(ex.Message);
         }
     }
 }

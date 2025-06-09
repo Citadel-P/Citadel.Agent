@@ -8,11 +8,11 @@ using SDK.Serializer;
 
 namespace SDK.Features.Volumes.Queries;
 
-public sealed record ListVolumes(bool? Dangling = null, string Driver = null, string Name = null) : IQuery<Result<ListVolumeReply>>;
+public sealed record ListVolumes(bool? Dangling = null, string Driver = null, string Name = null) : IQuery<Result<ListVolumeResponse>>;
 
-internal class ListVolumesHandler(IDockerClient dockerClient) : IQueryHandler<ListVolumes, Result<ListVolumeReply>>
+internal class ListVolumesHandler(IDockerClient dockerClient) : IQueryHandler<ListVolumes, Result<ListVolumeResponse>>
 {
-    public async ValueTask<Result<ListVolumeReply>> Handle(ListVolumes query, CancellationToken cancellationToken)
+    public async ValueTask<Result<ListVolumeResponse>> Handle(ListVolumes query, CancellationToken cancellationToken)
     {
         try
         {
@@ -34,11 +34,11 @@ internal class ListVolumesHandler(IDockerClient dockerClient) : IQueryHandler<Li
         }
         catch (ApiException ex)
         {
-            return ex.ToError<ListVolumeReply>();
+            return ex.ToError<ListVolumeResponse>();
         }
         catch (Exception ex)
         {
-            return Result.Failure<ListVolumeReply>(ex.Message);
+            return Result.Failure<ListVolumeResponse>(ex.Message);
         }
     }
 
@@ -67,17 +67,17 @@ internal class ListVolumesHandler(IDockerClient dockerClient) : IQueryHandler<Li
 
 internal static partial class MappingExtensions
 {
-    public static ListVolumeReply Map(this ICollection<Volume> volumes)
+    public static ListVolumeResponse Map(this ICollection<Volume> volumes)
     {
-        return new ListVolumeReply
+        return new ListVolumeResponse
         {
             Volumes = { volumes.Select(Map) }
         };    
     }
 
-    public static VolumeReply Map(this Volume volume)
+    public static VolumeResponse Map(this Volume volume)
     {
-        return new VolumeReply
+        return new VolumeResponse
         {
             Name = volume.Name,
             Driver = volume.Driver,

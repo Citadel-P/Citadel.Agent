@@ -11,7 +11,7 @@ namespace SDK.Services;
 
 public interface IMonitorEventsService
 {
-    IAsyncEnumerable<DaemonEventReply> StreamEvents(CancellationToken cancellationToken);
+    IAsyncEnumerable<DaemonEventResponse> StreamEvents(CancellationToken cancellationToken);
 }
 
 internal class MonitorEventsService(
@@ -20,7 +20,7 @@ internal class MonitorEventsService(
     IStreamUtilService streamUtilService,
     ICacheService cacheService) : IMonitorEventsService
 {
-    public async IAsyncEnumerable<DaemonEventReply> StreamEvents([EnumeratorCancellation] CancellationToken cancellationToken)
+    public async IAsyncEnumerable<DaemonEventResponse> StreamEvents([EnumeratorCancellation] CancellationToken cancellationToken)
     {
         var tsc = dockerClient.SystemEvents(null, null, null, cancellationToken);
         var events = streamUtilService.MonitorStreamForMessagesAsync<EventMessage>(tsc, MonitorEventsJsonContext.Default.EventMessage, cancellationToken);
@@ -34,7 +34,7 @@ internal class MonitorEventsService(
         }
     }
 
-    private async Task<DaemonEventReply> GetEvent(EventMessage message, CancellationToken cancellationToken)
+    private async Task<DaemonEventResponse> GetEvent(EventMessage message, CancellationToken cancellationToken)
     {
         if (message == null)
             return null;
@@ -49,7 +49,7 @@ internal class MonitorEventsService(
     private static bool IsContainerOffline(string action)
         => action == "stop" || action == "pause" || action == "destroy" || action == "create";
 
-    private async Task<DaemonEventReply> GetContainerEvent(EventMessage @event, CancellationToken cancellationToken)
+    private async Task<DaemonEventResponse> GetContainerEvent(EventMessage @event, CancellationToken cancellationToken)
     {
         if (@event.Action == "kill" || @event.Action == "die" || @event.Action.StartsWith("exec_"))
             return null;
@@ -82,7 +82,7 @@ internal class MonitorEventsService(
             TxBytes = containerStat.TxBytes
         };
 
-        return new DaemonEventReply()
+        return new DaemonEventResponse()
         {
             Id = await cacheService.GetDaemonId(cancellationToken),
             Action = @event.Action,

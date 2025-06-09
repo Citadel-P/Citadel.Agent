@@ -5,10 +5,10 @@ using SDK.Services;
 
 namespace SDK.Features.System.Queries;
 
-public sealed record GetPlatformInfo : IQuery<Result<PlatformInfoMessage>>;
+public sealed record GetPlatformInfo : IQuery<Result<PlatformInfoResponse>>;
 
-internal sealed class GetPlatformInfoHandler(IPlatformService platformService) : IQueryHandler<GetPlatformInfo, Result<PlatformInfoMessage>>
+internal sealed class GetPlatformInfoHandler(IPlatformService platformService) : IQueryHandler<GetPlatformInfo, Result<PlatformInfoResponse>>
 {
-    public async ValueTask<Result<PlatformInfoMessage>> Handle(GetPlatformInfo query, CancellationToken cancellationToken)
+    public async ValueTask<Result<PlatformInfoResponse>> Handle(GetPlatformInfo query, CancellationToken cancellationToken)
         => await platformService.GetPlatformInfo(cancellationToken);
 }

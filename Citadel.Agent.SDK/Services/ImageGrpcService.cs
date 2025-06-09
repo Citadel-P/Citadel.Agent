@@ -14,13 +14,13 @@ namespace SDK.Services;
 /// </summary>
 internal class ImageGrpcService(IMediator mediator, ILogger<ImageGrpcService> logger) : ImageService.ImageServiceBase
 {
-    public override async Task<ListImageResponse> List(ListImagesMessage request, ServerCallContext context)
+    public override async Task<ListImageResponse> List(ListImagesRequest request, ServerCallContext context)
     {
         var reply = await mediator.Send(new ListImages(), context.CancellationToken);
         return GrpcEndpointHandlers.HandleResult(reply, ImageMapper.Map);
     }
 
-    public override async Task Pull(PullImageMessage request, IServerStreamWriter<PullImageReply> responseStream, ServerCallContext context)
+    public override async Task Pull(PullImageRequest request, IServerStreamWriter<PullImageResponse> responseStream, ServerCallContext context)
     {
         try
         {
@@ -34,17 +34,17 @@ internal class ImageGrpcService(IMediator mediator, ILogger<ImageGrpcService> lo
         catch (Exception ex)
         {
             logger.LogError(ex, "{Message}", ex.Message);
-            await responseStream.WriteAsync(new PullImageReply { ErrorMessage = ex.Message }, context.CancellationToken);
+            await responseStream.WriteAsync(new PullImageResponse { ErrorMessage = ex.Message }, context.CancellationToken);
         }
     }
 
-    public override async Task<DeleteImagesReply> Delete(DeleteImageMessage request, ServerCallContext context)
+    public override async Task<DeleteImageResponse> Delete(DeleteImageRequest request, ServerCallContext context)
     {
         var reply = await mediator.Send(new DeleteImages([.. request.Ids], request.Force, request.Noprune), context.CancellationToken);
         return GrpcEndpointHandlers.HandleResult(reply, v => v);
     }
 
-    public override async Task<InspectImageReply> Inspect(InspectImageMessage request, ServerCallContext context)
+    public override async Task<InspectImageResponse> Inspect(InspectImageRequest request, ServerCallContext context)
     {
         var response = await mediator.Send(new InspectImage(request.Id), context.CancellationToken);
         return GrpcEndpointHandlers.HandleResult(response, v => v);

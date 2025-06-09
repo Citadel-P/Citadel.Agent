@@ -10,7 +10,7 @@ using static Hosting.Common.Validators;
 
 namespace SDK.Features.Networks.Commands;
 
-public sealed record CreateNetwork(CreateNetworkMessage CreateNetworkMessage) : ICommand<Result<CreateNetworkReply>>
+public sealed record CreateNetwork(CreateNetworkRequest CreateNetworkMessage) : ICommand<Result<CreateNetworkResponse>>
 {
     internal class Validator : AbstractValidator<CreateNetwork>
     {
@@ -20,7 +20,7 @@ public sealed record CreateNetwork(CreateNetworkMessage CreateNetworkMessage) : 
         public Validator() 
             => RuleFor(s => s.CreateNetworkMessage).SetValidator(new CreateNetworkMessageValidator());
         
-        internal sealed class CreateNetworkMessageValidator : AbstractValidator<CreateNetworkMessage>
+        internal sealed class CreateNetworkMessageValidator : AbstractValidator<CreateNetworkRequest>
         {
             public CreateNetworkMessageValidator()
             {
@@ -115,9 +115,9 @@ public sealed record CreateNetwork(CreateNetworkMessage CreateNetworkMessage) : 
     }
 }
 
-internal sealed class CreateNetworkHandler(IDockerClient dockerClient) : ICommandHandler<CreateNetwork, Result<CreateNetworkReply>>
+internal sealed class CreateNetworkHandler(IDockerClient dockerClient) : ICommandHandler<CreateNetwork, Result<CreateNetworkResponse>>
 {
-    public async ValueTask<Result<CreateNetworkReply>> Handle(CreateNetwork command, CancellationToken cancellationToken)
+    public async ValueTask<Result<CreateNetworkResponse>> Handle(CreateNetwork command, CancellationToken cancellationToken)
     {
         try
         {
@@ -151,18 +151,18 @@ internal sealed class CreateNetworkHandler(IDockerClient dockerClient) : IComman
             };
 
             var network = await dockerClient.NetworkCreate(request, cancellationToken);
-            return new CreateNetworkReply()
+            return new CreateNetworkResponse()
             {
                 Id = network.Id
             };
         }
         catch (ApiException ex)
         {
-            return ex.ToError<CreateNetworkReply>();
+            return ex.ToError<CreateNetworkResponse>();
         }
         catch (Exception ex)
         {
-            return Result.Failure<CreateNetworkReply>(new InternalServerError(ex.Message));
+            return Result.Failure<CreateNetworkResponse>(new InternalServerError(ex.Message));
         }
     }
 }

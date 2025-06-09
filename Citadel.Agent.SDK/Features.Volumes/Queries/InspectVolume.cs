@@ -6,11 +6,11 @@ using SDK.Serializer;
 
 namespace SDK.Features.Volumes.Queries;
 
-public sealed record InspectVolume(string Name) : IQuery<Result<VolumeReply>>;
+public sealed record InspectVolume(string Name) : IQuery<Result<VolumeResponse>>;
 
-internal sealed class InspectVolumeHandler(IDockerClient dockerClient) : IQueryHandler<InspectVolume, Result<VolumeReply>>
+internal sealed class InspectVolumeHandler(IDockerClient dockerClient) : IQueryHandler<InspectVolume, Result<VolumeResponse>>
 {
-    public async ValueTask<Result<VolumeReply>> Handle(InspectVolume query, CancellationToken cancellationToken)
+    public async ValueTask<Result<VolumeResponse>> Handle(InspectVolume query, CancellationToken cancellationToken)
     {
         try
         {
@@ -20,7 +20,7 @@ internal sealed class InspectVolumeHandler(IDockerClient dockerClient) : IQueryH
         }
         catch (Exception ex)
         {
-            return Result.Failure<VolumeReply>(ex.Message);
+            return Result.Failure<VolumeResponse>(ex.Message);
         }
     }
 
@@ -39,9 +39,9 @@ internal sealed class InspectVolumeHandler(IDockerClient dockerClient) : IQueryH
 
 internal static partial class MappingExtensions
 {
-    public static VolumeReply MapInspect(this Volume volume, bool inUse)
+    public static VolumeResponse MapInspect(this Volume volume, bool inUse)
     {
-        return new VolumeReply
+        return new VolumeResponse
         {
             InUse = inUse,
             Name = volume.Name,

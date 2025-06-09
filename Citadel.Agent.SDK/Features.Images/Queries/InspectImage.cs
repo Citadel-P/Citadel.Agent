@@ -9,7 +9,7 @@ using static Citadel.Agent.Images.V1.ConfigMessage.Types;
 
 namespace SDK.Features.Images.Queries;
 
-public sealed record InspectImage (string Id) : IQuery<Result<InspectImageReply>>
+public sealed record InspectImage (string Id) : IQuery<Result<InspectImageResponse>>
 {
     internal class Validator : AbstractValidator<InspectImage>
     {
@@ -20,9 +20,9 @@ public sealed record InspectImage (string Id) : IQuery<Result<InspectImageReply>
     }
 }
 
-internal class InspectImageHandler(IDockerClient dockerClient) : IQueryHandler<InspectImage, Result<InspectImageReply>>
+internal class InspectImageHandler(IDockerClient dockerClient) : IQueryHandler<InspectImage, Result<InspectImageResponse>>
 {
-    public async ValueTask<Result<InspectImageReply>> Handle(InspectImage query, CancellationToken cancellationToken)
+    public async ValueTask<Result<InspectImageResponse>> Handle(InspectImage query, CancellationToken cancellationToken)
     {
         try
         {
@@ -31,20 +31,20 @@ internal class InspectImageHandler(IDockerClient dockerClient) : IQueryHandler<I
         }
         catch (ApiException ex)
         {
-            return ex.ToError<InspectImageReply>();
+            return ex.ToError<InspectImageResponse>();
         }
         catch (Exception ex)
         {
-            return Result.Failure<InspectImageReply>(ex.Message);
+            return Result.Failure<InspectImageResponse>(ex.Message);
         }
     }
 }
 
 internal static partial class MappingExtensions
 {
-    public static InspectImageReply MapInspect(this ImageInspect image)
+    public static InspectImageResponse MapInspect(this ImageInspect image)
     {
-        return new InspectImageReply
+        return new InspectImageResponse
         {
             Id = image.Id ?? "",
             Descriptor_ = image.Descriptor?.Map() ?? new DescriptorMessage(),

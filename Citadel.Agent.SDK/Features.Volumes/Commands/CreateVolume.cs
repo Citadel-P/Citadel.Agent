@@ -9,14 +9,14 @@ using static Hosting.Common.Validators;
 
 namespace SDK.Features.Volumes.Commands;
 
-public sealed record CreateVolume(CreateVolumeMessage CreateVolumeMessage) : ICommand<Result<VolumeReply>>
+public sealed record CreateVolume(CreateVolumeRequest CreateVolumeMessage) : ICommand<Result<VolumeResponse>>
 {
     internal class Validator : AbstractValidator<CreateVolume>
     {
         public Validator()
             => RuleFor(s => s.CreateVolumeMessage).SetValidator(new CreateVolumeMessageValidator());
 
-        internal sealed class CreateVolumeMessageValidator : AbstractValidator<CreateVolumeMessage>
+        internal sealed class CreateVolumeMessageValidator : AbstractValidator<CreateVolumeRequest>
         {
             public CreateVolumeMessageValidator()
             {
@@ -40,9 +40,9 @@ public sealed record CreateVolume(CreateVolumeMessage CreateVolumeMessage) : ICo
     }
 }
 
-internal sealed class CreateVolumeHandler(IDockerClient dockerClient) : ICommandHandler<CreateVolume, Result<VolumeReply>>
+internal sealed class CreateVolumeHandler(IDockerClient dockerClient) : ICommandHandler<CreateVolume, Result<VolumeResponse>>
 {
-    public async ValueTask<Result<VolumeReply>> Handle(CreateVolume command, CancellationToken cancellationToken)
+    public async ValueTask<Result<VolumeResponse>> Handle(CreateVolume command, CancellationToken cancellationToken)
     {
         try
         {
@@ -58,11 +58,11 @@ internal sealed class CreateVolumeHandler(IDockerClient dockerClient) : ICommand
         }
         catch (ApiException ex)
         {
-            return ex.ToError<VolumeReply>();
+            return ex.ToError<VolumeResponse>();
         }
         catch (Exception ex)
         {
-            return Result.Failure<VolumeReply>(ex.Message);
+            return Result.Failure<VolumeResponse>(ex.Message);
         }
     }
 }

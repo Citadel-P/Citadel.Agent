@@ -12,7 +12,7 @@ public sealed record class PullImageStream(
     string FromSrc,
     string Repo,
     string Auth,
-    string Tag = null, IEnumerable<string> Changes = null) : IStreamCommand<PullImageReply>
+    string Tag = null, IEnumerable<string> Changes = null) : IStreamCommand<PullImageResponse>
 {
     internal class Validator : AbstractValidator<PullImageStream>
     {
@@ -26,10 +26,10 @@ public sealed record class PullImageStream(
     }
 }
 
-internal sealed class PullImageStreamHandler(IDockerClient dockerClient, IStreamUtilService streamUtilService) : IStreamCommandHandler<PullImageStream, PullImageReply>
+internal sealed class PullImageStreamHandler(IDockerClient dockerClient, IStreamUtilService streamUtilService) : IStreamCommandHandler<PullImageStream, PullImageResponse>
 {
 
-    public async IAsyncEnumerable<PullImageReply> Handle(PullImageStream command, [EnumeratorCancellation] CancellationToken cancellationToken)
+    public async IAsyncEnumerable<PullImageResponse> Handle(PullImageStream command, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         var stream = dockerClient.ImageCreate(command.FromImage, command.FromSrc, command.Repo, command.Tag, null, command.Changes, "", null, command.Auth, cancellationToken);
         await foreach (var message in streamUtilService.MonitorStreamForMessagesAsync<JSONMessage>(stream, PullImageJsonContext.Default.JSONMessage, cancellationToken))
@@ -41,9 +41,9 @@ internal sealed class PullImageStreamHandler(IDockerClient dockerClient, IStream
 
 internal static partial class Mapper
 {
-    internal static PullImageReply Map(this JSONMessage message)
+    internal static PullImageResponse Map(this JSONMessage message)
     {
-        return new PullImageReply()
+        return new PullImageResponse()
         {
             Id = message.ID,
             From = message.From,

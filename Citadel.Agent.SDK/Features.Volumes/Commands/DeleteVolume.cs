@@ -6,11 +6,11 @@ using SDK.Helpers;
 
 namespace SDK.Features.Volumes.Commands;
 
-public sealed record class DeleteVolume (string[] Names, bool Force) : ICommand<Result<RemoveVolumeReply>>;
+public sealed record class DeleteVolume (string[] Names, bool Force) : ICommand<Result<RemoveVolumeResponse>>;
 
-internal class DeleteVolumeHandler(IDockerClient dockerClient) : ICommandHandler<DeleteVolume, Result<RemoveVolumeReply>>
+internal class DeleteVolumeHandler(IDockerClient dockerClient) : ICommandHandler<DeleteVolume, Result<RemoveVolumeResponse>>
 {
-    public async ValueTask<Result<RemoveVolumeReply>> Handle(DeleteVolume command, CancellationToken cancellationToken)
+    public async ValueTask<Result<RemoveVolumeResponse>> Handle(DeleteVolume command, CancellationToken cancellationToken)
     {
         try
         {
@@ -26,15 +26,15 @@ internal class DeleteVolumeHandler(IDockerClient dockerClient) : ICommandHandler
                 });
             }
 
-            return new RemoveVolumeReply();
+            return new RemoveVolumeResponse();
         }
         catch (ApiException ex)
         {
-            return ex.ToError<RemoveVolumeReply>();
+            return ex.ToError<RemoveVolumeResponse>();
         }
         catch (Exception ex)
         {
-            return Result.Failure<RemoveVolumeReply>(ex.Message);
+            return Result.Failure<RemoveVolumeResponse>(ex.Message);
         }
     }
 }
