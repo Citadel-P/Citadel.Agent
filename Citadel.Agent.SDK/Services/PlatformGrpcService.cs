@@ -14,7 +14,7 @@ internal class PlatformGrpcService(
     IPlatformService systemInfoService,
     ILogger<PlatformGrpcService> logger) : Citadel.Agent.Platforms.V1.PlatformService.PlatformServiceBase
 {
-    public override async Task<PlatformInfoResponse> ListPlatformInfo(Empty request, ServerCallContext context)
+    public override async Task<PlatformInfoResponse> GetPlatformInfo(Empty request, ServerCallContext context)
     {
         var result = await systemInfoService.GetPlatformInfo(context.CancellationToken);
         return GrpcEndpointHandlers.HandleResult(result, v => v);

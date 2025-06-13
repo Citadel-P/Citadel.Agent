@@ -8,11 +8,11 @@ using SDK.Features.Volumes.Queries;
 namespace SDK.Services;
 
 /// <summary>
-/// Grpc service to manage docker volumes
+/// gRPC service to manage Docker volumes
 /// </summary>
 internal class VolumeGrpcService(IMediator mediator) : VolumeService.VolumeServiceBase
 {
-    public override async Task<ListVolumeResponse> List(ListVolumeRequest request, ServerCallContext context)
+    public override async Task<ListVolumesResponse> List(ListVolumesRequest request, ServerCallContext context)
     {
         var reply = await mediator.Send(new ListVolumes(request.Dangling, request.Driver, request.Name), context.CancellationToken);
         return GrpcEndpointHandlers.HandleResult(reply, v => v);

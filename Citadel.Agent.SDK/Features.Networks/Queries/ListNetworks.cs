@@ -8,7 +8,7 @@ using SDK.Serializer;
 
 namespace SDK.Features.Networks.Queries;
 
-public sealed record ListNetworks(bool? Dangling = null, string Driver = null, string Id = null, string Name = null) : IQuery<Result<ListNetworksResponse>>;
+public sealed record ListNetworks(bool? Dangling = null, string? Driver = null, string? Id = null, string? Name = null) : IQuery<Result<ListNetworksResponse>>;
 
 internal sealed class ListNetworksHandler(IDockerClient dockerClient) : IQueryHandler<ListNetworks, Result<ListNetworksResponse>>
 {
@@ -37,7 +37,7 @@ internal sealed class ListNetworksHandler(IDockerClient dockerClient) : IQueryHa
         }
     }
 
-    private async Task UpdateNetworkUsageStatus(NetworkRequest[] networkMessages, CancellationToken cancellationToken)
+    private async Task UpdateNetworkUsageStatus(Citadel.Agent.Networks.V1.Network[] networkMessages, CancellationToken cancellationToken)
     {
         DefaultParallelOptions.CancellationToken = cancellationToken ;
         await Parallel.ForEachAsync(networkMessages, DefaultParallelOptions, async (network, ct) =>
@@ -77,12 +77,12 @@ internal sealed class ListNetworksHandler(IDockerClient dockerClient) : IQueryHa
 
 internal static partial class MappingExtensions
 {
-    public static List<NetworkRequest> Map(this ICollection<Network> networks)
+    public static List<Citadel.Agent.Networks.V1.Network> Map(this ICollection<Network> networks)
         => [.. networks.Select(Map)];
 
-    public static NetworkRequest Map(this Network network)
+    public static Citadel.Agent.Networks.V1.Network Map(this Network network)
     {
-        return new NetworkRequest
+        return new Citadel.Agent.Networks.V1.Network
         {
             Id = network.Id,
             Name = network.Name,

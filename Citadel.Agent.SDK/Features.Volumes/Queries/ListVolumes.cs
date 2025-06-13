@@ -8,11 +8,11 @@ using SDK.Serializer;
 
 namespace SDK.Features.Volumes.Queries;
 
-public sealed record ListVolumes(bool? Dangling = null, string Driver = null, string Name = null) : IQuery<Result<ListVolumeResponse>>;
+public sealed record ListVolumes(bool? Dangling = null, string Driver = null, string Name = null) : IQuery<Result<ListVolumesResponse>>;
 
-internal class ListVolumesHandler(IDockerClient dockerClient) : IQueryHandler<ListVolumes, Result<ListVolumeResponse>>
+internal class ListVolumesHandler(IDockerClient dockerClient) : IQueryHandler<ListVolumes, Result<ListVolumesResponse>>
 {
-    public async ValueTask<Result<ListVolumeResponse>> Handle(ListVolumes query, CancellationToken cancellationToken)
+    public async ValueTask<Result<ListVolumesResponse>> Handle(ListVolumes query, CancellationToken cancellationToken)
     {
         try
         {
@@ -34,11 +34,11 @@ internal class ListVolumesHandler(IDockerClient dockerClient) : IQueryHandler<Li
         }
         catch (ApiException ex)
         {
-            return ex.ToError<ListVolumeResponse>();
+            return ex.ToError<ListVolumesResponse>();
         }
         catch (Exception ex)
         {
-            return Result.Failure<ListVolumeResponse>(ex.Message);
+            return Result.Failure<ListVolumesResponse>(ex.Message);
         }
     }
 
@@ -67,9 +67,9 @@ internal class ListVolumesHandler(IDockerClient dockerClient) : IQueryHandler<Li
 
 internal static partial class MappingExtensions
 {
-    public static ListVolumeResponse Map(this ICollection<Volume> volumes)
+    public static ListVolumesResponse Map(this ICollection<Volume> volumes)
     {
-        return new ListVolumeResponse
+        return new ListVolumesResponse
         {
             Volumes = { volumes.Select(Map) }
         };    
