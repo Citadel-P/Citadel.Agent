@@ -1,6 +1,5 @@
 using Hosting;
 using Hosting.Common;
-using Microsoft.AspNetCore.Http.Json;
 using SDK;
 
 internal class Program
@@ -10,8 +9,7 @@ internal class Program
         CitadelWebApplicationBuilder.Create(args, new CitadelWebApplicationOptions()
         {
             Configure = Configure,
-            WithServices = WithServices,
-            WithAdditionalJsonOptions = AdditionalJsonOptions
+            WithServices = WithServices
         });
 
         // Adds services to the container.
@@ -33,11 +31,6 @@ internal class Program
 
             app.UseSdkModule();
             app.MapHealthChecks("/health", HealthCheck.GetHealthCheckOptions());
-        }
-
-        void AdditionalJsonOptions(JsonOptions options)
-        {
-            //SDKContext.RegisterContexts(options.SerializerOptions.TypeInfoResolverChain);
         }
     }
 }
