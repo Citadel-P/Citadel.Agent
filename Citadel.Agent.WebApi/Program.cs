@@ -1,6 +1,6 @@
 using Hosting;
 using Hosting.Common;
-using SDK;
+using Application;
 
 internal class Program
 {
@@ -12,7 +12,6 @@ internal class Program
             WithServices = WithServices
         });
 
-        // Adds services to the container.
         void WithServices(WebApplicationBuilder builder)
         {
             builder.Services
@@ -21,14 +20,8 @@ internal class Program
                 .AddHealthChecks();
         }
 
-        // Configures the HTTP request pipeline.
         void Configure(WebApplication app)
         {
-            if (app.Environment.IsDevelopment())
-            {
-
-            }
-
             app.UseSdkModule();
             app.MapHealthChecks("/health", HealthCheck.GetHealthCheckOptions());
         }
