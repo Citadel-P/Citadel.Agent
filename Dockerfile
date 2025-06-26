@@ -16,6 +16,7 @@ COPY ["Citadel.Agent.WebApi/Citadel.Agent.WebApi.csproj", "Citadel.Agent.WebApi/
 COPY ["Citadel.Agent.SDK/Citadel.Agent.SDK.csproj", "Citadel.Agent.SDK/"]
 COPY ["Citadel.Contracts/Citadel.Hosting/Citadel.Hosting.csproj", "Citadel.Contracts/Citadel.Hosting/"]
 COPY ["Citadel.Contracts/Citadel.Hosting.Common/Citadel.Hosting.Common.csproj", "Citadel.Contracts/Citadel.Hosting.Common/"]
+COPY ["Citadel.Contracts/Citadel.Hosting.DockerClient/Citadel.Hosting.DockerClient.csproj", "Citadel.Contracts/Citadel.Hosting.DockerClient/"]
 RUN dotnet restore "./Citadel.Agent.WebApi/Citadel.Agent.WebApi.csproj"
 COPY . .
 WORKDIR "/src/Citadel.Agent.WebApi"
