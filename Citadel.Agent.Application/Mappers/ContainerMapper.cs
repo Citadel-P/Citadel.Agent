@@ -279,7 +279,7 @@ public static partial class ContainerMapper
             MaximumRetryCount = restartPolicy.MaximumRetryCount,
             Name = restartPolicy.Name?.ToString()
         };
-    public static  Citadel.Agent.Common.V1.GraphDriverData Map(this DriverData graphDriverData)
+    public static  GraphDriverData Map(this DriverData graphDriverData)
         => new()
         {
             Data = { graphDriverData.Data ?? new Dictionary<string, string>() },

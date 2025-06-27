@@ -1,5 +1,8 @@
 ﻿using Citadel.Agent.Images.V1;
 using Hosting.DockerClient;
+using Hosting.DockerClient.HttpClient;
+using Hosting.DockerClient.Models.Images;
+using static Citadel.Agent.Images.V1.ConfigMessage.Types;
 
 namespace Application.Mappers;
 
@@ -19,4 +22,220 @@ internal static class ImageMapper
         Containers = imageSummary.Containers,
         Labels = { imageSummary.Labels ?? new Dictionary<string, string>() }
     };
+
+    public static DeleteImageResponse Map(this DeleteImageResult result)
+    {
+        return new DeleteImageResponse
+        {
+            Items = 
+            { 
+                result.Items.Select(s => new DeleteImageResponseItem
+                {
+                     Result = 
+                     { 
+                         new Dictionary<string, string>
+                         {
+                             ["Deleted"] = s.Result.TryGetValue("Deleted", out var deleted) ? deleted : string.Empty,
+                             ["Untagged"] = s.Result.TryGetValue("Untagged", out var untagged) ? untagged : string.Empty
+                         }
+                     }
+                }).ToList() 
+            }
+
+        };
+    }
+
+    internal static PullImageResponse Map(this JSONMessage message)
+    {
+        return new PullImageResponse()
+        {
+            Id = message.ID,
+            From = message.From,
+            Progress = message.Progress?.Map(),
+            Error = message.Error?.Map(),
+            ErrorMessage = message.ErrorMessage,
+            Stream = message.Stream,
+            Status = message.Status,
+            ProgressMessage = message.ProgressMessage,
+        };
+    }
+
+    internal static JSONProgressReply Map(this JSONProgress progress)
+    {
+        return new JSONProgressReply()
+        {
+            Current = progress.Current,
+            Start = progress.Start,
+            Total = progress.Total,
+            Units = progress.Units,
+        };
+    }
+
+    internal static JSONErrorReply Map(this JSONError message)
+    {
+        return new JSONErrorReply()
+        {
+            Code = message.Code,
+            Message = message.Message,
+        };
+    }
+
+    public static InspectImageResponse Map(this ImageInspect image)
+    {
+        return new InspectImageResponse
+        {
+            Id = image.Id ?? "",
+            Descriptor_ = image.Descriptor?.Map() ?? new DescriptorMessage(),
+            Manifests = { image.Manifests?.Select(m => m.Map()) ?? [] },
+            RepoTags = { image.RepoTags ?? [] },
+            RepoDigests = { image.RepoDigests ?? [] },
+            Parent = image.Parent ?? "",
+            Comment = image.Comment ?? "",
+            Created = image.Created ?? "",
+            DockerVersion = image.DockerVersion ?? "",
+            Author = image.Author ?? "",
+            Config = image.Config?.Map() ?? new ConfigMessage(),
+            Architecture = image.Architecture ?? "",
+            Variant = image.Variant ?? "",
+            Os = image.Os ?? "",
+            OsVersion = image.OsVersion ?? "",
+            Size = image.Size ?? 0,
+            VirtualSize = image.VirtualSize ?? 0,
+            GraphDriver = image.GraphDriver?.MapDriver() ?? new GraphDriverMessage(),
+            RootFS = image.RootFS?.Map() ?? new RootFSMessage(),
+            Metadata = image.Metadata?.Map() ?? new MetadataMessage()
+        };
+    }
+
+    public static ManifestMessage Map(this ImageManifestSummary imageManifest)
+    {
+        return new ManifestMessage()
+        {
+            Id = imageManifest.ID ?? "",
+            Available = imageManifest.Available,
+            Kind = imageManifest.Kind.ToString(),
+            Descriptor_ = imageManifest.Descriptor?.Map() ?? new DescriptorMessage(),
+            AttestationData = imageManifest.AttestationData?.Map() ?? new AttestationDataMessage(),
+            //ImageData = imageManifest.ImageData?.Map() ?? new ImageDataMessage(),
+        };
+    }
+
+    public static AttestationDataMessage Map(this AttestationData attestationData)
+    {
+        return new AttestationDataMessage
+        {
+            For = attestationData.For ?? "",
+        };
+    }
+
+    public static DescriptorMessage Map(this OCIDescriptor descriptor)
+    {
+        if (descriptor == null) return new DescriptorMessage();
+        return new DescriptorMessage
+        {
+            MediaType = descriptor.MediaType ?? "",
+            Digest = descriptor.Digest ?? "",
+            Size = descriptor.Size ?? 0,
+            Urls = { descriptor.Urls?.Select(s => s.ToString()) ?? [] },
+            Annotations = { descriptor.Annotations ?? new Dictionary<string, string>() },
+            Data = descriptor.Data,
+            Platform = descriptor.Platform?.Map(),
+            ArtifactType = descriptor.ArtifactType ?? ""
+        };
+    }
+
+    public static PlatformDescriptorMessage Map(this OCIPlatform platform)
+    {
+        if (platform == null) return new PlatformDescriptorMessage();
+        return new PlatformDescriptorMessage
+        {
+            Architecture = platform.Architecture ?? "",
+            Os = platform.Os ?? "",
+            OsVersion = platform.OsVersion ?? "",
+            Variant = platform.Variant ?? "",
+            OsFeatures = { platform.OsFeatures ?? [] },
+        };
+    }
+    public static ConfigMessage Map(this ImageConfig config)
+    {
+        if (config == null) return new ConfigMessage();
+        return new ConfigMessage
+        {
+            Hostname = config.Hostname ?? "",
+            Domainname = config.Domainname ?? "",
+            User = config.User ?? "",
+            AttachStdin = config.AttachStdin ?? false,
+            AttachStdout = config.AttachStdout ?? false,
+            AttachStderr = config.AttachStderr ?? false,
+            ExposedPorts = { config.ExposedPorts?.ToDictionary(s => s.Key, s => new Empty()) ?? [] },
+            Tty = config.Tty ?? false,
+            OpenStdin = config.OpenStdin ?? false,
+            StdinOnce = config.StdinOnce ?? false,
+            Env = { config.Env ?? [] },
+            Cmd = { config.Cmd ?? [] },
+            Healthcheck = config.Healthcheck?.Map(),
+            ArgsEscaped = config.ArgsEscaped ?? false,
+            Image = config.Image ?? "",
+            Volumes = { config.Volumes?.ToDictionary(s => s.Key, s => new Empty()) ?? [] },
+            WorkingDir = config.WorkingDir ?? "",
+            Entrypoint = { config.Entrypoint ?? [] },
+            OnBuild = { config.OnBuild ?? [] },
+            Labels = { config.Labels ?? new Dictionary<string, string>() },
+            StopSignal = config.StopSignal ?? "",
+            Shell = { config.Shell ?? [] }
+        };
+    }
+
+    public static HealthcheckMessage Map(this HealthConfig health)
+    {
+        return new HealthcheckMessage()
+        {
+            Test = { health.Test ?? [] },
+            Interval = health.Interval ?? 0,
+            Timeout = health.Timeout ?? 0,
+            Retries = health.Retries ?? 0,
+            StartPeriod = health.StartPeriod ?? 0,
+            StartInterval = health.StartInterval ?? 0
+        };
+    }
+
+    public static GraphDriverMessage MapDriver(this DriverData driver)
+    {
+        if (driver == null) return new GraphDriverMessage();
+        return new GraphDriverMessage
+        {
+            Name = driver.Name ?? "",
+            Data = driver.Data?.Map() ?? new GraphDriverDataMessage()
+        };
+    }
+
+    public static GraphDriverDataMessage Map(this IDictionary<string, string> data)
+    {
+        if (data == null) return new GraphDriverDataMessage();
+        return new GraphDriverDataMessage
+        {
+            MergedDir = data.TryGetValue("MergedDir", out var mergedDir) ? mergedDir : "",
+            UpperDir = data.TryGetValue("UpperDir", out var upperDir) ? upperDir : "",
+            WorkDir = data.TryGetValue("WorkDir", out var workDir) ? workDir : ""
+        };
+    }
+
+    public static RootFSMessage Map(this RootFS root)
+    {
+        if (root == null) return new RootFSMessage();
+        return new RootFSMessage
+        {
+            Type = root.Type ?? "",
+            Layers = { root.Layers ?? [] }
+        };
+    }
+
+    public static MetadataMessage Map(this Metadata metadata)
+    {
+        if (metadata == null) return new MetadataMessage();
+        return new MetadataMessage
+        {
+            LastTagTime = metadata.LastTagTime ?? ""
+        };
+    }
 }
