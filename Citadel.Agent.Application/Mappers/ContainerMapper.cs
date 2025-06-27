@@ -1,9 +1,10 @@
-﻿using System.Net.Http.Headers;
-using Citadel.Agent.Common.V1;
+﻿using Citadel.Agent.Common.V1;
 using Citadel.Agent.Containers.V1;
+using Citadel.Agent.Platforms.V1;
 using Hosting.DockerClient;
 using Hosting.DockerClient.HttpClient;
 using Hosting.DockerClient.Models;
+using Hosting.DockerClient.Models.Containers;
 
 namespace Application.Mappers;
 
@@ -29,6 +30,18 @@ public static partial class ContainerMapper
             //Networks = container.Networks
         };
     }
+
+    public static ListContainersResponse Map(this IReadOnlyDictionary<string, ContainerResult> containers)
+        => new()
+        {
+            Containers = { containers.ToDictionary(s => s.Key, s => s.Value.Map()) }
+        };
+
+    public static Citadel.Agent.Containers.V1.ContainerStatsResponse Map(this IReadOnlyDictionary<string, ContainerStatResult> stats)
+        => new()
+        {
+            Containers = { stats.ToDictionary(s => s.Key, s => s.Value.Map()) }
+        };
 
     public static ContainerMessage Map(this ContainerResult container)
     {
@@ -69,21 +82,21 @@ public static partial class ContainerMapper
         };
     }
 
-    private static Citadel.Agent.Containers.V1.EventMessageType Map(this Hosting.DockerClient.EventMessageType type)
+    private static Citadel.Agent.Platforms.V1.EventMessageType Map(this Hosting.DockerClient.EventMessageType type)
     {
         return type switch
         {
-            Hosting.DockerClient.EventMessageType.Config => Citadel.Agent.Containers.V1.EventMessageType.Config,
-            Hosting.DockerClient.EventMessageType.Container => Citadel.Agent.Containers.V1.EventMessageType.Container,
-            Hosting.DockerClient.EventMessageType.Image => Citadel.Agent.Containers.V1.EventMessageType.Image,
-            Hosting.DockerClient.EventMessageType.Network => Citadel.Agent.Containers.V1.EventMessageType.Network,
-            Hosting.DockerClient.EventMessageType.Volume => Citadel.Agent.Containers.V1.EventMessageType.Volume,
-            Hosting.DockerClient.EventMessageType.Builder => Citadel.Agent.Containers.V1.EventMessageType.Builder,
-            Hosting.DockerClient.EventMessageType.Node => Citadel.Agent.Containers.V1.EventMessageType.Node,
-            Hosting.DockerClient.EventMessageType.Daemon => Citadel.Agent.Containers.V1.EventMessageType.Daemon,
-            Hosting.DockerClient.EventMessageType.Plugin => Citadel.Agent.Containers.V1.EventMessageType.Plugin,
-            Hosting.DockerClient.EventMessageType.Secret => Citadel.Agent.Containers.V1.EventMessageType.Secret,
-            Hosting.DockerClient.EventMessageType.Service => Citadel.Agent.Containers.V1.EventMessageType.Service,
+            Hosting.DockerClient.EventMessageType.Config => Citadel.Agent.Platforms.V1.EventMessageType.Config,
+            Hosting.DockerClient.EventMessageType.Container => Citadel.Agent.Platforms.V1.EventMessageType.Container,
+            Hosting.DockerClient.EventMessageType.Image => Citadel.Agent.Platforms.V1.EventMessageType.Image,
+            Hosting.DockerClient.EventMessageType.Network => Citadel.Agent.Platforms.V1.EventMessageType.Network,
+            Hosting.DockerClient.EventMessageType.Volume => Citadel.Agent.Platforms.V1.EventMessageType.Volume,
+            Hosting.DockerClient.EventMessageType.Builder => Citadel.Agent.Platforms.V1.EventMessageType.Builder,
+            Hosting.DockerClient.EventMessageType.Node => Citadel.Agent.Platforms.V1.EventMessageType.Node,
+            Hosting.DockerClient.EventMessageType.Daemon => Citadel.Agent.Platforms.V1.EventMessageType.Daemon,
+            Hosting.DockerClient.EventMessageType.Plugin => Citadel.Agent.Platforms.V1.EventMessageType.Plugin,
+            Hosting.DockerClient.EventMessageType.Secret => Citadel.Agent.Platforms.V1.EventMessageType.Secret,
+            Hosting.DockerClient.EventMessageType.Service => Citadel.Agent.Platforms.V1.EventMessageType.Service,
             _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Unknown event message type")
         };
     }

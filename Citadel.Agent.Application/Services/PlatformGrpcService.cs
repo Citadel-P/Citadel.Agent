@@ -3,38 +3,36 @@ using Citadel.Agent.Platforms.V1;
 using Google.Protobuf.WellKnownTypes;
 using Grpc.Core;
 using Hosting.Extensions;
-using Mediator;
 using Microsoft.Extensions.Logging;
-using Application.Features.System.Queries;
 using Hosting.DockerClient.Services;
 using Application.Mappers;
 
 namespace Application.Services;
 
 internal class PlatformGrpcService(
-    IMediator mediator, 
-    IPlatformService systemInfoService,
+    IPlatformService platformService,
+    IMonitorEventsService monitorEventsService,
     ILogger<PlatformGrpcService> logger) : PlatformService.PlatformServiceBase
 {
     public override async Task<PlatformInfoResponse> GetPlatformInfo(Empty request, ServerCallContext context)
     {
-        var result = await systemInfoService.GetPlatformInfo(context.CancellationToken);
+        var result = await platformService.GetPlatformInfo(context.CancellationToken);
         return GrpcEndpointHandlers.HandleResult(result, SystemInfoMapper.Map);
     }
 
     public override async Task<CheckHealthResponse> CheckHealth(Empty request, ServerCallContext context)
     {
-        var result = await mediator.Send(new HealthCheck(), context.CancellationToken);
-        return GrpcEndpointHandlers.HandleResult(result, v => v);
+        var result = await platformService.HealthCheck(context.CancellationToken);
+        return GrpcEndpointHandlers.HandleResult(result, SystemInfoMapper.Map);
     }
 
     public override async Task StreamPlatformStats(PlatformStatsRequest request, IServerStreamWriter<PlatformStatsResponse> responseStream, ServerCallContext context)
     {
         try
         {
-            await foreach (var platform in mediator.CreateStream(new StreamSystemStats(request.FetchIntervalMs), context.CancellationToken))
+            await foreach (var platform in platformService.StreamPlatformStatsAsync(request.FetchIntervalMs, context.CancellationToken))
             {
-                await responseStream.WriteAsync(platform, context.CancellationToken);
+                await responseStream.WriteAsync(platform.Map(), context.CancellationToken);
             }
         }
         catch (Exception ex)
@@ -47,6 +45,24 @@ internal class PlatformGrpcService(
             {
                 logger.LogError(ex, "{Message}", ex.Message);
             }
+        }
+    }
+
+    public override async Task StreamDaemonEvent(Empty request, IServerStreamWriter<DaemonEventResponse> responseStream, ServerCallContext context)
+    {
+        try
+        {
+            await foreach (var containerEvent in monitorEventsService.StreamEvents(context.CancellationToken))
+            {
+                if (containerEvent != null)
+                {
+                    await responseStream.WriteAsync(containerEvent.Map(), context.CancellationToken);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "{Message}", ex.Message);
         }
     }
 }

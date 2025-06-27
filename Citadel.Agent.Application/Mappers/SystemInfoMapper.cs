@@ -1,7 +1,7 @@
-﻿using Citadel.Agent.Common.V1;
-using Hosting.DockerClient;
-using Hosting.DockerClient.Models;
-
+﻿using Citadel.Agent.Platforms.V1;
+using Citadel.Agent.Common.V1;
+using Hosting.Common;
+using Hosting.DockerClient.Models.Platforms;
 namespace Application.Mappers;
 
 internal static class SystemInfoMapper
@@ -32,6 +32,9 @@ internal static class SystemInfoMapper
         };
     }
 
+    public static CheckHealthResponse Map(this HealthCheckResult response) 
+        => new () { Healthy = response.Healthy };
+
     public static SwarmInfoMessage Map(this SwarmInfoResult response)
     {
         return new SwarmInfoMessage()
@@ -55,6 +58,23 @@ internal static class SystemInfoMapper
             CpuUsage = response.CpuUsage,
             RxBytes = response.RxBytes,
             TxBytes = response.TxBytes
+        };
+    }
+
+    public static PlatformStatsResponse Map(this PlatformStreamResult platform)
+    {
+        return new PlatformStatsResponse
+        {
+            CpuCount = platform.CpuCount,
+            MemTotal = platform.MemoryTotal,
+            ImageCount = platform.ImageCount,
+            NetworkCount = platform.NetworkCount,
+            VolumeCount = platform.VolumeCount,
+            ContainerCount = platform.ContainerCount,
+            ContainersPaused = platform.ContainersPaused,
+            ContainersRunning = platform.ContainersRunning,
+            ContainersStopped = platform.ContainersStopped,
+            Stat = platform.PlatformStatistics?.Map() ?? new PlatformStatMessage()
         };
     }
 }
