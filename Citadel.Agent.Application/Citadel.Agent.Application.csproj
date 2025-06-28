@@ -27,7 +27,6 @@
 	<ItemGroup>
 		<ProjectReference Include="..\Citadel.Contracts\Citadel.Hosting.DockerClient\Citadel.Hosting.DockerClient.csproj" />
 		<ProjectReference Include="..\Citadel.Contracts\Citadel.Hosting\Citadel.Hosting.csproj" />
-		<ProjectReference Include="..\Citadel.Contracts\Citadel.SourceGen\Citadel.SourceGen.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
 	</ItemGroup>
 
 </Project>

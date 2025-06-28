@@ -4,7 +4,7 @@ using Hosting.Common;
 using Hosting.DockerClient.Models.Platforms;
 namespace Application.Mappers;
 
-internal static class SystemInfoMapper
+internal static class PlatformMappers
 {
     public static PlatformInfoResponse Map(this PlatformInfoResult response)
     {

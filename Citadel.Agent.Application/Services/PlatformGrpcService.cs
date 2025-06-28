@@ -17,13 +17,13 @@ internal class PlatformGrpcService(
     public override async Task<PlatformInfoResponse> GetPlatformInfo(Empty request, ServerCallContext context)
     {
         var result = await platformService.GetPlatformInfo(context.CancellationToken);
-        return GrpcEndpointHandlers.HandleResult(result, SystemInfoMapper.Map);
+        return GrpcEndpointHandlers.HandleResult(result, PlatformMappers.Map);
     }
 
     public override async Task<CheckHealthResponse> CheckHealth(Empty request, ServerCallContext context)
     {
         var result = await platformService.HealthCheck(context.CancellationToken);
-        return GrpcEndpointHandlers.HandleResult(result, SystemInfoMapper.Map);
+        return GrpcEndpointHandlers.HandleResult(result, PlatformMappers.Map);
     }
 
     public override async Task StreamPlatformStats(PlatformStatsRequest request, IServerStreamWriter<PlatformStatsResponse> responseStream, ServerCallContext context)

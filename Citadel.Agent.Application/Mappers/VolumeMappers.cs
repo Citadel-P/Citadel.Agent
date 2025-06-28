@@ -5,7 +5,7 @@ using LightResults;
 
 namespace Application.Mappers;
 
-internal static class VolumeMapper
+internal static class VolumeMappers
 {
     public static ListVolumesResponse Map(this ListVolumesResult result)
     {
@@ -140,5 +140,5 @@ internal static class VolumeMapper
         };
     }
 
-    public static RemoveVolumeResponse Map(this DeleteVolumeResult result) => new ();
+    public static RemoveVolumeResponse Map(this DeleteVolumeResult _) => new ();
 }

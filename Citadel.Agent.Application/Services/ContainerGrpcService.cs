@@ -23,7 +23,7 @@ internal class ContainerGrpcService(IContainerService containerService, ILogger<
 
         var command = new Hosting.DockerClient.Models.Containers.ListContainersCommand(request.All, request.Limit, request.Size, filters ?? []);
         var response = await containerService.ListContainersAsync(command, context.CancellationToken);
-        return GrpcEndpointHandlers.HandleResult(response, ContainerMapper.Map);
+        return GrpcEndpointHandlers.HandleResult(response, ContainerMappers.Map);
     }
 
     public override async Task<Empty> Start(ContainerIds request, ServerCallContext context)
@@ -71,7 +71,7 @@ internal class ContainerGrpcService(IContainerService containerService, ILogger<
     public override async Task<InspectContainerResponse> Inspect(InspectContainerRequest request, ServerCallContext context)
     {
         var result = await containerService.InspectAsync(request.ContainerId, context.CancellationToken);
-        return GrpcEndpointHandlers.HandleResult(result, ContainerMapper.Map);
+        return GrpcEndpointHandlers.HandleResult(result, ContainerMappers.Map);
     }
 
     public override async Task StreamContainerLogs(ContainerLogRequest request, IServerStreamWriter<ContainerLogResponse> responseStream, ServerCallContext context)

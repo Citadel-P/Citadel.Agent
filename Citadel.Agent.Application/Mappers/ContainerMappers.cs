@@ -3,12 +3,12 @@ using Citadel.Agent.Containers.V1;
 using Citadel.Agent.Platforms.V1;
 using Hosting.DockerClient;
 using Hosting.DockerClient.HttpClient;
-using Hosting.DockerClient.Models;
 using Hosting.DockerClient.Models.Containers;
+using Hosting.DockerClient.Models.Platforms;
 
 namespace Application.Mappers;
 
-public static partial class ContainerMapper
+internal static class ContainerMappers
 {
     public static IEnumerable<ContainerMessage> Map(this ICollection<ContainerSummary> containers)
     => containers.Select(Map);

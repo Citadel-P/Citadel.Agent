@@ -16,19 +16,19 @@ internal class ImageGrpcService(IImageService imageService, ILogger<ImageGrpcSer
     public override async Task<ListImageResponse> List(ListImagesRequest request, ServerCallContext context)
     {
         var result = await imageService.ListAsync(context.CancellationToken);
-        return GrpcEndpointHandlers.HandleResult(result, ImageMapper.Map);
+        return GrpcEndpointHandlers.HandleResult(result, ImageMappers.Map);
     }
 
     public override async Task<InspectImageResponse> Inspect(InspectImageRequest request, ServerCallContext context)
     {
         var response = await imageService.InspectAsync(request.Id, context.CancellationToken);
-        return GrpcEndpointHandlers.HandleResult(response, ImageMapper.Map);
+        return GrpcEndpointHandlers.HandleResult(response, ImageMappers.Map);
     }
 
     public override async Task<DeleteImageResponse> Delete(DeleteImageRequest request, ServerCallContext context)
     {
         var result = await imageService.DeleteAsync(new DeleteImageCommand([.. request.Ids], request.Force, request.Noprune), context.CancellationToken);
-        return GrpcEndpointHandlers.HandleResult(result, ImageMapper.Map);
+        return GrpcEndpointHandlers.HandleResult(result, ImageMappers.Map);
     }
 
     public override async Task Pull(PullImageRequest request, IServerStreamWriter<PullImageResponse> responseStream, ServerCallContext context)

@@ -6,7 +6,7 @@ using static Citadel.Agent.Images.V1.ConfigMessage.Types;
 
 namespace Application.Mappers;
 
-internal static class ImageMapper
+internal static class ImageMappers
 {
     public static ListImageResponse Map(IEnumerable<ImageSummary> imageSummaries) => new() { Images = { imageSummaries.Select(Map) } };
     public static ImageReply Map(ImageSummary imageSummary) => new()
