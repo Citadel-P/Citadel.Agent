@@ -3,20 +3,27 @@ WORKDIR /app
 EXPOSE 9000
 
 ENV \
+    DOTNET_RUNNING_IN_CONTAINER=true \
     DOTNET_GCServer=1 \
     DOTNET_System_GC_RetainVM=0 \
-    DOTNET_TC_OptimizeForContainer=1 \
-    DOTNET_GCHeapHardLimitPercent=75
+    DOTNET_TC_OptimizeForContainer=1
 
 FROM mcr.microsoft.com/dotnet/sdk:9.0 AS build
 WORKDIR /src
-COPY ["Directory.Build.props", "."]
+
 COPY ["nuget.config", "."]
+COPY ["Directory.Build.props", "."]
+
 COPY ["Citadel.Agent.WebApi/Citadel.Agent.WebApi.csproj", "Citadel.Agent.WebApi/"]
-COPY ["Citadel.Agent.SDK/Citadel.Agent.SDK.csproj", "Citadel.Agent.SDK/"]
+COPY ["Citadel.Agent.Application/Citadel.Agent.Application.csproj", "Citadel.Agent.Application/"]
+
+COPY ["Citadel.Contracts/Directory.Build.props", "Citadel.Contracts/"]
+COPY ["Citadel.Contracts/Directory.Packages.props", "Citadel.Contracts/"]
+
 COPY ["Citadel.Contracts/Citadel.Hosting/Citadel.Hosting.csproj", "Citadel.Contracts/Citadel.Hosting/"]
 COPY ["Citadel.Contracts/Citadel.Hosting.Common/Citadel.Hosting.Common.csproj", "Citadel.Contracts/Citadel.Hosting.Common/"]
 COPY ["Citadel.Contracts/Citadel.Hosting.DockerClient/Citadel.Hosting.DockerClient.csproj", "Citadel.Contracts/Citadel.Hosting.DockerClient/"]
+
 RUN dotnet restore "./Citadel.Agent.WebApi/Citadel.Agent.WebApi.csproj"
 COPY . .
 WORKDIR "/src/Citadel.Agent.WebApi"

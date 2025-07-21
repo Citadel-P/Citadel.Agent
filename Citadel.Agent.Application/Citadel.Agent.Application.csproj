@@ -5,15 +5,15 @@
 	<RootNamespace>Application</RootNamespace>
   </PropertyGroup>
 
-  <ItemGroup>	  
-    <PackageReference Include="Mediator.SourceGenerator" Version="3.0.0-preview.64">
+  <ItemGroup>
+	  <PackageReference Include="Grpc.AspNetCore" />
+	  <PackageReference Include="Mediator.SourceGenerator" >
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
   </ItemGroup>
 	
 	<ItemGroup>
-		<PackageReference Include="Grpc.AspNetCore" Version="2.71.0" />
 		<Protobuf Include="..\Citadel.Contracts\Citadel.Hosting.DockerClient\Protos\container_service.proto" GrpcServices="Server" Link="Protos\container_service.proto" />
 		<Protobuf Include="..\Citadel.Contracts\Citadel.Hosting.DockerClient\Protos\platform_service.proto" GrpcServices="Server" Link="Protos\platform_service.proto" />
 		<Protobuf Include="..\Citadel.Contracts\Citadel.Hosting.DockerClient\Protos\image_service.proto" GrpcServices="Server" Link="Protos\image_service.proto" />

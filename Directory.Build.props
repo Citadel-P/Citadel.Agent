@@ -1,11 +1,8 @@
 <Project>
-  <PropertyGroup>
-    <Version>1.0.0</Version>
-    <AssemblyVersion>1.0.0</AssemblyVersion>
-	<Copyright>Citadel © 2024. All rights reserved.</Copyright>
-  </PropertyGroup>
-
  <PropertyGroup>
+	<Authors>Hammou Arras</Authors>
+	<Copyright>Citadel ©, 2024 onwards</Copyright>
+	<Description>Citadel Agent API for managing platforms, containers, registries, images, networks, and volumes.</Description>
 	<TargetFramework>net9.0</TargetFramework>
 	<ImplicitUsings>enable</ImplicitUsings>
 	<Nullable>enable</Nullable>
@@ -13,7 +10,13 @@
 	<UseAppHost>true</UseAppHost>
 	<InvariantGlobalization>true</InvariantGlobalization>
 	<RepositoryType>git</RepositoryType>
-	<RepositoryUrl>https://github.com/Citadel/Citadel</RepositoryUrl>
+	<RepositoryUrl>https://github.com/Citadel-P/Citadel.Agent</RepositoryUrl>
 	<PublishRepositoryUrl>true</PublishRepositoryUrl>
+	<ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
  </PropertyGroup>
+
+	<ItemGroup Condition="'$(DOTNET_RUNNING_IN_CONTAINER)' != 'true'">
+		<PackageReference Include="Nerdbank.GitVersioning" PrivateAssets="all" />
+	</ItemGroup>
+
 </Project>
