@@ -3,13 +3,13 @@
   <PropertyGroup>
 	<RootNamespace>WebApi</RootNamespace>
     <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
-	<DockerfileFile>..\Dockerfile</DockerfileFile>
+	<DockerfileFile>..\..\Dockerfile</DockerfileFile>
 	<DockerfileRunArguments>-p 9000:9000 -v "/var/run/docker.sock:/var/run/docker.sock"</DockerfileRunArguments>
   <ContainerRepository>citadel-agent</ContainerRepository>
   </PropertyGroup>
 
   <ItemGroup>
-    <None Include="..\Dockerfile" Link="Dockerfile" />
+    <None Include="..\..\Dockerfile" Link="Dockerfile" />
   </ItemGroup>
 
   <ItemGroup>

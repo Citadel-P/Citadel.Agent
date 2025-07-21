@@ -14,18 +14,19 @@ WORKDIR /src
 COPY ["nuget.config", "."]
 COPY ["Directory.Build.props", "."]
 
-COPY ["Citadel.Agent.WebApi/Citadel.Agent.WebApi.csproj", "Citadel.Agent.WebApi/"]
-COPY ["Citadel.Agent.Application/Citadel.Agent.Application.csproj", "Citadel.Agent.Application/"]
+COPY ["src/Citadel.Agent.WebApi/Citadel.Agent.WebApi.csproj", "Citadel.Agent.WebApi/"]
+COPY ["src/Citadel.Agent.Application/Citadel.Agent.Application.csproj", "Citadel.Agent.Application/"]
 
-COPY ["Citadel.Contracts/Directory.Build.props", "Citadel.Contracts/"]
-COPY ["Citadel.Contracts/Directory.Packages.props", "Citadel.Contracts/"]
+COPY ["src/Citadel.Contracts/Directory.Build.props", "Citadel.Contracts/"]
+COPY ["src/Citadel.Contracts/Directory.Packages.props", "Citadel.Contracts/"]
 
-COPY ["Citadel.Contracts/Citadel.Hosting/Citadel.Hosting.csproj", "Citadel.Contracts/Citadel.Hosting/"]
-COPY ["Citadel.Contracts/Citadel.Hosting.Common/Citadel.Hosting.Common.csproj", "Citadel.Contracts/Citadel.Hosting.Common/"]
-COPY ["Citadel.Contracts/Citadel.Hosting.DockerClient/Citadel.Hosting.DockerClient.csproj", "Citadel.Contracts/Citadel.Hosting.DockerClient/"]
+COPY ["src/Citadel.Contracts/Citadel.Hosting/Citadel.Hosting.csproj", "Citadel.Contracts/Citadel.Hosting/"]
+COPY ["src/Citadel.Contracts/Citadel.Hosting.Common/Citadel.Hosting.Common.csproj", "Citadel.Contracts/Citadel.Hosting.Common/"]
+COPY ["src/Citadel.Contracts/Citadel.Hosting.DockerClient/Citadel.Hosting.DockerClient.csproj", "Citadel.Contracts/Citadel.Hosting.DockerClient/"]
 
 RUN dotnet restore "./Citadel.Agent.WebApi/Citadel.Agent.WebApi.csproj"
-COPY . .
+COPY src/ .
+
 WORKDIR "/src/Citadel.Agent.WebApi"
 RUN dotnet build "./Citadel.Agent.WebApi.csproj" -c Release -o /app/build
 

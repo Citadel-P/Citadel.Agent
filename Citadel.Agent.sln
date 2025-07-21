@@ -13,17 +13,19 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution 
 		nuget.config = nuget.config
 	EndProjectSection
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Citadel.Agent.WebApi", "Citadel.Agent.WebApi\Citadel.Agent.WebApi.csproj", "{79F2E67B-BC82-4EF0-B305-D43B666833B2}"
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{AF2335F7-F935-43AB-B431-5DF978637A23}"
 EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "submodule", "submodule", "{02EA681E-C7D8-13C7-8484-4AC65E1B71E8}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Citadel.Agent.WebApi", "src\Citadel.Agent.WebApi\Citadel.Agent.WebApi.csproj", "{A6185420-2932-2781-4501-7324017D23A8}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Citadel.Hosting", "Citadel.Contracts\Citadel.Hosting\Citadel.Hosting.csproj", "{57B88A6E-21A8-D0E9-F19A-3CA83F56E1D9}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Citadel.Agent.Application", "src\Citadel.Agent.Application\Citadel.Agent.Application.csproj", "{CD26A1B6-DB76-46AF-C72D-043F62C15ECA}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Citadel.Hosting.Common", "Citadel.Contracts\Citadel.Hosting.Common\Citadel.Hosting.Common.csproj", "{9BF6E0C7-3C27-2C02-0171-70578B2E0A00}"
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "submodule", "submodule", "{77A6BB04-BF43-4486-9445-B9D33E7983EF}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Citadel.Hosting.DockerClient", "Citadel.Contracts\Citadel.Hosting.DockerClient\Citadel.Hosting.DockerClient.csproj", "{D5BEFAC3-5077-4949-9BD5-7C97AC151FB6}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Citadel.Hosting.Common", "src\Citadel.Contracts\Citadel.Hosting.Common\Citadel.Hosting.Common.csproj", "{6117F7B2-91ED-1027-DEEC-8783737CB1F5}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Citadel.Agent.Application", "Citadel.Agent.Application\Citadel.Agent.Application.csproj", "{672B6094-450B-8653-C7AA-F7700A1A5386}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Citadel.Hosting", "src\Citadel.Contracts\Citadel.Hosting\Citadel.Hosting.csproj", "{F7528984-1762-856E-A1AD-6A8716FB0E4F}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Citadel.Hosting.DockerClient", "src\Citadel.Contracts\Citadel.Hosting.DockerClient\Citadel.Hosting.DockerClient.csproj", "{793CBC94-CF84-A93E-0128-9D3D1EF528E8}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -31,34 +33,37 @@ Global
 		Release|Any CPU = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
-		{79F2E67B-BC82-4EF0-B305-D43B666833B2}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{79F2E67B-BC82-4EF0-B305-D43B666833B2}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{79F2E67B-BC82-4EF0-B305-D43B666833B2}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{79F2E67B-BC82-4EF0-B305-D43B666833B2}.Release|Any CPU.Build.0 = Release|Any CPU
-		{57B88A6E-21A8-D0E9-F19A-3CA83F56E1D9}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{57B88A6E-21A8-D0E9-F19A-3CA83F56E1D9}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{57B88A6E-21A8-D0E9-F19A-3CA83F56E1D9}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{57B88A6E-21A8-D0E9-F19A-3CA83F56E1D9}.Release|Any CPU.Build.0 = Release|Any CPU
-		{9BF6E0C7-3C27-2C02-0171-70578B2E0A00}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{9BF6E0C7-3C27-2C02-0171-70578B2E0A00}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{9BF6E0C7-3C27-2C02-0171-70578B2E0A00}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{9BF6E0C7-3C27-2C02-0171-70578B2E0A00}.Release|Any CPU.Build.0 = Release|Any CPU
-		{D5BEFAC3-5077-4949-9BD5-7C97AC151FB6}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{D5BEFAC3-5077-4949-9BD5-7C97AC151FB6}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{D5BEFAC3-5077-4949-9BD5-7C97AC151FB6}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{D5BEFAC3-5077-4949-9BD5-7C97AC151FB6}.Release|Any CPU.Build.0 = Release|Any CPU
-		{672B6094-450B-8653-C7AA-F7700A1A5386}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{672B6094-450B-8653-C7AA-F7700A1A5386}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{672B6094-450B-8653-C7AA-F7700A1A5386}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{672B6094-450B-8653-C7AA-F7700A1A5386}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A6185420-2932-2781-4501-7324017D23A8}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A6185420-2932-2781-4501-7324017D23A8}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A6185420-2932-2781-4501-7324017D23A8}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A6185420-2932-2781-4501-7324017D23A8}.Release|Any CPU.Build.0 = Release|Any CPU
+		{CD26A1B6-DB76-46AF-C72D-043F62C15ECA}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{CD26A1B6-DB76-46AF-C72D-043F62C15ECA}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{CD26A1B6-DB76-46AF-C72D-043F62C15ECA}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{CD26A1B6-DB76-46AF-C72D-043F62C15ECA}.Release|Any CPU.Build.0 = Release|Any CPU
+		{6117F7B2-91ED-1027-DEEC-8783737CB1F5}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6117F7B2-91ED-1027-DEEC-8783737CB1F5}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6117F7B2-91ED-1027-DEEC-8783737CB1F5}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6117F7B2-91ED-1027-DEEC-8783737CB1F5}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F7528984-1762-856E-A1AD-6A8716FB0E4F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F7528984-1762-856E-A1AD-6A8716FB0E4F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F7528984-1762-856E-A1AD-6A8716FB0E4F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F7528984-1762-856E-A1AD-6A8716FB0E4F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{793CBC94-CF84-A93E-0128-9D3D1EF528E8}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{793CBC94-CF84-A93E-0128-9D3D1EF528E8}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{793CBC94-CF84-A93E-0128-9D3D1EF528E8}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{793CBC94-CF84-A93E-0128-9D3D1EF528E8}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
-		{57B88A6E-21A8-D0E9-F19A-3CA83F56E1D9} = {02EA681E-C7D8-13C7-8484-4AC65E1B71E8}
-		{9BF6E0C7-3C27-2C02-0171-70578B2E0A00} = {02EA681E-C7D8-13C7-8484-4AC65E1B71E8}
-		{D5BEFAC3-5077-4949-9BD5-7C97AC151FB6} = {02EA681E-C7D8-13C7-8484-4AC65E1B71E8}
+		{A6185420-2932-2781-4501-7324017D23A8} = {AF2335F7-F935-43AB-B431-5DF978637A23}
+		{CD26A1B6-DB76-46AF-C72D-043F62C15ECA} = {AF2335F7-F935-43AB-B431-5DF978637A23}
+		{77A6BB04-BF43-4486-9445-B9D33E7983EF} = {AF2335F7-F935-43AB-B431-5DF978637A23}
+		{6117F7B2-91ED-1027-DEEC-8783737CB1F5} = {77A6BB04-BF43-4486-9445-B9D33E7983EF}
+		{F7528984-1762-856E-A1AD-6A8716FB0E4F} = {77A6BB04-BF43-4486-9445-B9D33E7983EF}
+		{793CBC94-CF84-A93E-0128-9D3D1EF528E8} = {77A6BB04-BF43-4486-9445-B9D33E7983EF}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {4988DE2C-F01A-49E8-B262-D791ED639C1C}
