@@ -1,11 +1,12 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
-	<RootNamespace>WebApi</RootNamespace>
+	<RootNamespace>Agent.WebApi</RootNamespace>
     <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
 	<DockerfileFile>..\..\Dockerfile</DockerfileFile>
+	<DockerfileContext>$(MSBuildProjectDirectory)\..\..</DockerfileContext>
 	<DockerfileRunArguments>-p 9000:9000 -v "/var/run/docker.sock:/var/run/docker.sock"</DockerfileRunArguments>
-  <ContainerRepository>citadel-agent</ContainerRepository>
+    <ContainerRepository>citadel-agent</ContainerRepository>
   </PropertyGroup>
 
   <ItemGroup>

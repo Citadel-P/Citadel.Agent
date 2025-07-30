@@ -1,4 +1,4 @@
-FROM mcr.microsoft.com/dotnet/aspnet:9.0 AS base
+FROM mcr.microsoft.com/dotnet/aspnet:10.0-preview-alpine AS base
 WORKDIR /app
 EXPOSE 9000
 
@@ -8,11 +8,14 @@ ENV \
     DOTNET_System_GC_RetainVM=0 \
     DOTNET_TC_OptimizeForContainer=1
 
-FROM mcr.microsoft.com/dotnet/sdk:9.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0-preview-alpine AS build
+RUN apk add --no-cache libc6-compat
+
 WORKDIR /src
 
 COPY ["nuget.config", "."]
 COPY ["Directory.Build.props", "."]
+COPY ["Directory.Packages.props", "."]
 
 COPY ["src/Citadel.Agent.WebApi/Citadel.Agent.WebApi.csproj", "Citadel.Agent.WebApi/"]
 COPY ["src/Citadel.Agent.Application/Citadel.Agent.Application.csproj", "Citadel.Agent.Application/"]
@@ -25,8 +28,8 @@ COPY ["src/Citadel.Contracts/Citadel.Hosting.Common/Citadel.Hosting.Common.cspro
 COPY ["src/Citadel.Contracts/Citadel.Hosting.DockerClient/Citadel.Hosting.DockerClient.csproj", "Citadel.Contracts/Citadel.Hosting.DockerClient/"]
 
 RUN dotnet restore "./Citadel.Agent.WebApi/Citadel.Agent.WebApi.csproj"
-COPY src/ .
 
+COPY src/ .
 WORKDIR "/src/Citadel.Agent.WebApi"
 RUN dotnet build "./Citadel.Agent.WebApi.csproj" -c Release -o /app/build
 
@@ -36,6 +39,7 @@ RUN dotnet publish "./Citadel.Agent.WebApi.csproj" -c Release -o /app/publish
 
 FROM base AS final
 WORKDIR /app
+
 COPY --from=publish /app/publish .
 
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \

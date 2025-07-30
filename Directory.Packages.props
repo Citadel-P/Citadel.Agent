@@ -2,7 +2,7 @@
 	<ItemGroup>
 		<PackageVersion Include="Mediator.SourceGenerator" Version="3.0.0-preview.64" />
 		<PackageVersion Include="Grpc.AspNetCore" Version="2.71.0" />
-		<PackageVersion Include="Microsoft.VisualStudio.Azure.Containers.Tools.Targets" Version="1.21.2" />
+		<PackageVersion Include="Microsoft.VisualStudio.Azure.Containers.Tools.Targets" Version="1.22.1" />
 		<PackageVersion Include="Nerdbank.GitVersioning" Version="3.7.115" />
 	</ItemGroup>
 	

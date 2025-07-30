@@ -1,10 +1,13 @@
-﻿using Citadel.Agent.Common.V1;
+﻿using System.Xml.Linq;
+using Citadel.Agent.Common.V1;
 using Citadel.Agent.Containers.V1;
 using Citadel.Agent.Platforms.V1;
 using Hosting.DockerClient;
 using Hosting.DockerClient.HttpClient;
 using Hosting.DockerClient.Models.Containers;
 using Hosting.DockerClient.Models.Platforms;
+using Microsoft.AspNetCore.Http.HttpResults;
+using static System.Net.Mime.MediaTypeNames;
 
 namespace Application.Mappers;
 
@@ -58,12 +61,25 @@ internal static class ContainerMappers
         };
     }
 
+    public static ContainerStatMessage Map(this ContainerStatResult container, ContainerStatMessage destination)
+    {
+        destination.MemoryLimit = container.MemoryLimit;
+        destination.MemoryActive = container.MemoryActive;
+        destination.MemoryCache = container.MemoryCache;
+        destination.CpuUsage = container.CpuUsage;
+        destination.RxBytes = container.RxBytes;
+        destination.TxBytes = container.TxBytes;
+        
+        return destination;
+    }
+
     public static ContainerStatMessage Map(this ContainerStatResult stat)
     {
         return new ContainerStatMessage()
         {
             MemoryLimit = stat.MemoryLimit,
-            MemoryUsage = stat.MemoryUsage,
+            MemoryActive = stat.MemoryActive,
+            MemoryCache = stat.MemoryCache,
             CpuUsage = stat.CpuUsage,
             RxBytes = stat.RxBytes,
             TxBytes = stat.TxBytes,

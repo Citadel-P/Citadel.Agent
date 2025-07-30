@@ -3,8 +3,10 @@ using Citadel.Agent.Common.V1;
 using Citadel.Agent.Containers.V1;
 using Google.Protobuf.WellKnownTypes;
 using Grpc.Core;
+using Hosting.Common.ObjectPoolManager;
 using Hosting.DockerClient.Services;
 using Hosting.Extensions;
+using LightResults;
 using Microsoft.Extensions.Logging;
 
 namespace Application.Services;
@@ -12,7 +14,7 @@ namespace Application.Services;
 /// <summary>
 /// Grpc service to manage docker containers
 /// </summary>
-internal class ContainerGrpcService(IContainerService containerService, ILogger<ContainerGrpcService> logger) : ContainerService.ContainerServiceBase
+internal class ContainerGrpcService(IContainerService containerService, IObjectPoolManager objectPoolManager, ILogger<ContainerGrpcService> logger) : ContainerService.ContainerServiceBase
 {
     public override async Task<ListContainersResponse> List(ListContainersRequest request, ServerCallContext context)
     {
@@ -96,13 +98,34 @@ internal class ContainerGrpcService(IContainerService containerService, ILogger<
         }
     }
 
-    public override async Task StreamContainerStats(ContainerStatsRequest request, IServerStreamWriter<Citadel.Agent.Containers.V1.ContainerStatsResponse> responseStream, ServerCallContext context)
+    public override async Task StreamContainerStats(ContainerStatsRequest request, IServerStreamWriter<ContainerStatsResponse> responseStream, ServerCallContext context)
     {
         try
         {
-            await foreach (var containers in containerService.StreamContainerStatsAsync(request.FetchIntervalMs, context.CancellationToken))
+            await foreach (var containers in containerService.StreamContainersStatsAsync(request.FetchIntervalMs, context.CancellationToken))
             {
-                await responseStream.WriteAsync(containers.Map(), context.CancellationToken);
+                using var _ = containers;
+
+                var containerDict = objectPoolManager.Get<Dictionary<string, ContainerStatMessage>>();
+                containerDict.Clear();
+                foreach (var kvp in containers.Value)
+                {
+                    var stat = objectPoolManager.Get<ContainerStatMessage>();
+                    kvp.Value.Map(stat);
+                    containerDict.Add(kvp.Key, stat);
+                }
+                try
+                {
+                    await responseStream.WriteAsync(new ContainerStatsResponse() { Containers = { containerDict } }, context.CancellationToken);
+                }
+                finally
+                {
+                    foreach (var stat in containerDict.Values)
+                    {
+                        objectPoolManager.Return(stat);
+                    }
+                    objectPoolManager.Return(containerDict);
+                }
             }
         }
         catch (Exception ex)
