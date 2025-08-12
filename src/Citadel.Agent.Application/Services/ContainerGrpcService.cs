@@ -1,6 +1,7 @@
 ﻿using Application.Mappers;
 using Citadel.Agent.Common.V1;
 using Citadel.Agent.Containers.V1;
+using Google.Protobuf;
 using Google.Protobuf.WellKnownTypes;
 using Grpc.Core;
 using Hosting.Common.ObjectPoolManager;
@@ -82,7 +83,7 @@ internal class ContainerGrpcService(IContainerService containerService, IObjectP
         {
             await foreach (var log in containerService.StreamLogsAsync(request.ContainerId, context.CancellationToken))
             {
-                await responseStream.WriteAsync(new ContainerLogResponse { Log = log }, context.CancellationToken);
+                await responseStream.WriteAsync(new ContainerLogResponse { Log = ByteString.CopyFrom(log.Span) }, context.CancellationToken);
             }
         }
         catch (Exception ex)
@@ -98,7 +99,41 @@ internal class ContainerGrpcService(IContainerService containerService, IObjectP
         }
     }
 
-    public override async Task StreamContainerStats(ContainerStatsRequest request, IServerStreamWriter<ContainerStatsResponse> responseStream, ServerCallContext context)
+    public override async Task StreamContainerStats(StreamContainerStatsRequest request, IServerStreamWriter<ContainerMessage> responseStream, ServerCallContext context)
+    {
+        try
+        {
+            await foreach (var pooledContainer in containerService.StreamContainerStatsAsync(request.ContainerId, request.FetchIntervalMs, context.CancellationToken))
+            {
+                using var _ = pooledContainer;
+                var container = objectPoolManager.Get<ContainerMessage>();
+                var stats = objectPoolManager.Get<ContainerStatMessage>();
+                ContainerMappers.Map(pooledContainer.Value, container, stats);
+                try
+                {
+                    await responseStream.WriteAsync(container, context.CancellationToken);
+                }
+                finally
+                {
+                    objectPoolManager.Return(stats);
+                    objectPoolManager.Return(container);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            if (context.CancellationToken.IsCancellationRequested)
+            {
+                logger.LogInformation("Stream canceled");
+            }
+            else
+            {
+                logger.LogError(ex, "{Message}", ex.Message);
+            }
+        }
+    }
+
+    public override async Task StreamContainersStats(StreamContainersStatsRequest request, IServerStreamWriter<ContainersStatsResponse> responseStream, ServerCallContext context)
     {
         try
         {
@@ -116,7 +151,7 @@ internal class ContainerGrpcService(IContainerService containerService, IObjectP
                 }
                 try
                 {
-                    await responseStream.WriteAsync(new ContainerStatsResponse() { Containers = { containerDict } }, context.CancellationToken);
+                    await responseStream.WriteAsync(new ContainersStatsResponse() { Containers = { containerDict } }, context.CancellationToken);
                 }
                 finally
                 {

@@ -40,7 +40,7 @@ internal static class ContainerMappers
             Containers = { containers.ToDictionary(s => s.Key, s => s.Value.Map()) }
         };
 
-    public static Citadel.Agent.Containers.V1.ContainerStatsResponse Map(this IReadOnlyDictionary<string, ContainerStatResult> stats)
+    public static ContainersStatsResponse Map(this IReadOnlyDictionary<string, ContainerStatResult> stats)
         => new()
         {
             Containers = { stats.ToDictionary(s => s.Key, s => s.Value.Map()) }
@@ -59,6 +59,23 @@ internal static class ContainerMappers
             Stack = container.Stack ?? string.Empty,
             Status = container.Status ?? string.Empty,
         };
+    }
+
+    public static void Map(ContainerResult container, ContainerMessage destination, ContainerStatMessage statsDestination)
+    {
+        if (container.ContainerStat != null)
+        {
+            Map(container.ContainerStat, statsDestination);
+        }
+        destination.Id = container.Id;
+        destination.Name = container.Name ?? string.Empty;
+        destination.Image = container.Image ?? string.Empty;
+        destination.State = container.State?.Map() ?? ContainerStateType.Unknown;
+        destination.Created = container.Created ?? DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        destination.Ports.AddRange( container.Ports?.Map() ?? [] );
+        destination.Stack = container.Stack ?? string.Empty;
+        destination.Status = container.Status ?? string.Empty;
+        destination.ContainerStatMessage = statsDestination;
     }
 
     public static ContainerStatMessage Map(this ContainerStatResult container, ContainerStatMessage destination)

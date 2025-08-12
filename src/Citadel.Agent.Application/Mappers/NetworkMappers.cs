@@ -40,14 +40,14 @@ internal static class NetworkMappers
     {
         return new IPAMMessage
         {
-            Driver = ipam.Driver,
-            Options = { ipam.Options ?? new Dictionary<string, string>() },
-            Config = { ipam.Config.Select(c => new IPAMConfigMessage
+            Driver = ipam?.Driver,
+            Options = { ipam?.Options ?? new Dictionary<string, string>() },
+            Config = { ipam?.Config?.Select(c => new IPAMConfigMessage
             {
                 Subnet = c.Subnet,
                 Gateway = c.Gateway,
                 IpRange = c.IPRange,
-            }) }
+            }) ?? [] }
         };
     }
 
