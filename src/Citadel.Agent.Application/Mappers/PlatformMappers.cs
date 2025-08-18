@@ -19,10 +19,6 @@ internal static class PlatformMappers
             OperatingSystem = response.OperatingSystem,
             ServerVersion = response.ServerVersion,
             Driver = response.Driver,
-            ContainerCount = response.ContainerCount,
-            ContainersRunning = response.ContainersRunning,
-            ContainersPaused = response.ContainersPaused,
-            ContainersStopped = response.ContainersStopped,
             ImageCount = response.ImageCount,
             OsType = response.OsType,
             OsVersion = response.OsVersion,
@@ -52,13 +48,19 @@ internal static class PlatformMappers
 
     public static PlatformStatMessage Map(this PlatformStatResult response)
     {
-        return new PlatformStatMessage
+        var message = new PlatformStatMessage
         { 
             MemoryUsage = response.MemoryUsage,
             CpuUsage = response.CpuUsage,
             RxBytes = response.RxBytes,
-            TxBytes = response.TxBytes
+            TxBytes = response.TxBytes,
+            ContainerCount = response.ContainerCount,
+            ContainersRunning = response.ContainersRunning,
+            ContainersPaused = response.ContainersPaused,
+            ContainersStopped = response.ContainersStopped
         };
+
+        return message;
     }
 
     public static PlatformStatsResponse Map(this PlatformStreamResult platform)
@@ -70,10 +72,6 @@ internal static class PlatformMappers
             ImageCount = platform.ImageCount,
             NetworkCount = platform.NetworkCount,
             VolumeCount = platform.VolumeCount,
-            ContainerCount = platform.ContainerCount,
-            ContainersPaused = platform.ContainersPaused,
-            ContainersRunning = platform.ContainersRunning,
-            ContainersStopped = platform.ContainersStopped,
             Stat = platform.PlatformStatistics?.Map() ?? new PlatformStatMessage()
         };
     }

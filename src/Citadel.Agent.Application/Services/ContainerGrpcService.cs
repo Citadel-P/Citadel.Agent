@@ -1,10 +1,12 @@
-﻿using Application.Mappers;
+﻿using System.Xml.Linq;
+using Application.Mappers;
 using Citadel.Agent.Common.V1;
 using Citadel.Agent.Containers.V1;
 using Google.Protobuf;
 using Google.Protobuf.WellKnownTypes;
 using Grpc.Core;
 using Hosting.Common.ObjectPoolManager;
+using Hosting.DockerClient;
 using Hosting.DockerClient.Services;
 using Hosting.Extensions;
 using LightResults;
@@ -69,6 +71,31 @@ internal class ContainerGrpcService(IContainerService containerService, IObjectP
         var command = new Hosting.DockerClient.Models.Containers.PatchContainersCommand([.. request.Ids], Hosting.DockerClient.Models.Containers.ContainerAction.STOP);
         var result = await containerService.PatchAsync(command, context.CancellationToken);
         return GrpcEndpointHandlers.HandleResultForNoContent<ContainersActionReply>(result);
+    }
+
+    public override async Task<CreateContainerResponse> Create(CreateContainerRequest request, ServerCallContext context)
+    {
+        var command = new Hosting.DockerClient.Models.Containers.CreateContainersCommand
+        (
+            ImageId: request.ImageId,
+            Name: request.Name,
+            WorkingDir: request.WorkingDir,
+            User: request.User,
+            MemoryLimit: request.MemoryLimit,
+            CpuQuota: request.CpuQuota,
+            MemoryReservation: request.MemoryReservation,
+            AutoRemove: request.AutoRemove,
+            RestartPolicy: request.RestartPolicy.Map(),
+            Labels: request.Labels?.ToDictionary(),
+            EnvVars: request.EnvVars?.ToList(),
+            Ports: request.EnvVars?.ToList(),
+            Volumes: request.Volumes.ToList(),
+            Networks: request.Networks?.ToList(),
+            EntryPoint: request.EntryPoint?.ToList(),
+            Command: request.Command?.ToList()
+        );
+        var result = await containerService.CreateAsync(command, context.CancellationToken);
+        return GrpcEndpointHandlers.HandleResult(result, v => new CreateContainerResponse() { ContainerId = v});
     }
 
     public override async Task<InspectContainerResponse> Inspect(InspectContainerRequest request, ServerCallContext context)

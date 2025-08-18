@@ -447,4 +447,16 @@ internal static class ContainerMappers
         Addr = address.Addr,
         PrefixLen = address.PrefixLen
     };
+
+    public static RestartPolicyName Map(this Citadel.Agent.Containers.V1.RestartPolicy restartPolicy)
+    {
+        return restartPolicy switch
+        {
+            Citadel.Agent.Containers.V1.RestartPolicy.No => RestartPolicyName.No,
+            Citadel.Agent.Containers.V1.RestartPolicy.OnFailure => RestartPolicyName.OnFailure,
+            Citadel.Agent.Containers.V1.RestartPolicy.UnlessStopped => RestartPolicyName.UnlessStopped,
+            Citadel.Agent.Containers.V1.RestartPolicy.Always => RestartPolicyName.Always,
+            _ => RestartPolicyName.No
+        };
+    }
 }
