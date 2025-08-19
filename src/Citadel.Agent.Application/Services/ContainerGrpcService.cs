@@ -88,8 +88,8 @@ internal class ContainerGrpcService(IContainerService containerService, IObjectP
             RestartPolicy: request.RestartPolicy.Map(),
             Labels: request.Labels?.ToDictionary(),
             EnvVars: request.EnvVars?.ToList(),
-            Ports: request.EnvVars?.ToList(),
-            Volumes: request.Volumes.ToList(),
+            Ports: request.Ports?.ToList(),
+            Volumes: request.Volumes?.ToList(),
             Networks: request.Networks?.ToList(),
             EntryPoint: request.EntryPoint?.ToList(),
             Command: request.Command?.ToList()
