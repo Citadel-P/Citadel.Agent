@@ -14,19 +14,19 @@
   </ItemGroup>
 	
 	<ItemGroup>
-		<Protobuf Include="..\Citadel.Contracts\Citadel.Hosting.DockerClient\Protos\container_service.proto" GrpcServices="Server" Link="Protos\container_service.proto" />
-		<Protobuf Include="..\Citadel.Contracts\Citadel.Hosting.DockerClient\Protos\platform_service.proto" GrpcServices="Server" Link="Protos\platform_service.proto" />
-		<Protobuf Include="..\Citadel.Contracts\Citadel.Hosting.DockerClient\Protos\image_service.proto" GrpcServices="Server" Link="Protos\image_service.proto" />
-		<Protobuf Include="..\Citadel.Contracts\Citadel.Hosting.DockerClient\Protos\network_service.proto" GrpcServices="Server" Link="Protos\network_service.proto" />
-		<Protobuf Include="..\Citadel.Contracts\Citadel.Hosting.DockerClient\Protos\volume_service.proto" GrpcServices="Server" Link="Protos\volume_service.proto" />
+		<Protobuf Include="..\Citadel.Contracts\src\Citadel.Hosting.DockerClient\Protos\container_service.proto" GrpcServices="Server" Link="Protos\container_service.proto" />
+		<Protobuf Include="..\Citadel.Contracts\src\Citadel.Hosting.DockerClient\Protos\platform_service.proto" GrpcServices="Server" Link="Protos\platform_service.proto" />
+		<Protobuf Include="..\Citadel.Contracts\src\Citadel.Hosting.DockerClient\Protos\image_service.proto" GrpcServices="Server" Link="Protos\image_service.proto" />
+		<Protobuf Include="..\Citadel.Contracts\src\Citadel.Hosting.DockerClient\Protos\network_service.proto" GrpcServices="Server" Link="Protos\network_service.proto" />
+		<Protobuf Include="..\Citadel.Contracts\src\Citadel.Hosting.DockerClient\Protos\volume_service.proto" GrpcServices="Server" Link="Protos\volume_service.proto" />
 
-		<Protobuf Include="..\Citadel.Contracts\Citadel.Hosting.DockerClient\Protos\Common\container_model.proto" GrpcServices="None" Link="Protos\Common\container_model.proto" />
-		<Protobuf Include="..\Citadel.Contracts\Citadel.Hosting.DockerClient\Protos\Common\platform_model.proto" GrpcServices="None" Link="Protos\Common\platform_model.proto" />
+		<Protobuf Include="..\Citadel.Contracts\src\Citadel.Hosting.DockerClient\Protos\Common\container_model.proto" GrpcServices="None" Link="Protos\Common\container_model.proto" />
+		<Protobuf Include="..\Citadel.Contracts\src\Citadel.Hosting.DockerClient\Protos\Common\platform_model.proto" GrpcServices="None" Link="Protos\Common\platform_model.proto" />
 	</ItemGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\Citadel.Contracts\Citadel.Hosting.DockerClient\Citadel.Hosting.DockerClient.csproj" />
-		<ProjectReference Include="..\Citadel.Contracts\Citadel.Hosting\Citadel.Hosting.csproj" />
+		<ProjectReference Include="..\Citadel.Contracts\src\Citadel.Hosting.DockerClient\Citadel.Hosting.DockerClient.csproj" />
+		<ProjectReference Include="..\Citadel.Contracts\src\Citadel.Hosting\Citadel.Hosting.csproj" />
 	</ItemGroup>
 
 </Project>
