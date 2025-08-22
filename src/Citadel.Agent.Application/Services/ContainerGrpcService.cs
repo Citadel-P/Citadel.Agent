@@ -1,15 +1,12 @@
-﻿using System.Xml.Linq;
-using Application.Mappers;
+﻿using Application.Mappers;
 using Citadel.Agent.Common.V1;
 using Citadel.Agent.Containers.V1;
 using Google.Protobuf;
 using Google.Protobuf.WellKnownTypes;
 using Grpc.Core;
 using Hosting.Common.ObjectPoolManager;
-using Hosting.DockerClient;
 using Hosting.DockerClient.Services;
 using Hosting.Extensions;
-using LightResults;
 using Microsoft.Extensions.Logging;
 
 namespace Application.Services;
@@ -75,6 +72,11 @@ internal class ContainerGrpcService(IContainerService containerService, IObjectP
 
     public override async Task<CreateContainerResponse> Create(CreateContainerRequest request, ServerCallContext context)
     {
+        Dictionary<string, Hosting.DockerClient.EndpointSettings>? networks = [];
+        foreach (var (k, v) in request.Networks ?? [])
+        {
+            networks[k] = v.Map();
+        }
         var command = new Hosting.DockerClient.Models.Containers.CreateContainersCommand
         (
             ImageId: request.ImageId,
@@ -90,7 +92,7 @@ internal class ContainerGrpcService(IContainerService containerService, IObjectP
             EnvVars: request.EnvVars?.ToList(),
             Ports: request.Ports?.ToList(),
             Volumes: request.Volumes?.ToList(),
-            Networks: request.Networks?.ToList(),
+            Networks: networks,
             EntryPoint: request.EntryPoint?.ToList(),
             Command: request.Command?.ToList()
         );

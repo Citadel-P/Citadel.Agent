@@ -1,13 +1,10 @@
-﻿using System.Xml.Linq;
-using Citadel.Agent.Common.V1;
+﻿using Citadel.Agent.Common.V1;
 using Citadel.Agent.Containers.V1;
 using Citadel.Agent.Platforms.V1;
 using Hosting.DockerClient;
 using Hosting.DockerClient.HttpClient;
 using Hosting.DockerClient.Models.Containers;
 using Hosting.DockerClient.Models.Platforms;
-using Microsoft.AspNetCore.Http.HttpResults;
-using static System.Net.Mime.MediaTypeNames;
 
 namespace Application.Mappers;
 
@@ -440,6 +437,32 @@ internal static class ContainerMappers
             Links = { endpointSettings.Links ?? [] },
             MacAddress = endpointSettings.MacAddress,
             NetworkID = endpointSettings.NetworkID
+        };
+
+    public static Hosting.DockerClient.EndpointSettings Map(this Citadel.Agent.Common.V1.EndpointSettings endPointsConfig)
+        => new()
+        {
+            IPAMConfig = endPointsConfig.IPAMConfig?.Map(),
+            Links = endPointsConfig.Links?.ToList() ?? [],
+            NetworkID = endPointsConfig.NetworkID,
+            EndpointID = endPointsConfig.EndpointID,
+            Gateway = endPointsConfig.Gateway,
+            IPAddress = endPointsConfig.IpAddress,
+            IPPrefixLen = endPointsConfig.IpPrefixLen,
+            IPv6Gateway = endPointsConfig.Ipv6Gateway,
+            GlobalIPv6Address = endPointsConfig.GlobalIPv6Address,
+            GlobalIPv6PrefixLen = endPointsConfig.GlobalIPv6PrefixLen,
+            MacAddress = endPointsConfig.MacAddress,
+            DNSNames = endPointsConfig.DNSNames?.ToList() ?? [],
+            DriverOpts = endPointsConfig.DriverOpts?.ToDictionary(kv => kv.Key, kv => kv.Value) ?? []
+        };
+
+    public static Hosting.DockerClient.EndpointIPAMConfig Map(this Citadel.Agent.Common.V1.EndpointIPAMConfig ipamConfig)
+        => new()
+        {
+            IPv4Address = ipamConfig.Ipv4Address,
+            IPv6Address = ipamConfig.Ipv6Address,
+            LinkLocalIPs = ipamConfig.LinkLocalIPs?.ToList() ?? []
         };
     public static IEnumerable< Citadel.Agent.Common.V1.Address> Map(this IEnumerable<Hosting.DockerClient.Address> addresses) => addresses.Select(Map);
     public static  Citadel.Agent.Common.V1.Address Map(this Hosting.DockerClient.Address address) => new()
