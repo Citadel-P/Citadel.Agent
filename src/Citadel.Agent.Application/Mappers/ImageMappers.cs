@@ -1,4 +1,5 @@
 ﻿using Citadel.Agent.Images.V1;
+using Google.Protobuf.Collections;
 using Hosting.DockerClient;
 using Hosting.DockerClient.HttpClient;
 using Hosting.DockerClient.Models.Images;
@@ -80,31 +81,39 @@ internal static class ImageMappers
         };
     }
 
-    public static InspectImageResponse Map(this ImageInspect image)
+    public static InspectImageResponse Map(this ImageInspectResult image)
     {
         return new InspectImageResponse
         {
             Id = image.Id ?? "",
-            Descriptor_ = image.Descriptor?.Map() ?? new DescriptorMessage(),
-            Manifests = { image.Manifests?.Select(m => m.Map()) ?? [] },
+            Cmd = { image.Cmd },
+            Env = { image.Env ?? [] },
             RepoTags = { image.RepoTags ?? [] },
-            RepoDigests = { image.RepoDigests ?? [] },
-            Parent = image.Parent ?? "",
-            Comment = image.Comment ?? "",
+            Volumes = { image.Volumes ?? [] },
+            Labels = { image.Labels ?? new Dictionary<string, string>() },
+            ExposedPorts = { image.ExposedPorts ?? [] },
+            Size = image.Size,
             Created = image.Created ?? "",
-            DockerVersion = image.DockerVersion ?? "",
-            Author = image.Author ?? "",
-            Config = image.Config?.Map() ?? new ConfigMessage(),
-            Architecture = image.Architecture ?? "",
-            Variant = image.Variant ?? "",
-            Os = image.Os ?? "",
-            OsVersion = image.OsVersion ?? "",
-            Size = image.Size ?? 0,
-            VirtualSize = image.VirtualSize ?? 0,
-            GraphDriver = image.GraphDriver?.MapDriver() ?? new GraphDriverMessage(),
-            RootFS = image.RootFS?.Map() ?? new RootFSMessage(),
-            Metadata = image.Metadata?.Map() ?? new MetadataMessage()
+            Containers = { image.Containers },
+            Layers = { image.Layers?.Map() ?? [] },
         };
+    }
+
+    public static RepeatedField<HistoryImageResult> Map(this ICollection<HistoryResponseItem> layers)
+    {
+        var result = new RepeatedField<HistoryImageResult>();
+        foreach (var layer in layers)
+        {
+            result.Add(new HistoryImageResult
+            {
+                Id = layer.Id ?? "",
+                Created = layer.Created,
+                CreatedBy = layer.CreatedBy ?? "",
+                Size = layer.Size,
+                Comment = layer.Comment ?? ""
+            });
+        }
+        return result;
     }
 
     public static ManifestMessage Map(this ImageManifestSummary imageManifest)

@@ -1,6 +1,7 @@
 ﻿using Citadel.Agent.Common.V1;
 using Citadel.Agent.Containers.V1;
 using Citadel.Agent.Platforms.V1;
+using Google.Protobuf.Collections;
 using Hosting.DockerClient;
 using Hosting.DockerClient.HttpClient;
 using Hosting.DockerClient.Models.Containers;
@@ -31,6 +32,23 @@ internal static class ContainerMappers
         };
     }
 
+    private static MapField<string, HostPortBindingList> Map(this ICollection<Port> ports)
+    {
+        var result = new MapField<string, HostPortBindingList>();
+        foreach (var port in ports) 
+        {
+            var key = $"{port.PrivatePort}/{port.Type}";
+            if (!result.TryGetValue(key, out var list))
+            {
+                var hostBindingList = new HostPortBindingList();
+                result[key] = hostBindingList;
+            }
+
+            list.HostPortBinding.Add(new HostPortBinding() { HostIP = port.IP, HostPort = port.PublicPort.ToString() });
+        }
+        return result;
+    }
+
     public static ListContainersResponse Map(this IReadOnlyDictionary<string, ContainerResult> containers)
         => new()
         {
@@ -58,18 +76,76 @@ internal static class ContainerMappers
         };
     }
 
+    public static MapField<string, HostPortBindingList> Map(this IDictionary<string, IReadOnlyList<PortBinding>>? ports)
+    {
+        if (ports == null) return [];
+
+        var result = new MapField<string, HostPortBindingList>();
+        foreach (var port in ports)
+        {
+            var key = port.Key;
+            if (!result.TryGetValue(key, out var list))
+            {
+                var hostBindingList = new HostPortBindingList();
+                result[key] = hostBindingList;
+            }
+            foreach (var binding in port.Value)
+            {
+                list.HostPortBinding.Add(new HostPortBinding() { HostIP = binding.HostIp, HostPort = binding.HostPort });
+            }
+        }
+        return result;
+    }
+
+    public static MapField<string, HostPortBindingList> Map(this PortMap ports)
+    {
+        if (ports == null) return [];
+
+        var result = new MapField<string, HostPortBindingList>();
+        foreach (var port in ports)
+        {
+            var key = port.Key;
+            if (!result.TryGetValue(key, out var list))
+            {
+                var hostBindingList = new HostPortBindingList();
+                result[key] = hostBindingList;
+            }
+            foreach (var binding in port.Value)
+            {
+                list.HostPortBinding.Add(new HostPortBinding() { HostIP = binding.HostIp, HostPort = binding.HostPort });
+            }
+        }
+        return result;
+    }
+
+
     public static void Map(ContainerResult container, ContainerMessage destination, ContainerStatMessage statsDestination)
     {
         if (container.ContainerStat != null)
         {
             Map(container.ContainerStat, statsDestination);
         }
+        var portMappings = container.Ports?.Map();
+        if (portMappings != null)
+        {
+            foreach (var port in portMappings)
+            {
+                if (!destination.Ports.TryGetValue(port.Key, out HostPortBindingList? value))
+                {
+                    destination.Ports[port.Key] = port.Value;
+                }
+                else
+                {
+                    value.HostPortBinding.AddRange(port.Value.HostPortBinding);
+                }
+            }
+        }
+        
         destination.Id = container.Id;
         destination.Name = container.Name ?? string.Empty;
         destination.Image = container.Image ?? string.Empty;
         destination.State = container.State?.Map() ?? ContainerStateType.Unknown;
         destination.Created = container.Created ?? DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-        destination.Ports.AddRange( container.Ports?.Map() ?? [] );
         destination.Stack = container.Stack ?? string.Empty;
         destination.Status = container.Status ?? string.Empty;
         destination.ContainerStatMessage = statsDestination;
@@ -160,17 +236,6 @@ internal static class ContainerMappers
         };
     }
 
-    public static IEnumerable<PortMessage> Map(this IEnumerable<Port> ports)
-    => ports.Select(Map);
-
-    public static PortMessage Map(this Port port) 
-        => new ()
-        {
-            IP = port.IP ?? "",
-            PrivatePort = port.PrivatePort,
-            PublicPort = port.PublicPort ?? 0,
-            Type = port.Type.ToString()
-        };
     public static InspectContainerResponse Map(this ContainerInspectResponse response)
     {
         return new InspectContainerResponse()
@@ -377,7 +442,7 @@ internal static class ContainerMappers
             HairpinMode = networkSettings.HairpinMode,
             LinkLocalIPv6Address = networkSettings.LinkLocalIPv6Address,
             LinkLocalIPv6PrefixLen = networkSettings.LinkLocalIPv6PrefixLen,
-            Ports = { networkSettings.Ports?.Map() ?? [] },
+            Ports = { networkSettings.Ports?.Map() },
             SandboxKey = networkSettings.SandboxKey,
             SecondaryIPAddresses = { networkSettings.SecondaryIPAddresses?.Map() ?? [] },
             EndpointID = networkSettings.EndpointID,
@@ -390,28 +455,7 @@ internal static class ContainerMappers
             MacAddress = networkSettings.MacAddress,
             Networks = { networkSettings.Networks?.Map() ?? [] }
         };
-    public static IEnumerable<MapFieldPortBinding> Map(this PortMap ports)
-    {
-        foreach (var port in ports)
-        {
-            if (port.Value == null) continue;
-            foreach (var binding in port.Value)
-            {
-                yield return new MapFieldPortBinding()
-                {
-                    Key = port.Key,
-                    Value =
-                    {
-                        new  Citadel.Agent.Common.V1.PortBinding()
-                        {
-                            HostIP = binding.HostIp,
-                            HostPort = binding.HostPort
-                        }
-                    }
-                };
-            }
-        }
-    }
+
     public static IEnumerable<MapFieldNetwork> Map(this IDictionary<string, Hosting.DockerClient.EndpointSettings> networks)
     {
         foreach (var network in networks)
