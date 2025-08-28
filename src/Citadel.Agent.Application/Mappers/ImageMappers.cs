@@ -247,4 +247,31 @@ internal static class ImageMappers
             LastTagTime = metadata.LastTagTime ?? ""
         };
     }
+
+    public static GetRunImageInfoResponse Map (this RunImageInfoResult runImageInfo)
+    {
+        return new GetRunImageInfoResponse()
+        {
+            ExposedPorts = { runImageInfo.ExposedPorts ?? [] },
+            Volumes = { runImageInfo.Volumes ?? [] },
+            Networks = { runImageInfo.Networks ?? [] }
+        };
+    }
+
+    public static HistoryImageResponse Map(this IEnumerable<HistoryResponseItem> history)
+    {
+        return new HistoryImageResponse() { Items = { history.Select(Map) } };
+    }
+
+    public static HistoryImageItemResponse Map(this HistoryResponseItem item)
+    {
+        return new HistoryImageItemResponse
+        {
+            Id = item.Id ?? "",
+            Created = item.Created,
+            CreatedBy = item.CreatedBy ?? "",
+            Size = item.Size,
+            Comment = item.Comment ?? "",
+        };
+    }
 }
