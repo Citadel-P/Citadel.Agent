@@ -94,10 +94,24 @@ internal static class ImageMappers
             ExposedPorts = { image.ExposedPorts ?? [] },
             Size = image.Size,
             Created = image.Created ?? "",
-            Containers = { image.Containers },
+            Containers = { image.Containers?.Map() },
             Layers = { image.Layers?.Map() ?? [] },
         };
     }
+
+    private static RepeatedField<ContainerImageResult> Map(this IEnumerable<ContainerImage> containers)
+        => [..containers.Select(Map)];
+
+    private static ContainerImageResult Map(this ContainerImage container)
+        => new ()
+        {
+            Id = container.Id ?? "",
+            Name = container.Name ?? "",
+            State = container.State.Map(),
+            Volumes = { container.Volumes ?? [] },
+            Networks = { container.Networks ?? [] },
+            Ports = { container .Ports.Map() }
+        };
 
     public static RepeatedField<HistoryImageResult> Map(this ICollection<HistoryResponseItem> layers)
     {

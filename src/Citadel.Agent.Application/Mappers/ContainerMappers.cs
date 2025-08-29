@@ -207,7 +207,7 @@ internal static class ContainerMappers
         };
     }
 
-    private static ContainerStateType Map(this ContainerSummaryState state)
+    public static ContainerStateType Map(this ContainerSummaryState state)
     {
         return state switch
         {
