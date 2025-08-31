@@ -1,8 +1,8 @@
-﻿using Application.Services;
+﻿using Application.Security;
+using Application.Services;
 using Citadel.Agent.Common.V1;
 using Hosting.Common.ObjectPoolManager.Policies;
 using Hosting.DockerClient;
-using Hosting.DockerClient.Models.Containers;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.ObjectPool;
@@ -13,7 +13,12 @@ public static class Configuration
 {
     public static IServiceCollection RegisterSdkModule(this IServiceCollection services)
     {
-        services.AddGrpc();
+        services
+            .AddSingleton<AgentVerificationInterceptor>()
+            .AddGrpc(options =>
+            {
+                options.Interceptors.Add<AgentVerificationInterceptor>();
+            });
 
         services
             .AddPooledInstances()

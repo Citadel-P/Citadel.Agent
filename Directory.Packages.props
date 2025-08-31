@@ -4,5 +4,6 @@
     <PackageVersion Include="Grpc.AspNetCore" Version="2.71.0" />
     <PackageVersion Include="Microsoft.VisualStudio.Azure.Containers.Tools.Targets" Version="1.22.1" />
     <PackageVersion Include="Nerdbank.GitVersioning" Version="3.8.38-alpha" />
+    <PackageVersion Include="NSec.Cryptography" Version="25.4.0" />
   </ItemGroup>
 </Project>

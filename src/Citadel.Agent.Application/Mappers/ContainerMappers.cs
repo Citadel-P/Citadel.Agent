@@ -78,22 +78,30 @@ internal static class ContainerMappers
 
     public static MapField<string, HostPortBindingList> Map(this IDictionary<string, IReadOnlyList<PortBinding>>? ports)
     {
-        if (ports == null) return [];
+        if (ports == null) return new MapField<string, HostPortBindingList>();
 
         var result = new MapField<string, HostPortBindingList>();
+
         foreach (var port in ports)
         {
             var key = port.Key;
+
             if (!result.TryGetValue(key, out var list))
             {
-                var hostBindingList = new HostPortBindingList();
-                result[key] = hostBindingList;
+                list = new HostPortBindingList();
+                result[key] = list;
             }
+
             foreach (var binding in port.Value)
             {
-                list.HostPortBinding.Add(new HostPortBinding() { HostIP = binding.HostIp, HostPort = binding.HostPort });
+                list.HostPortBinding.Add(new HostPortBinding
+                {
+                    HostIP = binding.HostIp,
+                    HostPort = binding.HostPort
+                });
             }
         }
+
         return result;
     }
 
@@ -107,8 +115,8 @@ internal static class ContainerMappers
             var key = port.Key;
             if (!result.TryGetValue(key, out var list))
             {
-                var hostBindingList = new HostPortBindingList();
-                result[key] = hostBindingList;
+                list = new HostPortBindingList();
+                result[key] = list;
             }
             foreach (var binding in port.Value)
             {
