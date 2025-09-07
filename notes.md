@@ -1,6 +1,6 @@
 
-*  Build the image: `docker build --platform=linux/amd64 -t citadel.agent.v1 .`
-	* Run the image:  `docker run -d -p 9000:9000 -v "/var/run/docker.sock:/var/run/docker.sock" --name citadel.agent.v1 citadel.agent.v1`
+*  Build the image: `docker build -t citadel.agent.v1 .`
+	* Run the image:  `docker run -d -p 9000:9000 -e HUB_PUBLIC_KEY="XXMnqVdd2fshbmdg8F4CNu41PD+AIJJnakDBRwllyeg=" -v "/var/run/docker.sock:/var/run/docker.sock" --name citadel.agent.v1 citadel.agent.v1`
 
 * Docker 28+ blocks LAN by default, but we can work around it using --publish with a host IP or Docker Desktop settings
 	* Option 1: docker run -p <lan-ip>:9000:9000 citadel-agent:dev  

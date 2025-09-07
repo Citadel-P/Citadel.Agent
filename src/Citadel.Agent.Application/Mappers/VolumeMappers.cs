@@ -1,13 +1,12 @@
 ﻿using Citadel.Agent.Volumes.V1;
 using Hosting.DockerClient;
 using Hosting.DockerClient.Models.Volumes;
-using LightResults;
 
 namespace Application.Mappers;
 
 internal static class VolumeMappers
 {
-    public static ListVolumesResponse Map(this ListVolumesResult result)
+    internal static ListVolumesResponse Map(this ListVolumesResult result)
     {
         return new ListVolumesResponse() { Volumes = { result.Volumes.Map() } };
     }
@@ -17,7 +16,7 @@ internal static class VolumeMappers
         return volumes.Select(volume => volume.Map());
     }
 
-    public static VolumeResponse Map(this VolumeResult volume)
+    internal static VolumeResponse Map(this VolumeResult volume)
     {
         return new VolumeResponse
         {
@@ -140,5 +139,5 @@ internal static class VolumeMappers
         };
     }
 
-    public static RemoveVolumeResponse Map(this DeleteVolumeResult _) => new ();
+    internal static RemoveVolumeResponse Map(this DeleteVolumeResult _) => new ();
 }

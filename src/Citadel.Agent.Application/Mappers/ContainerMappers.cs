@@ -11,10 +11,10 @@ namespace Application.Mappers;
 
 internal static class ContainerMappers
 {
-    public static IEnumerable<ContainerMessage> Map(this ICollection<ContainerSummary> containers)
+    internal static IEnumerable<ContainerMessage> Map(this ICollection<ContainerSummary> containers)
     => containers.Select(Map);
 
-    public static ContainerMessage Map(this ContainerSummary container)
+    internal static ContainerMessage Map(this ContainerSummary container)
     {
         return new ContainerMessage()
         {
@@ -49,19 +49,19 @@ internal static class ContainerMappers
         return result;
     }
 
-    public static ListContainersResponse Map(this IReadOnlyDictionary<string, ContainerResult> containers)
+    internal static ListContainersResponse Map(this IReadOnlyDictionary<string, ContainerResult> containers)
         => new()
         {
             Containers = { containers.ToDictionary(s => s.Key, s => s.Value.Map()) }
         };
 
-    public static ContainersStatsResponse Map(this IReadOnlyDictionary<string, ContainerStatResult> stats)
+    internal static ContainersStatsResponse Map(this IReadOnlyDictionary<string, ContainerStatResult> stats)
         => new()
         {
             Containers = { stats.ToDictionary(s => s.Key, s => s.Value.Map()) }
         };
 
-    public static ContainerMessage Map(this ContainerResult container)
+    internal static ContainerMessage Map(this ContainerResult container)
     {
         return new ContainerMessage()
         {
@@ -73,10 +73,11 @@ internal static class ContainerMappers
             Ports = { container.Ports?.Map() ?? [] },
             Stack = container.Stack ?? string.Empty,
             Status = container.Status ?? string.Empty,
+            ContainerStatMessage = container.ContainerStat?.Map() ?? new ContainerStatMessage()
         };
     }
 
-    public static MapField<string, HostPortBindingList> Map(this IDictionary<string, IReadOnlyList<PortBinding>>? ports)
+    internal static MapField<string, HostPortBindingList> Map(this IDictionary<string, IReadOnlyList<PortBinding>>? ports)
     {
         if (ports == null) return new MapField<string, HostPortBindingList>();
 
@@ -105,7 +106,7 @@ internal static class ContainerMappers
         return result;
     }
 
-    public static MapField<string, HostPortBindingList> Map(this PortMap ports)
+    internal static MapField<string, HostPortBindingList> Map(this PortMap ports)
     {
         if (ports == null) return [];
 
@@ -126,52 +127,7 @@ internal static class ContainerMappers
         return result;
     }
 
-
-    public static void Map(ContainerResult container, ContainerMessage destination, ContainerStatMessage statsDestination)
-    {
-        if (container.ContainerStat != null)
-        {
-            Map(container.ContainerStat, statsDestination);
-        }
-        var portMappings = container.Ports?.Map();
-        if (portMappings != null)
-        {
-            foreach (var port in portMappings)
-            {
-                if (!destination.Ports.TryGetValue(port.Key, out HostPortBindingList? value))
-                {
-                    destination.Ports[port.Key] = port.Value;
-                }
-                else
-                {
-                    value.HostPortBinding.AddRange(port.Value.HostPortBinding);
-                }
-            }
-        }
-        
-        destination.Id = container.Id;
-        destination.Name = container.Name ?? string.Empty;
-        destination.Image = container.Image ?? string.Empty;
-        destination.State = container.State?.Map() ?? ContainerStateType.Unknown;
-        destination.Created = container.Created ?? DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-        destination.Stack = container.Stack ?? string.Empty;
-        destination.Status = container.Status ?? string.Empty;
-        destination.ContainerStatMessage = statsDestination;
-    }
-
-    public static ContainerStatMessage Map(this ContainerStatResult container, ContainerStatMessage destination)
-    {
-        destination.MemoryLimit = container.MemoryLimit;
-        destination.MemoryActive = container.MemoryActive;
-        destination.MemoryCache = container.MemoryCache;
-        destination.CpuUsage = container.CpuUsage;
-        destination.RxBytes = container.RxBytes;
-        destination.TxBytes = container.TxBytes;
-        
-        return destination;
-    }
-
-    public static ContainerStatMessage Map(this ContainerStatResult stat)
+    internal static ContainerStatMessage Map(this ContainerStatResult stat)
     {
         return new ContainerStatMessage()
         {
@@ -184,7 +140,7 @@ internal static class ContainerMappers
         };
     }
 
-    public static DaemonEventResponse Map(this DaemonEventResult daemonEvent)
+    internal static DaemonEventResponse Map(this DaemonEventResult daemonEvent)
     {
         return new DaemonEventResponse()
         {
@@ -215,7 +171,7 @@ internal static class ContainerMappers
         };
     }
 
-    public static ContainerStateType Map(this ContainerSummaryState state)
+    internal static ContainerStateType Map(this ContainerSummaryState state)
     {
         return state switch
         {
@@ -244,7 +200,7 @@ internal static class ContainerMappers
         };
     }
 
-    public static InspectContainerResponse Map(this ContainerInspectResponse response)
+    internal static InspectContainerResponse Map(this ContainerInspectResponse response)
     {
         return new InspectContainerResponse()
         {
@@ -275,7 +231,7 @@ internal static class ContainerMappers
             State = response.State?.Map(),
         };
     }
-    public static Citadel.Agent.Common.V1.HostConfig Map(this Hosting.DockerClient.HostConfig hostConfig)
+    internal static Citadel.Agent.Common.V1.HostConfig Map(this Hosting.DockerClient.HostConfig hostConfig)
         => new()
         {
             Annotations = { hostConfig.Annotations ?? new Dictionary<string, string>() },
@@ -330,8 +286,8 @@ internal static class ContainerMappers
             ReadonlyPaths = { hostConfig.ReadonlyPaths ?? [] },
             UTSMode = hostConfig.UTSMode,
         };
-    public static IEnumerable< Citadel.Agent.Common.V1.Mount> Map(this IEnumerable<Hosting.DockerClient.Mount> mounts) => mounts.Select(Map);
-    public static  Citadel.Agent.Common.V1.Mount Map(this Hosting.DockerClient.Mount mount)
+    internal static IEnumerable< Citadel.Agent.Common.V1.Mount> Map(this IEnumerable<Hosting.DockerClient.Mount> mounts) => mounts.Select(Map);
+    internal static  Citadel.Agent.Common.V1.Mount Map(this Hosting.DockerClient.Mount mount)
         => new()
         {
             Type = mount.Type?.ToString(),
@@ -342,7 +298,7 @@ internal static class ContainerMappers
             BindOptions = mount.BindOptions?.Map(),
             VolumeOptions = mount.VolumeOptions?.Map(),
         };
-    public static  Citadel.Agent.Common.V1.VolumeOptions Map(this Hosting.DockerClient.VolumeOptions volumeOptions) 
+    internal static  Citadel.Agent.Common.V1.VolumeOptions Map(this Hosting.DockerClient.VolumeOptions volumeOptions) 
         => new ()
         {
             NoCopy = volumeOptions.NoCopy,
@@ -350,45 +306,45 @@ internal static class ContainerMappers
             DriverConfig = volumeOptions.DriverConfig?.Map(),
             Subpath = volumeOptions.Subpath,
         };
-    public static  Citadel.Agent.Common.V1.DriverConfig Map(this Hosting.DockerClient.DriverConfig driverConfig)
+    internal static Citadel.Agent.Common.V1.DriverConfig Map(this Hosting.DockerClient.DriverConfig driverConfig)
         => new()
         {
             Name = driverConfig.Name,
             Options = { driverConfig.Options },
         };
-    public static  Citadel.Agent.Common.V1.BindOptions Map(this Hosting.DockerClient.BindOptions bindOptions) => new()
+    internal static  Citadel.Agent.Common.V1.BindOptions Map(this Hosting.DockerClient.BindOptions bindOptions) => new()
     {
         Propagation = bindOptions.Propagation.ToString(),
         NonRecursive = bindOptions.NonRecursive
     };
-    public static IEnumerable< Citadel.Agent.Common.V1.Ulimits> Map(this IEnumerable<Hosting.DockerClient.Ulimits> ulimits)
+    internal static IEnumerable< Citadel.Agent.Common.V1.Ulimits> Map(this IEnumerable<Hosting.DockerClient.Ulimits> ulimits)
         => ulimits.Select(Map);
-    public static  Citadel.Agent.Common.V1.Ulimits Map(this Hosting.DockerClient.Ulimits ulimits)
+    internal static  Citadel.Agent.Common.V1.Ulimits Map(this Hosting.DockerClient.Ulimits ulimits)
         => new()
         {
             Hard = ulimits.Hard,
             Name = ulimits.Name,
             Soft = ulimits.Soft
         };
-    public static  Citadel.Agent.Common.V1.LogConfig Map(this Hosting.DockerClient.LogConfig logConfig)
+    internal static  Citadel.Agent.Common.V1.LogConfig Map(this Hosting.DockerClient.LogConfig logConfig)
         => new()
         {
             Config = { logConfig.Config ?? new Dictionary<string, string>() },
             Type = logConfig.Type?.ToString(),
         };
-    public static  Citadel.Agent.Common.V1.RestartPolicy Map(this Hosting.DockerClient.RestartPolicy restartPolicy)
+    internal static  Citadel.Agent.Common.V1.RestartPolicy Map(this Hosting.DockerClient.RestartPolicy restartPolicy)
         => new()
         {
             MaximumRetryCount = restartPolicy.MaximumRetryCount,
             Name = restartPolicy.Name?.ToString()
         };
-    public static  GraphDriverData Map(this DriverData graphDriverData)
+    internal static  GraphDriverData Map(this DriverData graphDriverData)
         => new()
         {
             Data = { graphDriverData.Data ?? new Dictionary<string, string>() },
             Name = graphDriverData.Name
         };
-    public static  Citadel.Agent.Common.V1.ContainerConfig Map(this Hosting.DockerClient.ContainerConfig containerConfig)
+    internal static  Citadel.Agent.Common.V1.ContainerConfig Map(this Hosting.DockerClient.ContainerConfig containerConfig)
         => new()
         {
             AttachStderr = containerConfig.AttachStderr,
@@ -412,10 +368,10 @@ internal static class ContainerMappers
             Volumes = { containerConfig.Volumes?.Map() ?? [] },
             WorkingDir = containerConfig.WorkingDir
         };
-    public static IEnumerable<string> Map(this IDictionary<string, EmptyStruct> pairs) => pairs.Select(s => s.Key);
-    public static IEnumerable< Citadel.Agent.Common.V1.MountPoint> Map(this IEnumerable<Hosting.DockerClient.MountPoint> mounts)
+    internal static IEnumerable<string> Map(this IDictionary<string, EmptyStruct> pairs) => pairs.Select(s => s.Key);
+    internal static IEnumerable< Citadel.Agent.Common.V1.MountPoint> Map(this IEnumerable<Hosting.DockerClient.MountPoint> mounts)
         => mounts.Select(Map);
-    public static  Citadel.Agent.Common.V1.MountPoint Map (this Hosting.DockerClient.MountPoint mount)
+    internal static  Citadel.Agent.Common.V1.MountPoint Map (this Hosting.DockerClient.MountPoint mount)
         => new()
         {
             Destination = mount.Destination,
@@ -427,7 +383,7 @@ internal static class ContainerMappers
             Source = mount.Source,
             Type = mount.Type?.ToString()
         };
-    public static  Citadel.Agent.Common.V1.ContainerState Map(this Hosting.DockerClient.ContainerState containerState)
+    internal static  Citadel.Agent.Common.V1.ContainerState Map(this Hosting.DockerClient.ContainerState containerState)
         => new()
         {
             Dead = containerState.Dead,
@@ -442,7 +398,7 @@ internal static class ContainerMappers
             StartedAt = containerState.StartedAt,
             Status = containerState.Status?.Map() ?? ContainerStateType.Unknown,
         };
-    public static  Citadel.Agent.Common.V1.NetworkSettings Map(this Hosting.DockerClient.NetworkSettings networkSettings)
+    internal static  Citadel.Agent.Common.V1.NetworkSettings Map(this Hosting.DockerClient.NetworkSettings networkSettings)
         => new()
         {
             Bridge = networkSettings.Bridge,
@@ -464,7 +420,7 @@ internal static class ContainerMappers
             Networks = { networkSettings.Networks?.Map() ?? [] }
         };
 
-    public static IEnumerable<MapFieldNetwork> Map(this IDictionary<string, Hosting.DockerClient.EndpointSettings> networks)
+    internal static IEnumerable<MapFieldNetwork> Map(this IDictionary<string, Hosting.DockerClient.EndpointSettings> networks)
     {
         foreach (var network in networks)
         {
@@ -475,7 +431,7 @@ internal static class ContainerMappers
             };
         }
     }
-    public static  Citadel.Agent.Common.V1.EndpointSettings Map(this Hosting.DockerClient.EndpointSettings endpointSettings)
+    internal static  Citadel.Agent.Common.V1.EndpointSettings Map(this Hosting.DockerClient.EndpointSettings endpointSettings)
         => new ()
         {
             Aliases = { endpointSettings.Aliases ?? [] },
@@ -491,7 +447,7 @@ internal static class ContainerMappers
             NetworkID = endpointSettings.NetworkID
         };
 
-    public static Hosting.DockerClient.EndpointSettings Map(this Citadel.Agent.Common.V1.EndpointSettings endPointsConfig)
+    internal static Hosting.DockerClient.EndpointSettings Map(this Citadel.Agent.Common.V1.EndpointSettings endPointsConfig)
         => new()
         {
             IPAMConfig = endPointsConfig.IPAMConfig?.Map(),
@@ -509,21 +465,21 @@ internal static class ContainerMappers
             DriverOpts = endPointsConfig.DriverOpts?.ToDictionary(kv => kv.Key, kv => kv.Value) ?? []
         };
 
-    public static Hosting.DockerClient.EndpointIPAMConfig Map(this Citadel.Agent.Common.V1.EndpointIPAMConfig ipamConfig)
+    internal static Hosting.DockerClient.EndpointIPAMConfig Map(this Citadel.Agent.Common.V1.EndpointIPAMConfig ipamConfig)
         => new()
         {
             IPv4Address = ipamConfig.Ipv4Address,
             IPv6Address = ipamConfig.Ipv6Address,
             LinkLocalIPs = ipamConfig.LinkLocalIPs?.ToList() ?? []
         };
-    public static IEnumerable< Citadel.Agent.Common.V1.Address> Map(this IEnumerable<Hosting.DockerClient.Address> addresses) => addresses.Select(Map);
-    public static  Citadel.Agent.Common.V1.Address Map(this Hosting.DockerClient.Address address) => new()
+    internal static IEnumerable< Citadel.Agent.Common.V1.Address> Map(this IEnumerable<Hosting.DockerClient.Address> addresses) => addresses.Select(Map);
+    internal static  Citadel.Agent.Common.V1.Address Map(this Hosting.DockerClient.Address address) => new()
     {
         Addr = address.Addr,
         PrefixLen = address.PrefixLen
     };
 
-    public static RestartPolicyName Map(this Citadel.Agent.Containers.V1.RestartPolicy restartPolicy)
+    internal static RestartPolicyName Map(this Citadel.Agent.Containers.V1.RestartPolicy restartPolicy)
     {
         return restartPolicy switch
         {

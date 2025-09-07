@@ -6,7 +6,7 @@ namespace Application.Mappers;
 
 internal static class PlatformMappers
 {
-    public static PlatformInfoResponse Map(this PlatformInfoResult response)
+    internal static PlatformInfoResponse Map(this PlatformInfoResult response)
     {
         return new PlatformInfoResponse()
         {
@@ -28,10 +28,10 @@ internal static class PlatformMappers
         };
     }
 
-    public static CheckHealthResponse Map(this HealthCheckResult response) 
+    internal static CheckHealthResponse Map(this HealthCheckResult response) 
         => new () { Healthy = response.Healthy };
 
-    public static SwarmInfoMessage Map(this SwarmInfoResult response)
+    internal static SwarmInfoMessage Map(this SwarmInfoResult response)
     {
         return new SwarmInfoMessage()
         {
@@ -46,7 +46,7 @@ internal static class PlatformMappers
         };
     }
 
-    public static PlatformStatMessage Map(this PlatformStatResult response)
+    internal static PlatformStatMessage Map(this PlatformStatResult response)
     {
         var message = new PlatformStatMessage
         { 
@@ -63,7 +63,7 @@ internal static class PlatformMappers
         return message;
     }
 
-    public static PlatformStatsResponse Map(this PlatformStreamResult platform)
+    internal static PlatformStatsResponse Map(this PlatformStreamResult platform)
     {
         return new PlatformStatsResponse
         {

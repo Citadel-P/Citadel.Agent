@@ -5,7 +5,7 @@ namespace Application.Mappers;
 
 internal static class NetworkMappers
 {
-    public static ListNetworksResponse Map(this IEnumerable<NetworkResult> networks)
+    internal static ListNetworksResponse Map(this IEnumerable<NetworkResult> networks)
     {
         return new ListNetworksResponse
         {
@@ -13,7 +13,7 @@ internal static class NetworkMappers
         };
     }
 
-    public static Network Map(this NetworkResult network)
+    internal static Network Map(this NetworkResult network)
     {
         return new Network
         {
@@ -36,7 +36,7 @@ internal static class NetworkMappers
         };
     }
 
-    public static IPAMMessage Map(this Hosting.DockerClient.IPAM ipam)
+    internal static IPAMMessage Map(this Hosting.DockerClient.IPAM ipam)
     {
         return new IPAMMessage
         {
@@ -51,12 +51,12 @@ internal static class NetworkMappers
         };
     }
 
-    public static CreateNetworkResponse Map(this CreateNetworkResult network)
+    internal static CreateNetworkResponse Map(this CreateNetworkResult network)
         => new() { Id = network.Id };
 
-    public static DeleteNetworkResponse Map(this DeleteNetworkResult _) => new ();
+    internal static DeleteNetworkResponse Map(this DeleteNetworkResult _) => new ();
 
-    public static InspectNetworkResponse Map(this InspectNetworkResult network)
+    internal static InspectNetworkResponse Map(this InspectNetworkResult network)
     {
         return new InspectNetworkResponse
         {
@@ -80,7 +80,7 @@ internal static class NetworkMappers
         };
     }
 
-    public static NetworkContainerMessage Map(this Hosting.DockerClient.NetworkContainer networkContainer)
+    internal static NetworkContainerMessage Map(this Hosting.DockerClient.NetworkContainer networkContainer)
     {
         return new NetworkContainerMessage
         {

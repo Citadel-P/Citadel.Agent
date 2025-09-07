@@ -4,7 +4,6 @@ using Citadel.Agent.Containers.V1;
 using Google.Protobuf;
 using Google.Protobuf.WellKnownTypes;
 using Grpc.Core;
-using Hosting.Common.ObjectPoolManager;
 using Hosting.DockerClient.Services;
 using Hosting.Extensions;
 using Microsoft.Extensions.Logging;
@@ -14,7 +13,7 @@ namespace Application.Services;
 /// <summary>
 /// Grpc service to manage docker containers
 /// </summary>
-internal class ContainerGrpcService(IContainerService containerService, IObjectPoolManager objectPoolManager, ILogger<ContainerGrpcService> logger) : ContainerService.ContainerServiceBase
+internal class ContainerGrpcService(IContainerService containerService, ILogger<ContainerGrpcService> logger) : ContainerService.ContainerServiceBase
 {
     public override async Task<ListContainersResponse> List(ListContainersRequest request, ServerCallContext context)
     {
@@ -132,21 +131,9 @@ internal class ContainerGrpcService(IContainerService containerService, IObjectP
     {
         try
         {
-            await foreach (var pooledContainer in containerService.StreamContainerStatsAsync(request.ContainerId, request.FetchIntervalMs, context.CancellationToken))
+            await foreach (var container in containerService.StreamContainerStatsAsync(request.ContainerId, request.FetchIntervalMs, context.CancellationToken))
             {
-                using var _ = pooledContainer;
-                var container = objectPoolManager.Get<ContainerMessage>();
-                var stats = objectPoolManager.Get<ContainerStatMessage>();
-                ContainerMappers.Map(pooledContainer.Value, container, stats);
-                try
-                {
-                    await responseStream.WriteAsync(container, context.CancellationToken);
-                }
-                finally
-                {
-                    objectPoolManager.Return(stats);
-                    objectPoolManager.Return(container);
-                }
+                await responseStream.WriteAsync(container.Map(), context.CancellationToken);
             }
         }
         catch (Exception ex)
@@ -168,28 +155,7 @@ internal class ContainerGrpcService(IContainerService containerService, IObjectP
         {
             await foreach (var containers in containerService.StreamContainersStatsAsync(request.FetchIntervalMs, context.CancellationToken))
             {
-                using var _ = containers;
-
-                var containerDict = objectPoolManager.Get<Dictionary<string, ContainerStatMessage>>();
-                containerDict.Clear();
-                foreach (var kvp in containers.Value)
-                {
-                    var stat = objectPoolManager.Get<ContainerStatMessage>();
-                    kvp.Value.Map(stat);
-                    containerDict.Add(kvp.Key, stat);
-                }
-                try
-                {
-                    await responseStream.WriteAsync(new ContainersStatsResponse() { Containers = { containerDict } }, context.CancellationToken);
-                }
-                finally
-                {
-                    foreach (var stat in containerDict.Values)
-                    {
-                        objectPoolManager.Return(stat);
-                    }
-                    objectPoolManager.Return(containerDict);
-                }
+                await responseStream.WriteAsync(containers.Map(), context.CancellationToken);
             }
         }
         catch (Exception ex)

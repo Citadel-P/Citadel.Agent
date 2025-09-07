@@ -1,12 +1,16 @@
 <Project>
  <PropertyGroup>
 	<Authors>Hammou Arras</Authors>
-	<Copyright>Citadel ©, 2024 onwards</Copyright>
+	<Copyright>Citadel ©, 2025 onwards</Copyright>
 	<Description>Citadel Agent API for managing platforms, containers, registries, images, networks, and volumes.</Description>
 	<TargetFramework>net10.0</TargetFramework>
 	<ImplicitUsings>enable</ImplicitUsings>
 	<Nullable>enable</Nullable>
+	<PublishAot>true</PublishAot>
+	<PublishSingleFile>true</PublishSingleFile>
 	<PublishTrimmed>true</PublishTrimmed>
+	<IlcGenerateCompleteTypeMetadata>false</IlcGenerateCompleteTypeMetadata>
+	<IlcOptimizationPreference>Speed</IlcOptimizationPreference>
 	<UseAppHost>true</UseAppHost>
 	<InvariantGlobalization>true</InvariantGlobalization>
 	<RepositoryType>git</RepositoryType>
@@ -18,5 +22,7 @@
 	<ItemGroup Condition="'$(DOTNET_RUNNING_IN_CONTAINER)' != 'true'">
 		<PackageReference Include="Nerdbank.GitVersioning" PrivateAssets="all" />
 	</ItemGroup>
-
+	<ItemGroup>
+		<RuntimeHostConfigurationOption Include="System.GC.RetainVM" Value="false" />
+	</ItemGroup>
 </Project>

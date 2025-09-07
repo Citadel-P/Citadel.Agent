@@ -1,11 +1,8 @@
 ﻿using Application.Security;
 using Application.Services;
-using Citadel.Agent.Common.V1;
-using Hosting.Common.ObjectPoolManager.Policies;
 using Hosting.DockerClient;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.ObjectPool;
 
 namespace Application;
 
@@ -21,18 +18,9 @@ public static class Configuration
             });
 
         services
-            .AddPooledInstances()
             .RegisterDockerClient();
 
         return services;
-    }
-
-    private static IServiceCollection AddPooledInstances(this IServiceCollection services)
-    {
-        return services
-            .AddSingleton<IPooledObjectPolicy<ContainerMessage>, ObjectPoolPolicy<ContainerMessage>>()
-            .AddSingleton<IPooledObjectPolicy<ContainerStatMessage>, ObjectPoolPolicy<ContainerStatMessage>>()
-            .AddSingleton<IPooledObjectPolicy<Dictionary<string, ContainerStatMessage>>, DictionaryPooledPolicy<string, ContainerStatMessage>>();
     }
 
     public static void UseSdkModule(this WebApplication app)

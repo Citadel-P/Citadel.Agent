@@ -9,8 +9,8 @@ namespace Application.Mappers;
 
 internal static class ImageMappers
 {
-    public static ListImageResponse Map(IEnumerable<ImageSummary> imageSummaries) => new() { Images = { imageSummaries.Select(Map) } };
-    public static ImageReply Map(ImageSummary imageSummary) => new()
+    internal static ListImageResponse Map(IEnumerable<ImageSummary> imageSummaries) => new() { Images = { imageSummaries.Select(Map) } };
+    internal static ImageReply Map(ImageSummary imageSummary) => new()
     {
         Id = imageSummary.Id,
         Created = imageSummary.Created,
@@ -24,7 +24,7 @@ internal static class ImageMappers
         Labels = { imageSummary.Labels ?? new Dictionary<string, string>() }
     };
 
-    public static DeleteImageResponse Map(this DeleteImageResult result)
+    internal static DeleteImageResponse Map(this DeleteImageResult result)
     {
         return new DeleteImageResponse
         {
@@ -81,7 +81,7 @@ internal static class ImageMappers
         };
     }
 
-    public static InspectImageResponse Map(this ImageInspectResult image)
+    internal static InspectImageResponse Map(this ImageInspectResult image)
     {
         return new InspectImageResponse
         {
@@ -113,7 +113,7 @@ internal static class ImageMappers
             Ports = { container .Ports.Map() }
         };
 
-    public static RepeatedField<HistoryImageResult> Map(this ICollection<HistoryResponseItem> layers)
+    internal static RepeatedField<HistoryImageResult> Map(this ICollection<HistoryResponseItem> layers)
     {
         var result = new RepeatedField<HistoryImageResult>();
         foreach (var layer in layers)
@@ -130,7 +130,7 @@ internal static class ImageMappers
         return result;
     }
 
-    public static ManifestMessage Map(this ImageManifestSummary imageManifest)
+    internal static ManifestMessage Map(this ImageManifestSummary imageManifest)
     {
         return new ManifestMessage()
         {
@@ -143,7 +143,7 @@ internal static class ImageMappers
         };
     }
 
-    public static AttestationDataMessage Map(this AttestationData attestationData)
+    internal static AttestationDataMessage Map(this AttestationData attestationData)
     {
         return new AttestationDataMessage
         {
@@ -151,7 +151,7 @@ internal static class ImageMappers
         };
     }
 
-    public static DescriptorMessage Map(this OCIDescriptor descriptor)
+    internal static DescriptorMessage Map(this OCIDescriptor descriptor)
     {
         if (descriptor == null) return new DescriptorMessage();
         return new DescriptorMessage
@@ -167,7 +167,7 @@ internal static class ImageMappers
         };
     }
 
-    public static PlatformDescriptorMessage Map(this OCIPlatform platform)
+    internal static PlatformDescriptorMessage Map(this OCIPlatform platform)
     {
         if (platform == null) return new PlatformDescriptorMessage();
         return new PlatformDescriptorMessage
@@ -179,7 +179,7 @@ internal static class ImageMappers
             OsFeatures = { platform.OsFeatures ?? [] },
         };
     }
-    public static ConfigMessage Map(this ImageConfig config)
+    internal static ConfigMessage Map(this ImageConfig config)
     {
         if (config == null) return new ConfigMessage();
         return new ConfigMessage
@@ -209,7 +209,7 @@ internal static class ImageMappers
         };
     }
 
-    public static HealthcheckMessage Map(this HealthConfig health)
+    internal static HealthcheckMessage Map(this HealthConfig health)
     {
         return new HealthcheckMessage()
         {
@@ -222,7 +222,7 @@ internal static class ImageMappers
         };
     }
 
-    public static GraphDriverMessage MapDriver(this DriverData driver)
+    internal static GraphDriverMessage MapDriver(this DriverData driver)
     {
         if (driver == null) return new GraphDriverMessage();
         return new GraphDriverMessage
@@ -232,7 +232,7 @@ internal static class ImageMappers
         };
     }
 
-    public static GraphDriverDataMessage Map(this IDictionary<string, string> data)
+    internal static GraphDriverDataMessage Map(this IDictionary<string, string> data)
     {
         if (data == null) return new GraphDriverDataMessage();
         return new GraphDriverDataMessage
@@ -243,7 +243,7 @@ internal static class ImageMappers
         };
     }
 
-    public static RootFSMessage Map(this RootFS root)
+    internal static RootFSMessage Map(this RootFS root)
     {
         if (root == null) return new RootFSMessage();
         return new RootFSMessage
@@ -253,7 +253,7 @@ internal static class ImageMappers
         };
     }
 
-    public static MetadataMessage Map(this Metadata metadata)
+    internal static MetadataMessage Map(this Metadata metadata)
     {
         if (metadata == null) return new MetadataMessage();
         return new MetadataMessage
@@ -262,7 +262,7 @@ internal static class ImageMappers
         };
     }
 
-    public static GetRunImageInfoResponse Map (this RunImageInfoResult runImageInfo)
+    internal static GetRunImageInfoResponse Map (this RunImageInfoResult runImageInfo)
     {
         return new GetRunImageInfoResponse()
         {
@@ -272,12 +272,12 @@ internal static class ImageMappers
         };
     }
 
-    public static HistoryImageResponse Map(this IEnumerable<HistoryResponseItem> history)
+    internal static HistoryImageResponse Map(this IEnumerable<HistoryResponseItem> history)
     {
         return new HistoryImageResponse() { Items = { history.Select(Map) } };
     }
 
-    public static HistoryImageItemResponse Map(this HistoryResponseItem item)
+    internal static HistoryImageItemResponse Map(this HistoryResponseItem item)
     {
         return new HistoryImageItemResponse
         {
