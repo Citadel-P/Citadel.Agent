@@ -1,4 +1,5 @@
-﻿using Citadel.Agent.Images.V1;
+﻿using Citadel.Agent.Common.V1;
+using Citadel.Agent.Images.V1;
 using Google.Protobuf.Collections;
 using Hosting.DockerClient;
 using Hosting.DockerClient.HttpClient;
@@ -87,6 +88,8 @@ internal static class ImageMappers
         {
             Id = image.Id ?? "",
             Cmd = { image.Cmd },
+            Os = image.Os ?? "",
+            Architecture = image.Architecture ?? "",
             Env = { image.Env ?? [] },
             RepoTags = { image.RepoTags ?? [] },
             Volumes = { image.Volumes ?? [] },
@@ -286,6 +289,24 @@ internal static class ImageMappers
             CreatedBy = item.CreatedBy ?? "",
             Size = item.Size,
             Comment = item.Comment ?? "",
+        };
+    }
+
+
+    internal static ImageReply Map(this ImageResult image)
+    {
+        return new ImageReply()
+        {
+            Id = image.Id,
+            Created = image.Created,
+            ParentId = image.ParentId,
+            RepoDigests = { image.RepoDigests ?? [] },
+            RepoTags = { image.RepoTags ?? [] },
+            SharedSize = image.SharedSize,
+            Size = image.Size,
+            VirtualSize = image.VirtualSize,
+            Containers = image.Containers,
+            Labels = { image.Labels?.ToDictionary() ?? [] }
         };
     }
 }

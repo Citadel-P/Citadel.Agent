@@ -1,4 +1,5 @@
 ﻿using Application.Mappers;
+using Citadel.Agent.Common.V1;
 using Citadel.Agent.Images.V1;
 using Grpc.Core;
 using Hosting.DockerClient.Models.Images;

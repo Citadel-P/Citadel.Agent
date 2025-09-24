@@ -142,14 +142,34 @@ internal static class ContainerMappers
 
     internal static DaemonEventResponse Map(this DaemonEventResult daemonEvent)
     {
-        return new DaemonEventResponse()
+        if (daemonEvent is DaemonContainerResult containerEvent)
         {
-            Id = daemonEvent.Id,
-            Action = daemonEvent.Action,
-            ContainerId = daemonEvent.ContainerId,
-            EventMessageType = daemonEvent.Type.Map(),
-            Container = daemonEvent.Container.Map(),
-        };
+            return new DaemonEventResponse
+            {
+                DaemonContainerEventResponse = new DaemonContainerEventResponse
+                {
+                    Action = containerEvent.Action,
+                    ContainerId = containerEvent.ContainerId,
+                    Container = containerEvent.Container?.Map(),
+                }
+            };
+        }
+        else if (daemonEvent is DaemonImageResult imageEvent)
+        {
+            return new DaemonEventResponse
+            {
+                DaemonImageEventResponse = new DaemonImageEventResponse
+                {
+                    Action = imageEvent.Action,
+                    ImageId = imageEvent.ImageId,
+                    Image = imageEvent.Image?.Map(),
+                }
+            };
+        }
+        else
+        {
+            throw new ArgumentOutOfRangeException(nameof(daemonEvent), "Unknown daemon event type");
+        }
     }
 
     private static Citadel.Agent.Platforms.V1.EventMessageType Map(this Hosting.DockerClient.EventMessageType type)
