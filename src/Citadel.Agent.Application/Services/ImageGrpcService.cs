@@ -14,6 +14,12 @@ namespace Application.Services;
 /// </summary>
 internal class ImageGrpcService(IImageService imageService, ILogger<ImageGrpcService> logger) : ImageService.ImageServiceBase
 {
+    public override async Task<ImageReply> Get(GetImageRequest request, ServerCallContext context)
+    {
+        var result = await imageService.GetAsync(request.Id, context.CancellationToken);
+        return GrpcEndpointHandlers.HandleResult(result, ImageMappers.Map);
+    }
+
     public override async Task<ListImageResponse> List(ListImagesRequest request, ServerCallContext context)
     {
         var result = await imageService.ListAsync(context.CancellationToken);
