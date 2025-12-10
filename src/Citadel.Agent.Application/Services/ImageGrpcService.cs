@@ -38,9 +38,9 @@ internal class ImageGrpcService(IImageService imageService, ILogger<ImageGrpcSer
         return GrpcEndpointHandlers.HandleResult(result, ImageMappers.Map);
     }
 
-    public override async Task<GetRunImageInfoResponse> GetRunImageInfoAsync(GetRunImageInfoRequest request, ServerCallContext context)
+    public override async Task<GetExposedPortsResponse> GetExposedPorts(GetExposedPortsRequest request, ServerCallContext context)
     {
-        var result = await imageService.GetRunInfoAsync(request.Id, context.CancellationToken);
+        var result = await imageService.GetExposedPorts(request.Id, context.CancellationToken);
         return GrpcEndpointHandlers.HandleResult(result, ImageMappers.Map);
     }
 

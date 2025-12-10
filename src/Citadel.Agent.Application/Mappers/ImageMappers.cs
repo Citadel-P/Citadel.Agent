@@ -265,13 +265,11 @@ internal static class ImageMappers
         };
     }
 
-    internal static GetRunImageInfoResponse Map (this RunImageInfoResult runImageInfo)
+    internal static GetExposedPortsResponse Map (this ExposedPortsResult runImageInfo)
     {
-        return new GetRunImageInfoResponse()
+        return new GetExposedPortsResponse()
         {
-            ExposedPorts = { runImageInfo.ExposedPorts ?? [] },
-            Volumes = { runImageInfo.Volumes ?? [] },
-            Networks = { runImageInfo.Networks ?? [] }
+            Ports = { runImageInfo.Ports ?? [] }
         };
     }
 
