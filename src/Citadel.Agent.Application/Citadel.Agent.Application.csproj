@@ -20,6 +20,7 @@
 		<Protobuf Include="..\Citadel.Contracts\src\Citadel.Hosting.DockerClient\Protos\image_service.proto" GrpcServices="Server" Link="Protos\image_service.proto" />
 		<Protobuf Include="..\Citadel.Contracts\src\Citadel.Hosting.DockerClient\Protos\network_service.proto" GrpcServices="Server" Link="Protos\network_service.proto" />
 		<Protobuf Include="..\Citadel.Contracts\src\Citadel.Hosting.DockerClient\Protos\volume_service.proto" GrpcServices="Server" Link="Protos\volume_service.proto" />
+		<Protobuf Include="..\Citadel.Contracts\src\Citadel.Hosting.DockerClient\Protos\deployment_service.proto" GrpcServices="Server" Link="Protos\deployment_service.proto" />
 
 		<Protobuf Include="..\Citadel.Contracts\src\Citadel.Hosting.DockerClient\Protos\Common\container_model.proto" GrpcServices="None" Link="Protos\Common\container_model.proto" />
 		<Protobuf Include="..\Citadel.Contracts\src\Citadel.Hosting.DockerClient\Protos\Common\platform_model.proto" GrpcServices="None" Link="Protos\Common\platform_model.proto" />

@@ -25,6 +25,7 @@ public static class Configuration
 
     public static void UseSdkModule(this WebApplication app)
     {
+        app.MapGrpcService<DeploymentGrpcService>();
         app.MapGrpcService<ContainerGrpcService>();
         app.MapGrpcService<PlatformGrpcService>();
         app.MapGrpcService<NetworkGrpcService>();
