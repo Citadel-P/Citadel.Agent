@@ -15,7 +15,7 @@ internal class DeploymentGrpcService(IDeploymentService deploymentService) : Dep
             Name: request.Name,
             RestartPolicy: request.Spec?.LifeCycleSpec?.RestartPolicy.Map(),
             MemoryLimit: (long?) request.Spec?.ResourceSpec?.MemoryLimit,
-            CpuQuota: (long?) request.Spec?.ResourceSpec?.CpuLimit,
+            NanoCpus: (long?) request.Spec?.ResourceSpec?.NanoCpus,
             StopTimeout: request.Spec?.LifeCycleSpec?.StopTimeout,
             StopSignal: request.Spec?.LifeCycleSpec?.StopSignal.Map(),
             Labels: request.Spec?.Labels?.ToDictionary(kvp => kvp.Key, kvp => kvp.Value),
