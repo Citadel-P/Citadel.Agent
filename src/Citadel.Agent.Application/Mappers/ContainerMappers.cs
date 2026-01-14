@@ -1,6 +1,6 @@
-﻿using Citadel.Agent.Common.V1;
-using Citadel.Agent.Containers.V1;
-using Citadel.Agent.Platforms.V1;
+﻿using Citadel.Containers.V1;
+using Citadel.Platforms.V1;
+using Citadel.SharedModels.V1;
 using Google.Protobuf.Collections;
 using Hosting.DockerClient;
 using Hosting.DockerClient.HttpClient;
@@ -140,53 +140,85 @@ internal static class ContainerMappers
         };
     }
 
-    internal static DaemonEventResponse Map(this DaemonEventResult daemonEvent)
+    internal static DaemonEventResponse Map(this DaemonEventResult @event)
     {
-        if (daemonEvent is DaemonContainerResult containerEvent)
+        return @event switch
         {
-            return new DaemonEventResponse
-            {
-                DaemonContainerEventResponse = new DaemonContainerEventResponse
-                {
-                    Action = containerEvent.Action,
-                    ContainerId = containerEvent.ContainerId,
-                    Container = containerEvent.Container?.Map(),
-                }
-            };
-        }
-        else if (daemonEvent is DaemonImageResult imageEvent)
-        {
-            return new DaemonEventResponse
-            {
-                DaemonImageEventResponse = new DaemonImageEventResponse
-                {
-                    Action = imageEvent.Action,
-                    ImageId = imageEvent.ImageId,
-                    Image = imageEvent.Image?.Map(),
-                }
-            };
-        }
-        else
-        {
-            throw new ArgumentOutOfRangeException(nameof(daemonEvent), "Unknown daemon event type");
-        }
+            DaemonContainerResult containerEvent => containerEvent.Map(),
+            DaemonImageResult imageEvent => imageEvent.Map(),
+            DaemonVolumeResult volumeEvent => volumeEvent.Map(),
+            DaemonNetworkResult networkEvent => networkEvent.Map(),
+            _ => throw new NotSupportedException($"Event type {@event.GetType().Name} is not supported")
+        };
     }
 
-    private static Citadel.Agent.Platforms.V1.EventMessageType Map(this Hosting.DockerClient.EventMessageType type)
+    internal static DaemonEventResponse Map(this DaemonContainerResult result)
+    {
+        return new DaemonEventResponse
+        {
+            DaemonContainerEventResponse = new DaemonContainerEventResponse
+            {
+                Action = result.Action,
+                ContainerId = result.ContainerId,
+                Container = result.Container?.Map()
+            }
+        };
+    }
+
+    internal static DaemonEventResponse Map(this DaemonImageResult result)
+    {
+        return new DaemonEventResponse
+        {
+            DaemonImageEventResponse = new DaemonImageEventResponse
+            {
+                Action = result.Action,
+                ImageId = result.ImageId,
+                Image = result.Image?.Map()
+            }
+        };
+    }
+
+    internal static DaemonEventResponse Map(this DaemonVolumeResult result)
+    {
+        return new DaemonEventResponse
+        {
+            DaemonVolumeEventResponse = new DaemonVolumeEventResponse
+            {
+                Action = result.Action,
+                VolumeId = result.VolumeId,
+                Volume = result.Volume?.Map()
+            }
+        };
+    }
+
+    internal static DaemonEventResponse Map(this DaemonNetworkResult result)
+    {
+        return new DaemonEventResponse
+        {
+            DaemonNetworkEventResponse = new DaemonNetworkEventResponse
+            {
+                Action = result.Action,
+                NetworkId = result.NetworkId,
+                Network = result.Network?.Map()
+            }
+        };
+    }
+
+    private static Citadel.Platforms.V1.EventMessageType Map(this Hosting.DockerClient.EventMessageType type)
     {
         return type switch
         {
-            Hosting.DockerClient.EventMessageType.Config => Citadel.Agent.Platforms.V1.EventMessageType.Config,
-            Hosting.DockerClient.EventMessageType.Container => Citadel.Agent.Platforms.V1.EventMessageType.Container,
-            Hosting.DockerClient.EventMessageType.Image => Citadel.Agent.Platforms.V1.EventMessageType.Image,
-            Hosting.DockerClient.EventMessageType.Network => Citadel.Agent.Platforms.V1.EventMessageType.Network,
-            Hosting.DockerClient.EventMessageType.Volume => Citadel.Agent.Platforms.V1.EventMessageType.Volume,
-            Hosting.DockerClient.EventMessageType.Builder => Citadel.Agent.Platforms.V1.EventMessageType.Builder,
-            Hosting.DockerClient.EventMessageType.Node => Citadel.Agent.Platforms.V1.EventMessageType.Node,
-            Hosting.DockerClient.EventMessageType.Daemon => Citadel.Agent.Platforms.V1.EventMessageType.Daemon,
-            Hosting.DockerClient.EventMessageType.Plugin => Citadel.Agent.Platforms.V1.EventMessageType.Plugin,
-            Hosting.DockerClient.EventMessageType.Secret => Citadel.Agent.Platforms.V1.EventMessageType.Secret,
-            Hosting.DockerClient.EventMessageType.Service => Citadel.Agent.Platforms.V1.EventMessageType.Service,
+            Hosting.DockerClient.EventMessageType.Config => Citadel.Platforms.V1.EventMessageType.Config,
+            Hosting.DockerClient.EventMessageType.Container => Citadel.Platforms.V1.EventMessageType.Container,
+            Hosting.DockerClient.EventMessageType.Image => Citadel.Platforms.V1.EventMessageType.Image,
+            Hosting.DockerClient.EventMessageType.Network => Citadel.Platforms.V1.EventMessageType.Network,
+            Hosting.DockerClient.EventMessageType.Volume => Citadel.Platforms.V1.EventMessageType.Volume,
+            Hosting.DockerClient.EventMessageType.Builder => Citadel.Platforms.V1.EventMessageType.Builder,
+            Hosting.DockerClient.EventMessageType.Node => Citadel.Platforms.V1.EventMessageType.Node,
+            Hosting.DockerClient.EventMessageType.Daemon => Citadel.Platforms.V1.EventMessageType.Daemon,
+            Hosting.DockerClient.EventMessageType.Plugin => Citadel.Platforms.V1.EventMessageType.Plugin,
+            Hosting.DockerClient.EventMessageType.Secret => Citadel.Platforms.V1.EventMessageType.Secret,
+            Hosting.DockerClient.EventMessageType.Service => Citadel.Platforms.V1.EventMessageType.Service,
             _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Unknown event message type")
         };
     }
@@ -251,7 +283,7 @@ internal static class ContainerMappers
             State = response.State?.Map(),
         };
     }
-    internal static Citadel.Agent.Common.V1.HostConfig Map(this Hosting.DockerClient.HostConfig hostConfig)
+    internal static Citadel.SharedModels.V1.HostConfig Map(this Hosting.DockerClient.HostConfig hostConfig)
         => new()
         {
             Annotations = { hostConfig.Annotations ?? new Dictionary<string, string>() },
@@ -306,8 +338,8 @@ internal static class ContainerMappers
             ReadonlyPaths = { hostConfig.ReadonlyPaths ?? [] },
             UTSMode = hostConfig.UTSMode,
         };
-    internal static IEnumerable< Citadel.Agent.Common.V1.Mount> Map(this IEnumerable<Hosting.DockerClient.Mount> mounts) => mounts.Select(Map);
-    internal static  Citadel.Agent.Common.V1.Mount Map(this Hosting.DockerClient.Mount mount)
+    internal static IEnumerable< Citadel.SharedModels.V1.Mount> Map(this IEnumerable<Hosting.DockerClient.Mount> mounts) => mounts.Select(Map);
+    internal static  Citadel.SharedModels.V1.Mount Map(this Hosting.DockerClient.Mount mount)
         => new()
         {
             Type = mount.Type?.ToString(),
@@ -318,7 +350,7 @@ internal static class ContainerMappers
             BindOptions = mount.BindOptions?.Map(),
             VolumeOptions = mount.VolumeOptions?.Map(),
         };
-    internal static  Citadel.Agent.Common.V1.VolumeOptions Map(this Hosting.DockerClient.VolumeOptions volumeOptions) 
+    internal static  Citadel.SharedModels.V1.VolumeOptions Map(this Hosting.DockerClient.VolumeOptions volumeOptions) 
         => new ()
         {
             NoCopy = volumeOptions.NoCopy,
@@ -326,33 +358,33 @@ internal static class ContainerMappers
             DriverConfig = volumeOptions.DriverConfig?.Map(),
             Subpath = volumeOptions.Subpath,
         };
-    internal static Citadel.Agent.Common.V1.DriverConfig Map(this Hosting.DockerClient.DriverConfig driverConfig)
+    internal static Citadel.SharedModels.V1.DriverConfig Map(this Hosting.DockerClient.DriverConfig driverConfig)
         => new()
         {
             Name = driverConfig.Name,
             Options = { driverConfig.Options },
         };
-    internal static  Citadel.Agent.Common.V1.BindOptions Map(this Hosting.DockerClient.BindOptions bindOptions) => new()
+    internal static  Citadel.SharedModels.V1.BindOptions Map(this Hosting.DockerClient.BindOptions bindOptions) => new()
     {
         Propagation = bindOptions.Propagation.ToString(),
         NonRecursive = bindOptions.NonRecursive
     };
-    internal static IEnumerable< Citadel.Agent.Common.V1.Ulimits> Map(this IEnumerable<Hosting.DockerClient.Ulimits> ulimits)
+    internal static IEnumerable< Citadel.SharedModels.V1.Ulimits> Map(this IEnumerable<Hosting.DockerClient.Ulimits> ulimits)
         => ulimits.Select(Map);
-    internal static  Citadel.Agent.Common.V1.Ulimits Map(this Hosting.DockerClient.Ulimits ulimits)
+    internal static  Citadel.SharedModels.V1.Ulimits Map(this Hosting.DockerClient.Ulimits ulimits)
         => new()
         {
             Hard = ulimits.Hard,
             Name = ulimits.Name,
             Soft = ulimits.Soft
         };
-    internal static  Citadel.Agent.Common.V1.LogConfig Map(this Hosting.DockerClient.LogConfig logConfig)
+    internal static  Citadel.SharedModels.V1.LogConfig Map(this Hosting.DockerClient.LogConfig logConfig)
         => new()
         {
             Config = { logConfig.Config ?? new Dictionary<string, string>() },
             Type = logConfig.Type?.ToString(),
         };
-    internal static  Citadel.Agent.Common.V1.RestartPolicy Map(this Hosting.DockerClient.RestartPolicy restartPolicy)
+    internal static  Citadel.SharedModels.V1.RestartPolicy Map(this Hosting.DockerClient.RestartPolicy restartPolicy)
         => new()
         {
             MaximumRetryCount = restartPolicy.MaximumRetryCount,
@@ -364,7 +396,7 @@ internal static class ContainerMappers
             Data = { graphDriverData.Data ?? new Dictionary<string, string>() },
             Name = graphDriverData.Name
         };
-    internal static  Citadel.Agent.Common.V1.ContainerConfig Map(this Hosting.DockerClient.ContainerConfig containerConfig)
+    internal static  Citadel.SharedModels.V1.ContainerConfig Map(this Hosting.DockerClient.ContainerConfig containerConfig)
         => new()
         {
             AttachStderr = containerConfig.AttachStderr,
@@ -389,9 +421,9 @@ internal static class ContainerMappers
             WorkingDir = containerConfig.WorkingDir
         };
     internal static IEnumerable<string> Map(this IDictionary<string, EmptyStruct> pairs) => pairs.Select(s => s.Key);
-    internal static IEnumerable< Citadel.Agent.Common.V1.MountPoint> Map(this IEnumerable<Hosting.DockerClient.MountPoint> mounts)
+    internal static IEnumerable< Citadel.SharedModels.V1.MountPoint> Map(this IEnumerable<Hosting.DockerClient.MountPoint> mounts)
         => mounts.Select(Map);
-    internal static  Citadel.Agent.Common.V1.MountPoint Map (this Hosting.DockerClient.MountPoint mount)
+    internal static  Citadel.SharedModels.V1.MountPoint Map (this Hosting.DockerClient.MountPoint mount)
         => new()
         {
             Destination = mount.Destination,
@@ -403,7 +435,7 @@ internal static class ContainerMappers
             Source = mount.Source,
             Type = mount.Type?.ToString()
         };
-    internal static  Citadel.Agent.Common.V1.ContainerState Map(this Hosting.DockerClient.ContainerState containerState)
+    internal static  Citadel.SharedModels.V1.ContainerState Map(this Hosting.DockerClient.ContainerState containerState)
         => new()
         {
             Dead = containerState.Dead,
@@ -418,7 +450,7 @@ internal static class ContainerMappers
             StartedAt = containerState.StartedAt,
             Status = containerState.Status?.Map() ?? ContainerStateType.Unknown,
         };
-    internal static  Citadel.Agent.Common.V1.NetworkSettings Map(this Hosting.DockerClient.NetworkSettings networkSettings)
+    internal static  Citadel.SharedModels.V1.NetworkSettings Map(this Hosting.DockerClient.NetworkSettings networkSettings)
         => new()
         {
             Bridge = networkSettings.Bridge,
@@ -451,7 +483,7 @@ internal static class ContainerMappers
             };
         }
     }
-    internal static  Citadel.Agent.Common.V1.EndpointSettings Map(this Hosting.DockerClient.EndpointSettings endpointSettings)
+    internal static  Citadel.SharedModels.V1.EndpointSettings Map(this Hosting.DockerClient.EndpointSettings endpointSettings)
         => new ()
         {
             Aliases = { endpointSettings.Aliases ?? [] },
@@ -467,7 +499,7 @@ internal static class ContainerMappers
             NetworkID = endpointSettings.NetworkID
         };
 
-    internal static Hosting.DockerClient.EndpointSettings Map(this Citadel.Agent.Common.V1.EndpointSettings endPointsConfig)
+    internal static Hosting.DockerClient.EndpointSettings Map(this Citadel.SharedModels.V1.EndpointSettings endPointsConfig)
         => new()
         {
             IPAMConfig = endPointsConfig.IPAMConfig?.Map(),
@@ -485,28 +517,28 @@ internal static class ContainerMappers
             DriverOpts = endPointsConfig.DriverOpts?.ToDictionary(kv => kv.Key, kv => kv.Value) ?? []
         };
 
-    internal static Hosting.DockerClient.EndpointIPAMConfig Map(this Citadel.Agent.Common.V1.EndpointIPAMConfig ipamConfig)
+    internal static Hosting.DockerClient.EndpointIPAMConfig Map(this Citadel.SharedModels.V1.EndpointIPAMConfig ipamConfig)
         => new()
         {
             IPv4Address = ipamConfig.Ipv4Address,
             IPv6Address = ipamConfig.Ipv6Address,
             LinkLocalIPs = ipamConfig.LinkLocalIPs?.ToList() ?? []
         };
-    internal static IEnumerable< Citadel.Agent.Common.V1.Address> Map(this IEnumerable<Hosting.DockerClient.Address> addresses) => addresses.Select(Map);
-    internal static  Citadel.Agent.Common.V1.Address Map(this Hosting.DockerClient.Address address) => new()
+    internal static IEnumerable< Citadel.SharedModels.V1.Address> Map(this IEnumerable<Hosting.DockerClient.Address> addresses) => addresses.Select(Map);
+    internal static  Citadel.SharedModels.V1.Address Map(this Hosting.DockerClient.Address address) => new()
     {
         Addr = address.Addr,
         PrefixLen = address.PrefixLen
     };
 
-    internal static RestartPolicyName Map(this Citadel.Agent.Containers.V1.RestartPolicy restartPolicy)
+    internal static RestartPolicyName Map(this Citadel.Containers.V1.RestartPolicy restartPolicy)
     {
         return restartPolicy switch
         {
-            Citadel.Agent.Containers.V1.RestartPolicy.No => RestartPolicyName.No,
-            Citadel.Agent.Containers.V1.RestartPolicy.OnFailure => RestartPolicyName.OnFailure,
-            Citadel.Agent.Containers.V1.RestartPolicy.UnlessStopped => RestartPolicyName.UnlessStopped,
-            Citadel.Agent.Containers.V1.RestartPolicy.Always => RestartPolicyName.Always,
+            Citadel.Containers.V1.RestartPolicy.No => RestartPolicyName.No,
+            Citadel.Containers.V1.RestartPolicy.OnFailure => RestartPolicyName.OnFailure,
+            Citadel.Containers.V1.RestartPolicy.UnlessStopped => RestartPolicyName.UnlessStopped,
+            Citadel.Containers.V1.RestartPolicy.Always => RestartPolicyName.Always,
             _ => RestartPolicyName.No
         };
     }

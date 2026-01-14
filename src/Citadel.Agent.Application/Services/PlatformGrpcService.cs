@@ -1,11 +1,11 @@
-﻿using Citadel.Agent.Common.V1;
-using Citadel.Agent.Platforms.V1;
+﻿using Citadel.Platforms.V1;
 using Google.Protobuf.WellKnownTypes;
 using Grpc.Core;
 using Hosting.Extensions;
 using Microsoft.Extensions.Logging;
 using Hosting.DockerClient.Services;
 using Application.Mappers;
+using Citadel.SharedModels.V1;
 
 namespace Application.Services;
 
@@ -52,11 +52,11 @@ internal class PlatformGrpcService(
     {
         try
         {
-            await foreach (var containerEvent in monitorEventsService.StreamEvents(context.CancellationToken))
+            await foreach (var daemonEvent in monitorEventsService.StreamEvents(context.CancellationToken))
             {
-                if (containerEvent != null)
+                if (daemonEvent != null)
                 {
-                    await responseStream.WriteAsync(containerEvent.Map(), context.CancellationToken);
+                    await responseStream.WriteAsync(daemonEvent.Map(), context.CancellationToken);
                 }
             }
         }

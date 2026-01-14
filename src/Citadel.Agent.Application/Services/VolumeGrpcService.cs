@@ -1,5 +1,6 @@
 ﻿using Application.Mappers;
-using Citadel.Agent.Volumes.V1;
+using Citadel.Volumes.V1;
+using Citadel.SharedModels.V1;
 using Grpc.Core;
 using Hosting.DockerClient.Models.Volumes;
 using Hosting.DockerClient.Services;

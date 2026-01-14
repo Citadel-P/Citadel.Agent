@@ -1,4 +1,5 @@
-﻿using Citadel.Agent.Volumes.V1;
+﻿using Citadel.SharedModels.V1;
+using Citadel.Volumes.V1;
 using Hosting.DockerClient;
 using Hosting.DockerClient.Models.Volumes;
 

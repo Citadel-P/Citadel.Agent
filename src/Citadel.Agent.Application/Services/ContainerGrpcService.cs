@@ -1,6 +1,6 @@
 ﻿using Application.Mappers;
-using Citadel.Agent.Common.V1;
-using Citadel.Agent.Containers.V1;
+using Citadel.Containers.V1;
+using Citadel.SharedModels.V1;
 using Google.Protobuf;
 using Google.Protobuf.WellKnownTypes;
 using Grpc.Core;

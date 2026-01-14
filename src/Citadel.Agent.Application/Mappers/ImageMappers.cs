@@ -1,10 +1,10 @@
-﻿using Citadel.Agent.Common.V1;
-using Citadel.Agent.Images.V1;
+﻿using Citadel.Images.V1;
+using Citadel.SharedModels.V1;
 using Google.Protobuf.Collections;
 using Hosting.DockerClient;
 using Hosting.DockerClient.HttpClient;
 using Hosting.DockerClient.Models.Images;
-using static Citadel.Agent.Images.V1.ConfigMessage.Types;
+using static Citadel.Images.V1.ConfigMessage.Types;
 
 namespace Application.Mappers;
 

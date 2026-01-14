@@ -1,5 +1,5 @@
 ﻿using Application.Mappers;
-using Citadel.Agent.Networks.V1;
+using Citadel.Networks.V1;
 using Grpc.Core;
 using Hosting.DockerClient;
 using Hosting.DockerClient.Models.Networks;

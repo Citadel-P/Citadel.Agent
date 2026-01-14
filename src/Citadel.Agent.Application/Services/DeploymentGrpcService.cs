@@ -1,5 +1,5 @@
 ﻿using Application.Mappers;
-using Citadel.Agent.Deployments.V1;
+using Citadel.Deployments.V1;
 using Grpc.Core;
 using Hosting.DockerClient.Services;
 using Hosting.Extensions;

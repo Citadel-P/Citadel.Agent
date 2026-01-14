@@ -1,4 +1,4 @@
-﻿using Citadel.Agent.Deployments.V1;
+﻿using Citadel.Deployments.V1;
 using Hosting.DockerClient.Models.Deployments;
 
 namespace Application.Mappers;
@@ -35,14 +35,14 @@ internal static class DeploymentMappers
         };
     }
 
-    internal static Citadel.Agent.Deployments.V1.DeployedContainerState Map(this Hosting.DockerClient.Models.Deployments.DeployedContainerState state)
+    internal static Citadel.Deployments.V1.DeployedContainerState Map(this Hosting.DockerClient.Models.Deployments.DeployedContainerState state)
     {
         return state switch
         {
-            Hosting.DockerClient.Models.Deployments.DeployedContainerState.Timeout => Citadel.Agent.Deployments.V1.DeployedContainerState.Timeout,
-            Hosting.DockerClient.Models.Deployments.DeployedContainerState.Exited => Citadel.Agent.Deployments.V1.DeployedContainerState.Exited,
-            Hosting.DockerClient.Models.Deployments.DeployedContainerState.Running => Citadel.Agent.Deployments.V1.DeployedContainerState.Running,
-            _ => Citadel.Agent.Deployments.V1.DeployedContainerState.Exited,
+            Hosting.DockerClient.Models.Deployments.DeployedContainerState.Timeout => Citadel.Deployments.V1.DeployedContainerState.Timeout,
+            Hosting.DockerClient.Models.Deployments.DeployedContainerState.Exited => Citadel.Deployments.V1.DeployedContainerState.Exited,
+            Hosting.DockerClient.Models.Deployments.DeployedContainerState.Running => Citadel.Deployments.V1.DeployedContainerState.Running,
+            _ => Citadel.Deployments.V1.DeployedContainerState.Exited,
         };
     }
 }

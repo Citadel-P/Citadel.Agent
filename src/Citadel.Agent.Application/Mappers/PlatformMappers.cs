@@ -1,5 +1,5 @@
-﻿using Citadel.Agent.Platforms.V1;
-using Citadel.Agent.Common.V1;
+﻿using Citadel.Platforms.V1;
+using Citadel.SharedModels.V1;
 using Hosting.Common;
 using Hosting.DockerClient.Models.Platforms;
 namespace Application.Mappers;
