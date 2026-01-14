@@ -297,7 +297,7 @@ internal static class ImageMappers
         {
             Id = image.Id,
             Created = image.Created,
-            ParentId = image.ParentId,
+            ParentId = image.ParentId ?? string.Empty,
             RepoDigests = { image.RepoDigests ?? [] },
             RepoTags = { image.RepoTags ?? [] },
             SharedSize = image.SharedSize,
