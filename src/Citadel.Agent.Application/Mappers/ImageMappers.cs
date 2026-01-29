@@ -15,7 +15,7 @@ internal static class ImageMappers
     {
         Id = imageSummary.Id,
         Created = imageSummary.Created,
-        ParentId = imageSummary.ParentId,
+        ParentId = imageSummary.ParentId ?? "",
         RepoDigests = { imageSummary.RepoDigests ?? [] },
         RepoTags = { imageSummary.RepoTags ?? [] },
         SharedSize = imageSummary.SharedSize,

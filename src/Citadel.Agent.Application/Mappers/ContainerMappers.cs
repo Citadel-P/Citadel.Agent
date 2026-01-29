@@ -119,9 +119,12 @@ internal static class ContainerMappers
                 list = new HostPortBindingList();
                 result[key] = list;
             }
-            foreach (var binding in port.Value)
+            if (port.Value != null)
             {
-                list.HostPortBinding.Add(new HostPortBinding() { HostIP = binding.HostIp, HostPort = binding.HostPort });
+                foreach (var binding in port.Value)
+                {
+                    list.HostPortBinding.Add(new HostPortBinding() { HostIP = binding.HostIp, HostPort = binding.HostPort });
+                }
             }
         }
         return result;
@@ -453,12 +456,12 @@ internal static class ContainerMappers
     internal static  Citadel.SharedModels.V1.NetworkSettings Map(this Hosting.DockerClient.NetworkSettings networkSettings)
         => new()
         {
-            Bridge = networkSettings.Bridge,
+            Bridge = networkSettings.Bridge ?? "",
             SandboxID = networkSettings.SandboxID,
             HairpinMode = networkSettings.HairpinMode,
-            LinkLocalIPv6Address = networkSettings.LinkLocalIPv6Address,
+            LinkLocalIPv6Address = networkSettings.LinkLocalIPv6Address ?? "",
             LinkLocalIPv6PrefixLen = networkSettings.LinkLocalIPv6PrefixLen,
-            Ports = { networkSettings.Ports?.Map() },
+            Ports = { networkSettings.Ports?.Map() ?? [] },
             SandboxKey = networkSettings.SandboxKey,
             SecondaryIPAddresses = { networkSettings.SecondaryIPAddresses?.Map() ?? [] },
             EndpointID = networkSettings.EndpointID,
@@ -468,7 +471,7 @@ internal static class ContainerMappers
             IpAddress = networkSettings.IPAddress,
             IpPrefixLen = networkSettings.IPPrefixLen,
             Ipv6Gateway = networkSettings.IPv6Gateway,
-            MacAddress = networkSettings.MacAddress,
+            MacAddress = networkSettings.MacAddress ?? "",
             Networks = { networkSettings.Networks?.Map() ?? [] }
         };
 

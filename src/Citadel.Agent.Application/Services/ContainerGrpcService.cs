@@ -118,7 +118,7 @@ internal class ContainerGrpcService(IContainerService containerService, ILogger<
         {
             if (context.CancellationToken.IsCancellationRequested)
             {
-                logger.LogInformation("Stream canceled");
+                // logger.LogInformation("Stream canceled");
             }
             else
             {
@@ -140,7 +140,7 @@ internal class ContainerGrpcService(IContainerService containerService, ILogger<
         {
             if (context.CancellationToken.IsCancellationRequested)
             {
-                logger.LogInformation("Stream canceled");
+                //logger.LogInformation("Stream canceled");
             }
             else
             {
@@ -162,7 +162,7 @@ internal class ContainerGrpcService(IContainerService containerService, ILogger<
         {
             if (context.CancellationToken.IsCancellationRequested)
             {
-                logger.LogInformation("Stream canceled");
+                //logger.LogInformation("Stream canceled");
             }
             else
             {
@@ -170,4 +170,140 @@ internal class ContainerGrpcService(IContainerService containerService, ILogger<
             }
         }
     }
+
+    public override async Task Exec(
+    IAsyncStreamReader<ExecClientMessage> requestStream,
+    IServerStreamWriter<ExecServerMessage> responseStream,
+    ServerCallContext context)
+    {
+        IExecSession? session = null;
+        Task? outputTask = null;
+
+        int? pendingCols = null;
+        int? pendingRows = null;
+
+        try
+        {
+            while (await requestStream.MoveNext(context.CancellationToken))
+            {
+                var msg = requestStream.Current;
+
+                // Session not created yet
+                if (session is null)
+                {
+                    switch (msg.MsgCase)
+                    {
+                        case ExecClientMessage.MsgOneofCase.Resize:
+                            // Buffer resize until Open arrives
+                            if (msg.Resize is not null)
+                            {
+                                pendingCols = msg.Resize.Cols;
+                                pendingRows = msg.Resize.Rows;
+                            }
+                            break;
+
+                        case ExecClientMessage.MsgOneofCase.Open:
+                            var open = msg.Open!;
+                            if (string.IsNullOrWhiteSpace(open.ContainerId) || open.Cmd.Count == 0)
+                            {
+                                throw new RpcException(new Status(StatusCode.InvalidArgument, "container_id and cmd are required"));
+                            }
+
+                            session = GrpcEndpointHandlers.HandleResult(
+                                await containerService.ExecAsync(open.ContainerId, [.. open.Cmd], context.CancellationToken),
+                                s => s)!;
+
+                            // Apply buffered resize if any
+                            if (pendingCols.HasValue && pendingRows.HasValue)
+                            {
+                                await session.ResizeAsync(pendingCols.Value, pendingRows.Value, context.CancellationToken)
+                                             .ConfigureAwait(false);
+                            }
+
+                            // Start output pump
+                            outputTask = StreamOutputAsync(session, responseStream, context.CancellationToken);
+                            break;
+
+                        case ExecClientMessage.MsgOneofCase.Stdin:
+                            throw new RpcException(new Status(StatusCode.FailedPrecondition, "Open must be sent before stdin"));
+
+                        case ExecClientMessage.MsgOneofCase.None:
+                        default:
+                            throw new RpcException(new Status(StatusCode.InvalidArgument, "Invalid exec client message"));
+                    }
+
+                    continue;
+                }
+
+                // Session already created
+                switch (msg.MsgCase)
+                {
+                    case ExecClientMessage.MsgOneofCase.Stdin:
+                        if (msg.Stdin?.Data is { Length: > 0 })
+                        {
+                            await session.SendAsync(msg.Stdin.Data.Memory, context.CancellationToken)
+                                         .ConfigureAwait(false);
+                        }
+                        break;
+
+                    case ExecClientMessage.MsgOneofCase.Resize:
+                        if (msg.Resize is not null)
+                        {
+                            await session.ResizeAsync(msg.Resize.Cols, msg.Resize.Rows, context.CancellationToken)
+                                         .ConfigureAwait(false);
+                        }
+                        break;
+
+                    case ExecClientMessage.MsgOneofCase.Open:
+                        throw new RpcException(new Status(StatusCode.InvalidArgument, "Open already received"));
+
+                    case ExecClientMessage.MsgOneofCase.None:
+                    default:
+                        throw new RpcException(new Status(StatusCode.InvalidArgument, "Invalid exec client message"));
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            if (context.CancellationToken.IsCancellationRequested)
+            {
+                //logger.LogInformation("Stream canceled");
+            }
+            else
+            {
+                logger.LogError(ex, "{Message}", ex.Message);
+            }
+        }
+        finally
+        {
+            if (session is not null)
+            {
+                await session.DisposeAsync().ConfigureAwait(false);
+            }
+
+            if (outputTask is not null)
+            {
+                await outputTask.ConfigureAwait(false);
+            }
+        }
+    }
+
+    private static async Task StreamOutputAsync(
+        IExecSession session,
+        IServerStreamWriter<ExecServerMessage> responseStream,
+        CancellationToken ct)
+    {
+        await foreach (var chunk in session.Output.WithCancellation(ct))
+        {
+            await responseStream.WriteAsync(new ExecServerMessage
+            {
+                Output = new ExecOutput
+                {
+                    Data = ByteString.CopyFrom(chunk.Span),
+                    Stream = StreamType.Stdout
+                }
+            }, ct).ConfigureAwait(false);
+        }
+    }
+
 }
