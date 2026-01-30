@@ -5,7 +5,7 @@
     <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
 	<DockerfileFile>..\..\Dockerfile</DockerfileFile>
 	<DockerfileContext>$(MSBuildProjectDirectory)\..\..</DockerfileContext>
-	<DockerfileRunArguments>-p 9000:9000 -e HUB_PUBLIC_KEY="XDATxMIcUzX9opnYE7/cP84ss3DYTsXK65nCANC8JPw=" -v "/var/run/docker.sock:/var/run/docker.sock"</DockerfileRunArguments>
+	<DockerfileRunArguments>-p 9000:9000 --env-file "$(MSBuildProjectDirectory)\.env" -v "/var/run/docker.sock:/var/run/docker.sock"</DockerfileRunArguments>
     <ContainerRepository>citadel-agent</ContainerRepository>
   </PropertyGroup>
 
