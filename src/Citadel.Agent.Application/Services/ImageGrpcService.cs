@@ -40,13 +40,19 @@ internal class ImageGrpcService(IImageService imageService, ILogger<ImageGrpcSer
 
     public override async Task<GetExposedPortsResponse> GetExposedPorts(GetExposedPortsRequest request, ServerCallContext context)
     {
-        var result = await imageService.GetExposedPorts(request.Id, context.CancellationToken);
+        var result = await imageService.GetExposedPortsAsync(request.Id, context.CancellationToken);
         return GrpcEndpointHandlers.HandleResult(result, ImageMappers.Map);
     }
 
     public override async Task<HistoryImageResponse> History(HistoryImageRequest request, ServerCallContext context)
     {
         var result = await imageService.HistoryAsync(request.Id, context.CancellationToken);
+        return GrpcEndpointHandlers.HandleResult(result, ImageMappers.Map);
+    }
+
+    public override async Task<DistributionInspectResponse> DistributionInspect(DistributionInspectRequest request, ServerCallContext context)
+    {
+        var result = await imageService.DistributionInspectAsync(request.ImageName, request.Auth, context.CancellationToken);
         return GrpcEndpointHandlers.HandleResult(result, ImageMappers.Map);
     }
 

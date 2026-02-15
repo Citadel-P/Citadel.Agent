@@ -290,7 +290,6 @@ internal static class ImageMappers
         };
     }
 
-
     internal static ImageReply Map(this ImageResult image)
     {
         return new ImageReply()
@@ -306,5 +305,24 @@ internal static class ImageMappers
             Containers = image.Containers,
             Labels = { image.Labels?.ToDictionary() ?? [] }
         };
+    }
+
+    internal static DistributionInspectResponse Map(this DistributionInspect result)
+    {
+        var descriptor = new OCIDescriptorResponse()
+        {
+            MediaType = result.Descriptor.MediaType ?? "",
+            Digest = result.Descriptor.Digest ?? "",
+            Size = result.Descriptor.Size ?? 0,
+            ArtifactType = result.Descriptor.ArtifactType ?? "",
+            Platform = new OCIPlatformResponse()
+            {
+                Architecture = result.Descriptor.Platform?.Architecture ?? "",
+                Os = result.Descriptor.Platform?.Os ?? "",
+                OsVersion = result.Descriptor.Platform?.OsVersion ?? ""
+            },
+        };
+
+        return new DistributionInspectResponse() { Descriptor_ = descriptor };
     }
 }
