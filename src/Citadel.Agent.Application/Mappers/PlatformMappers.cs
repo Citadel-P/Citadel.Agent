@@ -1,6 +1,5 @@
 ﻿using Citadel.Platforms.V1;
 using Citadel.SharedModels.V1;
-using Hosting.Common;
 using Hosting.DockerClient.Models.Platforms;
 namespace Application.Mappers;
 
@@ -11,7 +10,7 @@ internal static class PlatformMappers
         return new PlatformInfoResponse()
         {
             Id = response.Id,
-            AgentVersion = Constants.GetAssemblyVersion,
+            AgentVersion = response.AgentVersion,
             NetworkCount = response.NetworkCount,
             VolumeCount = response.VolumeCount, 
             Created = response.CreatedAt,
@@ -72,6 +71,7 @@ internal static class PlatformMappers
             ImageCount = platform.ImageCount,
             NetworkCount = platform.NetworkCount,
             VolumeCount = platform.VolumeCount,
+            AgentVersion = platform.AgentVersion,
             Stat = platform.PlatformStatistics?.Map() ?? new PlatformStatMessage()
         };
     }
