@@ -69,7 +69,7 @@ internal static class ContainerMappers
             Id = container.Id,
             Name = container.Name ?? string.Empty,
             Image = container.Image ?? string.Empty,
-            ImageID = container.ImageID,
+            ImageID = container.ImageID ?? string.Empty,
             State = container.State?.Map() ?? ContainerStateType.Unknown,
             Created = container.Created ?? DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
             Ports = { container.Ports?.Map() ?? [] },
