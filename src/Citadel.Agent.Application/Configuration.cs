@@ -1,4 +1,5 @@
-﻿using Application.Security;
+using Application.EdgeAgents;
+using Application.Security;
 using Application.Services;
 using Hosting.DockerClient;
 using Microsoft.AspNetCore.Builder;
@@ -10,6 +11,20 @@ public static class Configuration
 {
     public static IServiceCollection RegisterSdkModule(this IServiceCollection services)
     {
+        services.RegisterDockerClient();
+
+        if (EdgeAgentOptions.IsEdgeMode())
+        {
+            services
+                .AddSingleton(EdgeAgentOptions.FromEnvironment())
+                .AddSingleton<EdgeAgentKeyStore>()
+                .AddSingleton<EdgeAgentIdentityStore>()
+                .AddSingleton<EdgeCommandDispatcher>()
+                .AddHostedService<EdgeAgentHostedService>();
+
+            return services;
+        }
+
         services
             .AddSingleton<INonceReplayProtection, NonceReplayProtection>()
             .AddSingleton<AgentVerificationInterceptor>()
@@ -18,14 +33,16 @@ public static class Configuration
                 options.Interceptors.Add<AgentVerificationInterceptor>();
             });
 
-        services
-            .RegisterDockerClient();
-
         return services;
     }
 
     public static void UseSdkModule(this WebApplication app)
     {
+        if (EdgeAgentOptions.IsEdgeMode())
+        {
+            return;
+        }
+
         app.MapGrpcService<DeploymentGrpcService>();
         app.MapGrpcService<ContainerGrpcService>();
         app.MapGrpcService<PlatformGrpcService>();

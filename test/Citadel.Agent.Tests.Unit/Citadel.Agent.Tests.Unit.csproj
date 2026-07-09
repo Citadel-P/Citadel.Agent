@@ -1,0 +1,33 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<RootNamespace>Tests.Unit</RootNamespace>
+		<PublishTrimmed>false</PublishTrimmed>
+		<OutputType>exe</OutputType>
+		<PublishAot>false</PublishAot>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<Compile Include="..\Citadel.Agent.Tests.Common\VerifyChecksTests.cs" Link="VerifyChecksTests.cs" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<Content Include="..\Citadel.Agent.Tests.Common\xunit.runner.json" Link="xunit.runner.json" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<Using Include="Xunit" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<Folder Include="Verify\" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\Citadel.Agent.Tests.Common\Citadel.Agent.Tests.Common.csproj" />
+		<ProjectReference Include="..\..\src\Citadel.Agent.Application\Citadel.Agent.Application.csproj" />
+	</ItemGroup>
+
+</Project>

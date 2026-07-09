@@ -1,0 +1,277 @@
+using System.Runtime.CompilerServices;
+using System.Text;
+using System.Threading.Channels;
+using Application.EdgeAgents;
+using Citadel.Containers.V1;
+using Citadel.Edge.V1;
+using Citadel.SharedModels.V1;
+using Google.Protobuf;
+using Hosting.DockerClient;
+using Hosting.DockerClient.Models.Containers;
+using Hosting.DockerClient.Services;
+using LightResults;
+using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
+
+namespace Tests.Unit.EdgeAgents;
+
+public sealed class EdgeCommandDispatcherTests
+{
+    [Fact]
+    public async Task DispatchAsync_ShouldMapContainerListCommandAndWriteOutputThenCompleted()
+    {
+        var fixture = CreateFixture();
+        var command = CreateCommand(
+            EdgeCommandKind.ContainerList,
+            new ListContainersRequest
+            {
+                All = true,
+                Limit = 10,
+                Size = true,
+                Filters =
+                {
+                    ["label"] = new OptionChain
+                    {
+                        Options = { ["com.citadel.test"] = true }
+                    }
+                }
+            });
+
+        fixture.ContainerService
+            .Setup(service => service.ListContainersAsync(
+                It.Is<ListContainersCommand>(request =>
+                    request.All == true &&
+                    request.Limit == 10 &&
+                    request.Size == true &&
+                    request.Filters != null &&
+                    request.Filters["label"]["com.citadel.test"]),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success<IReadOnlyDictionary<string, ContainerResult>>(
+                new Dictionary<string, ContainerResult>
+                {
+                    ["container-1"] = new(
+                        Id: "container-1",
+                        Name: "web",
+                        Image: "nginx:latest",
+                        ImageID: "sha256:image",
+                        State: ContainerSummaryState.Running,
+                        ContainerStat: new ContainerStatResult(
+                            MemoryLimit: 100,
+                            MemoryActive: 20,
+                            MemoryCache: 3,
+                            CpuUsage: 12.5,
+                            RxBytes: 42,
+                            TxBytes: 7))
+                }));
+
+        var outgoing = Channel.CreateUnbounded<AgentEnvelope>();
+        var input = Channel.CreateUnbounded<StreamInput>();
+
+        await fixture.Dispatcher.DispatchAsync(command, "session-1", outgoing.Writer, input.Reader, CancellationToken.None);
+
+        var output = await ReadEnvelopeAsync(outgoing.Reader);
+        var completed = await ReadEnvelopeAsync(outgoing.Reader);
+        var response = ListContainersResponse.Parser.ParseFrom(output.CommandOutput.Payload);
+
+        Assert.Equal("session-1", output.SessionId);
+        Assert.Equal(command.CommandId, output.CommandId);
+        Assert.NotNull(output.CommandOutput);
+        Assert.True(response.Containers.ContainsKey("container-1"));
+        Assert.Equal("container-1", response.Containers["container-1"].Id);
+        Assert.Equal("web", response.Containers["container-1"].Name);
+        Assert.Equal(ContainerStateType.Running, response.Containers["container-1"].State);
+        Assert.Equal(command.CommandId, completed.CommandId);
+        Assert.NotNull(completed.CommandCompleted);
+    }
+
+    [Fact]
+    public async Task DispatchAsync_ShouldWriteFailure_ForUnsupportedCommand()
+    {
+        var fixture = CreateFixture();
+        var command = CreateCommand(EdgeCommandKind.Unspecified, ByteString.Empty);
+        var outgoing = Channel.CreateUnbounded<AgentEnvelope>();
+        var input = Channel.CreateUnbounded<StreamInput>();
+
+        await fixture.Dispatcher.DispatchAsync(command, "session-1", outgoing.Writer, input.Reader, CancellationToken.None);
+
+        var failed = await ReadEnvelopeAsync(outgoing.Reader);
+
+        Assert.Equal(command.CommandId, failed.CommandId);
+        Assert.NotNull(failed.CommandFailed);
+        Assert.Equal("command_failed", failed.CommandFailed.Code);
+        Assert.Contains("not supported", failed.CommandFailed.Message);
+    }
+
+    [Fact]
+    public async Task DispatchAsync_ShouldPumpExecInputAndOutput()
+    {
+        var fixture = CreateFixture();
+        var execSession = new TestExecSession();
+        var command = CreateCommand(
+            EdgeCommandKind.ContainerExec,
+            new ExecClientMessage
+            {
+                Open = new ExecOpen
+                {
+                    ContainerId = "container-1",
+                    Cmd = { "sh", "-lc", "echo ok" },
+                    Tty = true
+                }
+            });
+
+        fixture.ContainerService
+            .Setup(service => service.ExecAsync(
+                "container-1",
+                It.Is<string[]>(cmd => cmd.SequenceEqual(new[] { "sh", "-lc", "echo ok" })),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success<IExecSession>(execSession));
+
+        var outgoing = Channel.CreateUnbounded<AgentEnvelope>();
+        var input = Channel.CreateUnbounded<StreamInput>();
+        var dispatchTask = fixture.Dispatcher.DispatchAsync(command, "session-1", outgoing.Writer, input.Reader, CancellationToken.None);
+
+        await input.Writer.WriteAsync(new StreamInput
+        {
+            Payload = ByteString.CopyFrom(new ExecClientMessage
+            {
+                Stdin = new ExecStdin { Data = ByteString.CopyFromUtf8("hello") }
+            }.ToByteArray())
+        });
+        await input.Writer.WriteAsync(new StreamInput
+        {
+            Payload = ByteString.CopyFrom(new ExecClientMessage
+            {
+                Resize = new ExecResize { Cols = 120, Rows = 40 }
+            }.ToByteArray())
+        });
+
+        await execSession.WaitForResizeAsync(TestContext.Current.CancellationToken);
+        execSession.WriteOutput("ok");
+        execSession.CompleteOutput();
+
+        await dispatchTask.WaitAsync(TestContext.Current.CancellationToken);
+
+        var output = await ReadEnvelopeAsync(outgoing.Reader);
+        var completed = await ReadEnvelopeAsync(outgoing.Reader);
+        var response = ExecServerMessage.Parser.ParseFrom(output.CommandOutput.Payload);
+
+        Assert.Equal("hello", execSession.LastInput);
+        Assert.Equal((120, 40), execSession.LastResize);
+        Assert.True(execSession.Disposed);
+        Assert.Equal("ok", response.Output.Data.ToStringUtf8());
+        Assert.NotNull(completed.CommandCompleted);
+    }
+
+    private static EdgeCommand CreateCommand(EdgeCommandKind kind, IMessage message)
+        => CreateCommand(kind, message.ToByteString());
+
+    private static EdgeCommand CreateCommand(EdgeCommandKind kind, ByteString payload)
+        => new()
+        {
+            CommandId = Guid.CreateVersion7().ToString("D"),
+            PlatformId = Guid.CreateVersion7().ToString("D"),
+            Kind = kind,
+            Payload = payload,
+            PayloadSchemaVersion = 1,
+            TimeoutMs = 30_000
+        };
+
+    private static async Task<AgentEnvelope> ReadEnvelopeAsync(ChannelReader<AgentEnvelope> reader)
+    {
+        var readTask = reader.ReadAsync(TestContext.Current.CancellationToken).AsTask();
+        var completed = await Task.WhenAny(readTask, Task.Delay(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
+        Assert.Same(readTask, completed);
+        return await readTask;
+    }
+
+    private static DispatcherFixture CreateFixture()
+    {
+        var platformService = new Mock<IPlatformService>();
+        var monitorEventsService = new Mock<IMonitorEventsService>();
+        var containerService = new Mock<IContainerService>();
+        var imageService = new Mock<IImageService>();
+        var volumeService = new Mock<IVolumeService>();
+        var networkService = new Mock<INetworkService>();
+        var stackService = new Mock<IStackService>();
+        var deploymentService = new Mock<IDeploymentService>();
+        var dispatcher = new EdgeCommandDispatcher(
+            platformService.Object,
+            monitorEventsService.Object,
+            containerService.Object,
+            imageService.Object,
+            volumeService.Object,
+            networkService.Object,
+            stackService.Object,
+            deploymentService.Object,
+            NullLogger<EdgeCommandDispatcher>.Instance);
+
+        return new DispatcherFixture(
+            dispatcher,
+            platformService,
+            monitorEventsService,
+            containerService,
+            imageService,
+            volumeService,
+            networkService,
+            stackService,
+            deploymentService);
+    }
+
+    private sealed record DispatcherFixture(
+        EdgeCommandDispatcher Dispatcher,
+        Mock<IPlatformService> PlatformService,
+        Mock<IMonitorEventsService> MonitorEventsService,
+        Mock<IContainerService> ContainerService,
+        Mock<IImageService> ImageService,
+        Mock<IVolumeService> VolumeService,
+        Mock<INetworkService> NetworkService,
+        Mock<IStackService> StackService,
+        Mock<IDeploymentService> DeploymentService);
+
+    private sealed class TestExecSession : IExecSession
+    {
+        private readonly Channel<ReadOnlyMemory<byte>> output = Channel.CreateUnbounded<ReadOnlyMemory<byte>>();
+        private readonly TaskCompletionSource resizeProcessed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public IAsyncEnumerable<ReadOnlyMemory<byte>> Output => ReadOutputAsync();
+        public string? LastInput { get; private set; }
+        public (int Cols, int Rows)? LastResize { get; private set; }
+        public bool Disposed { get; private set; }
+
+        public Task SendAsync(ReadOnlyMemory<byte> input, CancellationToken ct)
+        {
+            LastInput = Encoding.UTF8.GetString(input.Span);
+            return Task.CompletedTask;
+        }
+
+        public Task ResizeAsync(int cols, int rows, CancellationToken ct)
+        {
+            LastResize = (cols, rows);
+            resizeProcessed.TrySetResult();
+            return Task.CompletedTask;
+        }
+
+        public ValueTask DisposeAsync()
+        {
+            Disposed = true;
+            return ValueTask.CompletedTask;
+        }
+
+        public Task WaitForResizeAsync(CancellationToken cancellationToken)
+            => resizeProcessed.Task.WaitAsync(cancellationToken);
+
+        public void WriteOutput(string text)
+            => output.Writer.TryWrite(Encoding.UTF8.GetBytes(text));
+
+        public void CompleteOutput()
+            => output.Writer.TryComplete();
+
+        private async IAsyncEnumerable<ReadOnlyMemory<byte>> ReadOutputAsync([EnumeratorCancellation] CancellationToken cancellationToken = default)
+        {
+            await foreach (var chunk in output.Reader.ReadAllAsync(cancellationToken))
+            {
+                yield return chunk;
+            }
+        }
+    }
+}

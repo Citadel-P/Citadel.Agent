@@ -352,3 +352,11 @@ ASALocalRun/
 
 # BeatPulse healthcheck temp database
 healthchecksdb
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Verify
+*.received.*
+*.received/

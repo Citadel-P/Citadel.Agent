@@ -1,0 +1,674 @@
+using Application.Mappers;
+using Citadel.Containers.V1;
+using Citadel.Deployments.V1;
+using Citadel.Edge.V1;
+using Citadel.Images.V1;
+using Citadel.Networks.V1;
+using Citadel.Platforms.V1;
+using Citadel.Stacks.V1;
+using Citadel.Volumes.V1;
+using Google.Protobuf;
+using Google.Protobuf.WellKnownTypes;
+using Hosting.DockerClient;
+using Hosting.DockerClient.Models.Containers;
+using Hosting.DockerClient.Models.Deployments;
+using Hosting.DockerClient.Models.Images;
+using Hosting.DockerClient.Models.Networks;
+using Hosting.DockerClient.Models.Stacks;
+using Hosting.DockerClient.Models.Volumes;
+using Hosting.DockerClient.Services;
+using LightResults;
+using Microsoft.Extensions.Logging;
+using System.Threading.Channels;
+using ContainerAction = Hosting.DockerClient.Models.Containers.ContainerAction;
+using ContainerRestartPolicy = Citadel.Deployments.V1.ContainerRestartPolicy;
+using DeleteImageCommand = Hosting.DockerClient.Models.Images.DeleteImageCommand;
+
+namespace Application.EdgeAgents;
+
+internal sealed class EdgeCommandDispatcher(
+    IPlatformService platformService,
+    IMonitorEventsService monitorEventsService,
+    IContainerService containerService,
+    IImageService imageService,
+    IVolumeService volumeService,
+    INetworkService networkService,
+    IStackService stackService,
+    IDeploymentService deploymentService,
+    ILogger<EdgeCommandDispatcher> logger)
+{
+    public async Task DispatchAsync(
+        EdgeCommand command,
+        string sessionId,
+        ChannelWriter<AgentEnvelope> outgoing,
+        ChannelReader<StreamInput> input,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            switch (command.Kind)
+            {
+                case EdgeCommandKind.PlatformCheckHealth:
+                    await HandlePlatformCheckHealthAsync(command, sessionId, outgoing, cancellationToken);
+                    break;
+                case EdgeCommandKind.PlatformGetInfo:
+                    await HandlePlatformGetInfoAsync(command, sessionId, outgoing, cancellationToken);
+                    break;
+                case EdgeCommandKind.PlatformStatsStream:
+                    await HandlePlatformStatsStreamAsync(command, sessionId, outgoing, cancellationToken);
+                    break;
+                case EdgeCommandKind.PlatformDaemonEventsStream:
+                    await HandlePlatformDaemonEventsStreamAsync(command, sessionId, outgoing, cancellationToken);
+                    break;
+                case EdgeCommandKind.ContainerList:
+                    await HandleContainerListAsync(command, sessionId, outgoing, cancellationToken);
+                    break;
+                case EdgeCommandKind.ContainerLogsStream:
+                    await HandleContainerLogsStreamAsync(command, sessionId, outgoing, cancellationToken);
+                    break;
+                case EdgeCommandKind.ContainerInspect:
+                    await HandleContainerInspectAsync(command, sessionId, outgoing, cancellationToken);
+                    break;
+                case EdgeCommandKind.ContainerCreate:
+                    await HandleContainerCreateAsync(command, sessionId, outgoing, cancellationToken);
+                    break;
+                case EdgeCommandKind.ContainerStart:
+                    await HandleContainerPatchAsync(command, sessionId, outgoing, ContainerAction.START, cancellationToken);
+                    break;
+                case EdgeCommandKind.ContainerStop:
+                    await HandleContainerPatchAsync(command, sessionId, outgoing, ContainerAction.STOP, cancellationToken);
+                    break;
+                case EdgeCommandKind.ContainerPause:
+                    await HandleContainerPatchAsync(command, sessionId, outgoing, ContainerAction.PAUSE, cancellationToken);
+                    break;
+                case EdgeCommandKind.ContainerUnpause:
+                    await HandleContainerPatchAsync(command, sessionId, outgoing, ContainerAction.UNPAUSE, cancellationToken);
+                    break;
+                case EdgeCommandKind.ContainerRestart:
+                    await HandleContainerPatchAsync(command, sessionId, outgoing, ContainerAction.RESTART, cancellationToken);
+                    break;
+                case EdgeCommandKind.ContainerDelete:
+                    await HandleContainerDeleteAsync(command, sessionId, outgoing, cancellationToken);
+                    break;
+                case EdgeCommandKind.ContainerStatsStream:
+                    await HandleContainerStatsStreamAsync(command, sessionId, outgoing, cancellationToken);
+                    break;
+                case EdgeCommandKind.ContainersStatsStream:
+                    await HandleContainersStatsStreamAsync(command, sessionId, outgoing, cancellationToken);
+                    break;
+                case EdgeCommandKind.ContainerExec:
+                    await HandleContainerExecAsync(command, sessionId, outgoing, input, cancellationToken);
+                    break;
+                case EdgeCommandKind.ImageGet:
+                    await HandleImageGetAsync(command, sessionId, outgoing, cancellationToken);
+                    break;
+                case EdgeCommandKind.ImageList:
+                    await HandleImageListAsync(command, sessionId, outgoing, cancellationToken);
+                    break;
+                case EdgeCommandKind.ImageInspect:
+                    await HandleImageInspectAsync(command, sessionId, outgoing, cancellationToken);
+                    break;
+                case EdgeCommandKind.ImageDelete:
+                    await HandleImageDeleteAsync(command, sessionId, outgoing, cancellationToken);
+                    break;
+                case EdgeCommandKind.ImageHistory:
+                    await HandleImageHistoryAsync(command, sessionId, outgoing, cancellationToken);
+                    break;
+                case EdgeCommandKind.ImageExposedPorts:
+                    await HandleImageExposedPortsAsync(command, sessionId, outgoing, cancellationToken);
+                    break;
+                case EdgeCommandKind.ImageDistributionInspect:
+                    await HandleImageDistributionInspectAsync(command, sessionId, outgoing, cancellationToken);
+                    break;
+                case EdgeCommandKind.ImagePullStream:
+                    await HandleImagePullStreamAsync(command, sessionId, outgoing, cancellationToken);
+                    break;
+                case EdgeCommandKind.VolumeList:
+                    await HandleVolumeListAsync(command, sessionId, outgoing, cancellationToken);
+                    break;
+                case EdgeCommandKind.VolumeInspect:
+                    await HandleVolumeInspectAsync(command, sessionId, outgoing, cancellationToken);
+                    break;
+                case EdgeCommandKind.VolumeCreate:
+                    await HandleVolumeCreateAsync(command, sessionId, outgoing, cancellationToken);
+                    break;
+                case EdgeCommandKind.VolumeDelete:
+                    await HandleVolumeDeleteAsync(command, sessionId, outgoing, cancellationToken);
+                    break;
+                case EdgeCommandKind.NetworkList:
+                    await HandleNetworkListAsync(command, sessionId, outgoing, cancellationToken);
+                    break;
+                case EdgeCommandKind.NetworkInspect:
+                    await HandleNetworkInspectAsync(command, sessionId, outgoing, cancellationToken);
+                    break;
+                case EdgeCommandKind.NetworkCreate:
+                    await HandleNetworkCreateAsync(command, sessionId, outgoing, cancellationToken);
+                    break;
+                case EdgeCommandKind.NetworkDelete:
+                    await HandleNetworkDeleteAsync(command, sessionId, outgoing, cancellationToken);
+                    break;
+                case EdgeCommandKind.StackApplyStream:
+                    await HandleStackApplyStreamAsync(command, sessionId, outgoing, cancellationToken);
+                    break;
+                case EdgeCommandKind.DeploymentApply:
+                    await HandleDeploymentApplyAsync(command, sessionId, outgoing, cancellationToken);
+                    break;
+                default:
+                    await WriteFailedAsync(command, sessionId, outgoing, $"Edge command '{command.Kind}' is not supported.", cancellationToken);
+                    break;
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            await WriteFailedAsync(command, sessionId, outgoing, "Edge command was canceled.", CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Edge command {CommandId} failed", command.CommandId);
+            await WriteFailedAsync(command, sessionId, outgoing, ex.Message, CancellationToken.None);
+        }
+    }
+
+    private async Task HandlePlatformCheckHealthAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
+    {
+        _ = Google.Protobuf.WellKnownTypes.Empty.Parser.ParseFrom(command.Payload);
+        var result = await platformService.HealthCheck(cancellationToken);
+        await WriteResultAsync(command, sessionId, outgoing, result, value => value.Map(), cancellationToken);
+    }
+
+    private async Task HandlePlatformGetInfoAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
+    {
+        _ = Google.Protobuf.WellKnownTypes.Empty.Parser.ParseFrom(command.Payload);
+        var result = await platformService.GetPlatformInfo(cancellationToken);
+        await WriteResultAsync(command, sessionId, outgoing, result, value => value.Map(), cancellationToken);
+    }
+
+    private async Task HandlePlatformStatsStreamAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
+    {
+        var request = PlatformStatsRequest.Parser.ParseFrom(command.Payload);
+        await foreach (var platform in platformService.StreamPlatformStatsAsync(request.FetchIntervalMs, cancellationToken))
+        {
+            await WriteOutputAsync(command, sessionId, outgoing, platform.Map().ToByteArray(), cancellationToken);
+        }
+
+        await WriteCompletedAsync(command, sessionId, outgoing, cancellationToken);
+    }
+
+    private async Task HandlePlatformDaemonEventsStreamAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
+    {
+        _ = Google.Protobuf.WellKnownTypes.Empty.Parser.ParseFrom(command.Payload);
+        await foreach (var daemonEvent in monitorEventsService.StreamEvents(cancellationToken))
+        {
+            if (daemonEvent is not null)
+            {
+                await WriteOutputAsync(command, sessionId, outgoing, daemonEvent.Map().ToByteArray(), cancellationToken);
+            }
+        }
+
+        await WriteCompletedAsync(command, sessionId, outgoing, cancellationToken);
+    }
+
+    private async Task HandleContainerListAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
+    {
+        var request = ListContainersRequest.Parser.ParseFrom(command.Payload);
+        var filters = request.Filters.ToDictionary(
+            filter => filter.Key,
+            filter => (IDictionary<string, bool>)filter.Value.Options.ToDictionary(opt => opt.Key, opt => opt.Value));
+
+        var result = await containerService.ListContainersAsync(
+            new ListContainersCommand(request.All, request.Limit, request.Size, filters),
+            cancellationToken);
+        await WriteResultAsync(command, sessionId, outgoing, result, value => value.Map(), cancellationToken);
+    }
+
+    private async Task HandleContainerLogsStreamAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
+    {
+        var request = ContainerLogRequest.Parser.ParseFrom(command.Payload);
+        await foreach (var log in containerService.StreamLogsAsync(request.ContainerId, cancellationToken))
+        {
+            var response = new ContainerLogResponse { Log = ByteString.CopyFrom(log.Span) };
+            await WriteOutputAsync(command, sessionId, outgoing, response.ToByteArray(), cancellationToken);
+        }
+
+        await WriteCompletedAsync(command, sessionId, outgoing, cancellationToken);
+    }
+
+    private async Task HandleContainerInspectAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
+    {
+        var request = InspectContainerRequest.Parser.ParseFrom(command.Payload);
+        var result = await containerService.InspectAsync(request.ContainerId, cancellationToken);
+        await WriteResultAsync(command, sessionId, outgoing, result, value => value.Map(), cancellationToken);
+    }
+
+    private async Task HandleContainerCreateAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
+    {
+        var request = CreateContainerRequest.Parser.ParseFrom(command.Payload);
+        Dictionary<string, EndpointSettings>? networks = [];
+        foreach (var (key, value) in request.Networks ?? [])
+        {
+            networks[key] = value.Map();
+        }
+
+        var result = await containerService.CreateAsync(
+            new CreateContainersCommand(
+                ImageId: request.ImageId,
+                Name: request.Name,
+                WorkingDir: request.WorkingDir,
+                User: request.User,
+                MemoryLimit: request.MemoryLimit,
+                CpuQuota: request.CpuQuota,
+                MemoryReservation: request.MemoryReservation,
+                AutoRemove: request.AutoRemove,
+                RestartPolicy: request.RestartPolicy.Map(),
+                Labels: request.Labels?.ToDictionary(),
+                EnvVars: request.EnvVars?.ToList(),
+                Ports: request.Ports?.ToList(),
+                Volumes: request.Volumes?.ToList(),
+                Networks: networks,
+                EntryPoint: request.EntryPoint?.ToList(),
+                Command: request.Command?.ToList()),
+            cancellationToken);
+        await WriteResultAsync(command, sessionId, outgoing, result, value => new CreateContainerResponse { ContainerId = value }, cancellationToken);
+    }
+
+    private async Task HandleContainerPatchAsync(
+        EdgeCommand command,
+        string sessionId,
+        ChannelWriter<AgentEnvelope> outgoing,
+        ContainerAction action,
+        CancellationToken cancellationToken)
+    {
+        var request = ContainerIds.Parser.ParseFrom(command.Payload);
+        var result = await containerService.PatchAsync(new PatchContainersCommand([.. request.Ids], action), cancellationToken);
+        await WriteResultAsync(command, sessionId, outgoing, result, cancellationToken);
+    }
+
+    private async Task HandleContainerDeleteAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
+    {
+        var request = DeleteContainerRequest.Parser.ParseFrom(command.Payload);
+        var result = await containerService.DeleteAsync(new DeleteContainersCommand([.. request.Ids], request.V, request.Force, request.Link), cancellationToken);
+        await WriteResultAsync(command, sessionId, outgoing, result, cancellationToken);
+    }
+
+    private async Task HandleContainerStatsStreamAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
+    {
+        var request = StreamContainerStatsRequest.Parser.ParseFrom(command.Payload);
+        await foreach (var container in containerService.StreamContainerStatsAsync(request.ContainerId, request.FetchIntervalMs, cancellationToken))
+        {
+            await WriteOutputAsync(command, sessionId, outgoing, container.Map().ToByteArray(), cancellationToken);
+        }
+
+        await WriteCompletedAsync(command, sessionId, outgoing, cancellationToken);
+    }
+
+    private async Task HandleContainersStatsStreamAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
+    {
+        var request = StreamContainersStatsRequest.Parser.ParseFrom(command.Payload);
+        await foreach (var containers in containerService.StreamContainersStatsAsync(request.FetchIntervalMs, cancellationToken))
+        {
+            await WriteOutputAsync(command, sessionId, outgoing, containers.Map().ToByteArray(), cancellationToken);
+        }
+
+        await WriteCompletedAsync(command, sessionId, outgoing, cancellationToken);
+    }
+
+    private async Task HandleContainerExecAsync(
+        EdgeCommand command,
+        string sessionId,
+        ChannelWriter<AgentEnvelope> outgoing,
+        ChannelReader<StreamInput> input,
+        CancellationToken cancellationToken)
+    {
+        var openMessage = ExecClientMessage.Parser.ParseFrom(command.Payload);
+        if (openMessage.Open is not { } open ||
+            string.IsNullOrWhiteSpace(open.ContainerId) ||
+            open.Cmd.Count == 0)
+        {
+            await WriteFailedAsync(command, sessionId, outgoing, "container_id and cmd are required", cancellationToken);
+            return;
+        }
+
+        var sessionResult = await containerService.ExecAsync(open.ContainerId, [.. open.Cmd], cancellationToken);
+        if (!sessionResult.IsSuccess(out var session, out var error))
+        {
+            await WriteFailedAsync(command, sessionId, outgoing, error?.Message ?? "Failed to start exec session.", cancellationToken);
+            return;
+        }
+
+        await using (session)
+        using (var execCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
+        {
+            var outputTask = PumpExecOutputAsync(command, sessionId, outgoing, session, execCts.Token);
+            var inputTask = PumpExecInputAsync(session, input, execCts.Token);
+
+            await Task.WhenAny(outputTask, inputTask);
+            await execCts.CancelAsync();
+            await SuppressCancellationAsync(outputTask);
+            await SuppressCancellationAsync(inputTask);
+        }
+
+        await WriteCompletedAsync(command, sessionId, outgoing, CancellationToken.None);
+    }
+
+    private async Task HandleImageGetAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
+    {
+        var request = GetImageRequest.Parser.ParseFrom(command.Payload);
+        var result = await imageService.GetAsync(request.Id, cancellationToken);
+        await WriteResultAsync(command, sessionId, outgoing, result, value => ImageMappers.Map(value), cancellationToken);
+    }
+
+    private async Task HandleImageListAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
+    {
+        _ = ListImagesRequest.Parser.ParseFrom(command.Payload);
+        var result = await imageService.ListAsync(cancellationToken);
+        await WriteResultAsync(command, sessionId, outgoing, result, value => ImageMappers.Map(value), cancellationToken);
+    }
+
+    private async Task HandleImageInspectAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
+    {
+        var request = InspectImageRequest.Parser.ParseFrom(command.Payload);
+        var result = await imageService.InspectAsync(request.Id, cancellationToken);
+        await WriteResultAsync(command, sessionId, outgoing, result, value => value.Map(), cancellationToken);
+    }
+
+    private async Task HandleImageDeleteAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
+    {
+        var request = DeleteImageRequest.Parser.ParseFrom(command.Payload);
+        var result = await imageService.DeleteAsync(new DeleteImageCommand([.. request.Ids], request.Force, request.Noprune), cancellationToken);
+        await WriteResultAsync(command, sessionId, outgoing, result, value => value.Map(), cancellationToken);
+    }
+
+    private async Task HandleImageHistoryAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
+    {
+        var request = HistoryImageRequest.Parser.ParseFrom(command.Payload);
+        var result = await imageService.HistoryAsync(request.Id, cancellationToken);
+        await WriteResultAsync(command, sessionId, outgoing, result, value => value.Map(), cancellationToken);
+    }
+
+    private async Task HandleImageExposedPortsAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
+    {
+        var request = GetExposedPortsRequest.Parser.ParseFrom(command.Payload);
+        var result = await imageService.GetExposedPortsAsync(request.Id, cancellationToken);
+        await WriteResultAsync(command, sessionId, outgoing, result, value => value.Map(), cancellationToken);
+    }
+
+    private async Task HandleImageDistributionInspectAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
+    {
+        var request = DistributionInspectRequest.Parser.ParseFrom(command.Payload);
+        var result = await imageService.DistributionInspectAsync(request.ImageName, request.Auth, cancellationToken);
+        await WriteResultAsync(command, sessionId, outgoing, result, value => value.Map(), cancellationToken);
+    }
+
+    private async Task HandleImagePullStreamAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
+    {
+        var request = PullImageRequest.Parser.ParseFrom(command.Payload);
+        var pullCommand = new PullImageStreamCommand(request.FromImage, request.FromSrc, request.Repo, request.Auth, request.Tag, request.Changes ?? []);
+        await foreach (var item in imageService.StreamPullImage(pullCommand, cancellationToken))
+        {
+            await WriteOutputAsync(command, sessionId, outgoing, item.Map().ToByteArray(), cancellationToken);
+        }
+
+        await WriteCompletedAsync(command, sessionId, outgoing, cancellationToken);
+    }
+
+    private async Task HandleVolumeListAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
+    {
+        var request = ListVolumesRequest.Parser.ParseFrom(command.Payload);
+        var result = await volumeService.ListAsync(new ListVolumesCommand(request.Dangling, request.Driver, request.Name), cancellationToken);
+        await WriteResultAsync(command, sessionId, outgoing, result, value => value.Map(), cancellationToken);
+    }
+
+    private async Task HandleVolumeInspectAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
+    {
+        var request = InspectVolumeRequest.Parser.ParseFrom(command.Payload);
+        var result = await volumeService.InspectAsync(request.Name, cancellationToken);
+        await WriteResultAsync(command, sessionId, outgoing, result, value => value.Map(), cancellationToken);
+    }
+
+    private async Task HandleVolumeCreateAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
+    {
+        var request = CreateVolumeRequest.Parser.ParseFrom(command.Payload);
+        var result = await volumeService.CreateAsync(new CreateVolumeCommand(request.Name, request.Driver, request.Options, request.Labels), cancellationToken);
+        await WriteResultAsync(command, sessionId, outgoing, result, value => value.Map(), cancellationToken);
+    }
+
+    private async Task HandleVolumeDeleteAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
+    {
+        var request = RemoveVolumeRequest.Parser.ParseFrom(command.Payload);
+        var result = await volumeService.DeleteAsync(new DeleteVolumeCommand([.. request.Names], request.Force), cancellationToken);
+        await WriteResultWithoutPayloadAsync(command, sessionId, outgoing, result, cancellationToken);
+    }
+
+    private async Task HandleNetworkListAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
+    {
+        var request = ListNetworksRequest.Parser.ParseFrom(command.Payload);
+        var result = await networkService.ListAsync(new Hosting.DockerClient.Models.Networks.ListNetworksCommand(
+            Id: request.Id,
+            Dangling: request.Dangling,
+            Driver: request.Driver,
+            Name: request.Name), cancellationToken);
+        await WriteResultAsync(command, sessionId, outgoing, result, value => value.Map(), cancellationToken);
+    }
+
+    private async Task HandleNetworkInspectAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
+    {
+        var request = InspectNetworkRequest.Parser.ParseFrom(command.Payload);
+        var result = await networkService.InspectAsync(request.Id, cancellationToken);
+        await WriteResultAsync(command, sessionId, outgoing, result, value => value.Map(), cancellationToken);
+    }
+
+    private async Task HandleNetworkCreateAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
+    {
+        var request = CreateNetworkRequest.Parser.ParseFrom(command.Payload);
+        var createCommand = new CreateNetworkCommand(
+            Name: request.Name,
+            Driver: request.Driver,
+            Scope: request.Scope,
+            Internal: request.Internal,
+            Attachable: request.Attachable,
+            Ingress: request.Ingress,
+            EnableIPv6: request.EnableIPv6,
+            EnableIPv4: request.EnableIPv4,
+            ConfigOnly: request.ConfigOnly,
+            ConfigFrom: !string.IsNullOrEmpty(request.ConfigFrom?.Network) ? new ConfigFrom(request.ConfigFrom.Network) : null,
+            Ipam: request.Ipam is null
+                ? null
+                : new IPAM
+                {
+                    Driver = request.Ipam.Driver,
+                    Options = request.Ipam.Options.ToDictionary(),
+                    Config = [.. request.Ipam.Config.Select(config => new IPAMConfig { Gateway = config.Gateway, IPRange = config.IpRange, Subnet = config.Subnet })]
+                },
+            Options: request.Options.ToDictionary(),
+            Labels: request.Labels.ToDictionary());
+
+        var result = await networkService.CreateAsync(createCommand, cancellationToken);
+        await WriteResultAsync(command, sessionId, outgoing, result, value => value.Map(), cancellationToken);
+    }
+
+    private async Task HandleNetworkDeleteAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
+    {
+        var request = DeleteNetworkRequest.Parser.ParseFrom(command.Payload);
+        var result = await networkService.DeleteAsync(new DeleteNetworkCommand(request.Ids), cancellationToken);
+        await WriteResultWithoutPayloadAsync(command, sessionId, outgoing, result, cancellationToken);
+    }
+
+    private async Task HandleStackApplyStreamAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
+    {
+        var request = StackApplyRequest.Parser.ParseFrom(command.Payload);
+        await foreach (var result in stackService.ApplyStreamAsync(request.Map(), cancellationToken))
+        {
+            await WriteOutputAsync(command, sessionId, outgoing, result.Map().ToByteArray(), cancellationToken);
+        }
+
+        await WriteCompletedAsync(command, sessionId, outgoing, cancellationToken);
+    }
+
+    private async Task HandleDeploymentApplyAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
+    {
+        var request = ApplyDeploymentRequest.Parser.ParseFrom(command.Payload);
+        var deploymentCommand = new ApplyDeploymentSpec(
+            ImageId: request.ImageId,
+            Name: request.Name,
+            RestartPolicy: request.Spec?.LifeCycleSpec?.RestartPolicy.Map(),
+            MemoryLimit: (long?)request.Spec?.ResourceSpec?.MemoryLimit,
+            NanoCpus: (long?)request.Spec?.ResourceSpec?.NanoCpus,
+            StopTimeout: request.Spec?.LifeCycleSpec?.StopTimeout,
+            StopSignal: request.Spec?.LifeCycleSpec?.StopSignal.Map(),
+            Labels: request.Spec?.Labels?.ToDictionary(kvp => kvp.Key, kvp => kvp.Value),
+            Ports: request.Spec?.Ports?.ToList(),
+            EnvVars: request.Spec?.EnvVars?.ToList(),
+            Volumes: request.Spec?.Volumes?.ToList(),
+            Networks: request.Spec?.Networks?.ToList(),
+            Command: request.Spec?.Command?.ToList());
+
+        var result = await deploymentService.ApplyDeploymentAsync(deploymentCommand, cancellationToken);
+        await WriteResultAsync(command, sessionId, outgoing, result, value => value.Map(), cancellationToken);
+    }
+
+    private static async Task WriteResultAsync<T>(
+        EdgeCommand command,
+        string sessionId,
+        ChannelWriter<AgentEnvelope> outgoing,
+        Result<T> result,
+        Func<T, IMessage> map,
+        CancellationToken cancellationToken)
+    {
+        if (!result.IsSuccess(out var value, out var error))
+        {
+            await WriteFailedAsync(command, sessionId, outgoing, error?.Message ?? "Edge command failed.", cancellationToken);
+            return;
+        }
+
+        await WriteOutputAsync(command, sessionId, outgoing, map(value).ToByteArray(), cancellationToken);
+        await WriteCompletedAsync(command, sessionId, outgoing, cancellationToken);
+    }
+
+    private static async Task PumpExecOutputAsync(
+        EdgeCommand command,
+        string sessionId,
+        ChannelWriter<AgentEnvelope> outgoing,
+        IExecSession session,
+        CancellationToken cancellationToken)
+    {
+        await foreach (var chunk in session.Output.WithCancellation(cancellationToken))
+        {
+            await WriteOutputAsync(command, sessionId, outgoing, new ExecServerMessage
+            {
+                Output = new ExecOutput
+                {
+                    Data = ByteString.CopyFrom(chunk.Span),
+                    Stream = StreamType.Stdout
+                }
+            }.ToByteArray(), cancellationToken);
+        }
+    }
+
+    private static async Task PumpExecInputAsync(
+        IExecSession session,
+        ChannelReader<StreamInput> input,
+        CancellationToken cancellationToken)
+    {
+        await foreach (var streamInput in input.ReadAllAsync(cancellationToken))
+        {
+            var message = ExecClientMessage.Parser.ParseFrom(streamInput.Payload);
+            switch (message.MsgCase)
+            {
+                case ExecClientMessage.MsgOneofCase.Stdin when message.Stdin?.Data is { Length: > 0 }:
+                    await session.SendAsync(message.Stdin.Data.Memory, cancellationToken);
+                    break;
+                case ExecClientMessage.MsgOneofCase.Resize when message.Resize is not null:
+                    await session.ResizeAsync(message.Resize.Cols, message.Resize.Rows, cancellationToken);
+                    break;
+            }
+        }
+    }
+
+    private static async Task SuppressCancellationAsync(Task task)
+    {
+        try
+        {
+            await task;
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    private static async Task WriteResultAsync(
+        EdgeCommand command,
+        string sessionId,
+        ChannelWriter<AgentEnvelope> outgoing,
+        Result result,
+        CancellationToken cancellationToken)
+    {
+        if (result.IsFailure(out var error))
+        {
+            await WriteFailedAsync(command, sessionId, outgoing, error.Message, cancellationToken);
+            return;
+        }
+
+        await WriteCompletedAsync(command, sessionId, outgoing, cancellationToken);
+    }
+
+    private static async Task WriteResultWithoutPayloadAsync<T>(
+        EdgeCommand command,
+        string sessionId,
+        ChannelWriter<AgentEnvelope> outgoing,
+        Result<T> result,
+        CancellationToken cancellationToken)
+    {
+        if (!result.IsSuccess(out _, out var error))
+        {
+            await WriteFailedAsync(command, sessionId, outgoing, error?.Message ?? "Edge command failed.", cancellationToken);
+            return;
+        }
+
+        await WriteCompletedAsync(command, sessionId, outgoing, cancellationToken);
+    }
+
+    private static async Task WriteOutputAsync(
+        EdgeCommand command,
+        string sessionId,
+        ChannelWriter<AgentEnvelope> outgoing,
+        byte[] payload,
+        CancellationToken cancellationToken)
+        => await outgoing.WriteAsync(new AgentEnvelope
+        {
+            EnvelopeId = Guid.CreateVersion7().ToString("D"),
+            SessionId = sessionId,
+            CommandId = command.CommandId,
+            CommandOutput = new CommandOutput { Payload = ByteString.CopyFrom(payload) }
+        }, cancellationToken);
+
+    private static async Task WriteCompletedAsync(
+        EdgeCommand command,
+        string sessionId,
+        ChannelWriter<AgentEnvelope> outgoing,
+        CancellationToken cancellationToken)
+        => await outgoing.WriteAsync(new AgentEnvelope
+        {
+            EnvelopeId = Guid.CreateVersion7().ToString("D"),
+            SessionId = sessionId,
+            CommandId = command.CommandId,
+            CommandCompleted = new CommandCompleted { StatusCode = 0 }
+        }, cancellationToken);
+
+    private static async Task WriteFailedAsync(
+        EdgeCommand command,
+        string sessionId,
+        ChannelWriter<AgentEnvelope> outgoing,
+        string message,
+        CancellationToken cancellationToken)
+        => await outgoing.WriteAsync(new AgentEnvelope
+        {
+            EnvelopeId = Guid.CreateVersion7().ToString("D"),
+            SessionId = sessionId,
+            CommandId = command.CommandId,
+            CommandFailed = new CommandFailed
+            {
+                Message = message,
+                Code = "command_failed"
+            }
+        }, cancellationToken);
+}

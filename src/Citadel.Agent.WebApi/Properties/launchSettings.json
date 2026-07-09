@@ -1,9 +1,22 @@
 {
     "profiles": {
-        "Docker": {
+        "Docker Inbound Agent": {
             "commandName": "Docker",
             "launchBrowser": false,
             "launchUrl": "{Scheme}://{ServiceHost}:{ServicePort}",
+            "containerName": "citadel-agent-inbound",
+            "containerRunEnvironmentFiles": "{ProjectDir}..\\..\\.env.agent",
+            "containerRunArguments": "-p 9000:9000 -v /var/run/docker.sock:/var/run/docker.sock",
+            "environmentVariables": {
+                "ASPNETCORE_ENVIRONMENT": "Development"
+            }
+        },
+        "Docker Edge Agent": {
+            "commandName": "Docker",
+            "launchBrowser": false,
+            "containerName": "citadel-agent-edge",
+            "containerRunEnvironmentFiles": "{ProjectDir}..\\..\\.env.edge",
+            "containerRunArguments": "-v /var/run/docker.sock:/var/run/docker.sock -v citadel_edge_agent_data:/app/data",
             "environmentVariables": {
                 "ASPNETCORE_ENVIRONMENT": "Development"
             }
