@@ -58,19 +58,19 @@ internal sealed class AgentVerificationInterceptor(INonceReplayProtection replay
 
         byte[]? timestampBytes =
             context.RequestHeaders.GetValueBytes(
-                Constants.Security.TimestampHeaderKey);
+                Constants.GrpcRequestMetadata.TimestampHeaderKey);
 
         byte[]? nonce =
             context.RequestHeaders.GetValueBytes(
-                Constants.Security.NonceHeaderKey);
+                Constants.GrpcRequestMetadata.NonceHeaderKey);
 
         byte[]? bodyHash =
             context.RequestHeaders.GetValueBytes(
-                Constants.Security.ContentHashHeaderKey);
+                Constants.GrpcRequestMetadata.ContentHashHeaderKey);
 
         byte[]? signature =
             context.RequestHeaders.GetValueBytes(
-                Constants.Security.SignatureHeaderKey);
+                Constants.GrpcRequestMetadata.SignatureHeaderKey);
 
         if (timestampBytes == null ||
             nonce == null ||
@@ -89,7 +89,7 @@ internal sealed class AgentVerificationInterceptor(INonceReplayProtection replay
             DateTimeOffset.UtcNow.ToUnixTimeSeconds();
 
         if (Math.Abs(now - timestamp) >
-            Constants.Security.AllowedClockSkewSeconds)
+            Constants.GrpcRequestMetadata.AllowedClockSkewSeconds)
         {
             throw new RpcException(
                 new Status(StatusCode.Unauthenticated,
@@ -142,9 +142,9 @@ internal sealed class AgentVerificationInterceptor(INonceReplayProtection replay
 
 public static class RequestSigning
 {
-    private const int FixedSize = Constants.Security.TimestampSize +
-                                  Constants.Security.NonceSize +
-                                  Constants.Security.Sha256Size;
+    private const int FixedSize = Constants.GrpcRequestMetadata.TimestampSize +
+                                  Constants.GrpcRequestMetadata.NonceSize +
+                                  Constants.GrpcRequestMetadata.Sha256Size;
 
     private static readonly ConcurrentDictionary<string, byte[]> MethodCache = new();
 
@@ -169,7 +169,7 @@ public static class RequestSigning
             span[..8],
             timestamp);
 
-        nonce.CopyTo(span.Slice(8, Constants.Security.NonceSize));
+        nonce.CopyTo(span.Slice(8, Constants.GrpcRequestMetadata.NonceSize));
 
         methodBytes.CopyTo(span.Slice(24, methodBytes.Length));
 

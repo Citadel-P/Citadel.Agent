@@ -19,7 +19,7 @@ internal sealed class NonceReplayProtection(IMemoryCache cache)
             return false;
 
         var expiration =
-            TimeSpan.FromSeconds(Constants.Security.AllowedClockSkewSeconds);
+            TimeSpan.FromSeconds(Constants.GrpcRequestMetadata.AllowedClockSkewSeconds);
 
         cache.Set(key, true, expiration);
 
