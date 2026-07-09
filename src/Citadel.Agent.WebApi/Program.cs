@@ -12,6 +12,7 @@ void WithServices(WebApplicationBuilder builder)
 {
     builder.Services
         .AddMemoryCache()
+        .AddRateLimiter()
         .RegisterSdkModule()
         .AddHealthChecks();
 }

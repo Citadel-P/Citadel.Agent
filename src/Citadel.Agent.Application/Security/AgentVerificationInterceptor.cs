@@ -1,10 +1,13 @@
-﻿using System.Buffers;
-using System.Buffers.Binary;
-using Google.Protobuf;
+﻿using Google.Protobuf;
 using Grpc.Core;
 using Grpc.Core.Interceptors;
 using Hosting.Common;
 using NSec.Cryptography;
+using System.Buffers;
+using System.Buffers.Binary;
+using System.Collections.Concurrent;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace Application.Security;
 
@@ -18,86 +21,174 @@ namespace Application.Security;
 /// - No protection for responses: streaming or unary responses are not signed
 /// </remarks>
 /// </summary>
-public class AgentVerificationInterceptor : Interceptor
+internal sealed class AgentVerificationInterceptor(INonceReplayProtection replayProtection) : Interceptor
 {
-    private readonly SignatureAlgorithm algo = SignatureAlgorithm.Ed25519;
-    private const int NonceSize = 8;
-    private const int AllowedNonceSkewSeconds = 60;
-    private readonly PublicKey hubPublicKey;
+    private readonly SignatureAlgorithm algorithm = SignatureAlgorithm.Ed25519;
+    private readonly PublicKey publicKey = Helpers.LoadHubPublicKeyFromEnv();
 
-    public AgentVerificationInterceptor()
-    {
-        hubPublicKey = Helpers.LoadHubPublicKeyFromEnv();
-    }
-
-    // Unary calls
     public override async Task<TResponse> UnaryServerHandler<TRequest, TResponse>(
         TRequest request,
         ServerCallContext context,
         UnaryServerMethod<TRequest, TResponse> continuation)
-        where TRequest : class
-        where TResponse : class
     {
-        await VerifySignatureAsync(request, context);
+        Verify(request, context);
+
         return await continuation(request, context);
     }
-    
-    // Server-streaming calls
+
     public override async Task ServerStreamingServerHandler<TRequest, TResponse>(
         TRequest request,
         IServerStreamWriter<TResponse> responseStream,
         ServerCallContext context,
         ServerStreamingServerMethod<TRequest, TResponse> continuation)
-        where TRequest : class
-        where TResponse : class
     {
-        await VerifySignatureAsync(request, context);
+        Verify(request, context);
+
         await continuation(request, responseStream, context);
     }
 
-    private async Task VerifySignatureAsync<TRequest>(TRequest request, ServerCallContext context)
+    private void Verify<TRequest>(
+        TRequest request,
+        ServerCallContext context)
         where TRequest : class
     {
-        if (request is not IMessage protoMessage)
-            throw new InvalidOperationException("TRequest must implement IMessage");
+        if (request is not IMessage proto)
+            throw new InvalidOperationException(
+                "TRequest must implement IMessage");
 
-        // Read headers
-        var nonceHeader = context.RequestHeaders.GetValueBytes(Constants.NonceHeaderKey);
-        var signatureHeader = context.RequestHeaders.GetValueBytes(Constants.SignatureHeaderKey);
+        byte[]? timestampBytes =
+            context.RequestHeaders.GetValueBytes(
+                Constants.Security.TimestampHeaderKey);
 
-        if (nonceHeader == null || signatureHeader == null)
-            throw new RpcException(new Status(StatusCode.Unauthenticated, "Missing signature headers"));
+        byte[]? nonce =
+            context.RequestHeaders.GetValueBytes(
+                Constants.Security.NonceHeaderKey);
 
-        int messageSize = protoMessage.CalculateSize();
-        int totalSize = NonceSize + messageSize;
-        byte[] buffer = ArrayPool<byte>.Shared.Rent(totalSize);
+        byte[]? bodyHash =
+            context.RequestHeaders.GetValueBytes(
+                Constants.Security.ContentHashHeaderKey);
 
-        try
+        byte[]? signature =
+            context.RequestHeaders.GetValueBytes(
+                Constants.Security.SignatureHeaderKey);
+
+        if (timestampBytes == null ||
+            nonce == null ||
+            bodyHash == null ||
+            signature == null)
         {
-            var span = buffer.AsSpan(0, totalSize);
-            var nonceSpan = span[..NonceSize];
-            var messageSpan = span.Slice(NonceSize, messageSize);
-
-            // copy nonce from header
-            nonceHeader.CopyTo(nonceSpan);
-
-            // serialize message into buffer
-            protoMessage.WriteTo(messageSpan);
-
-            // verify Ed25519 signature
-            if (!algo.Verify(hubPublicKey, span, signatureHeader))
-                throw new RpcException(new Status(StatusCode.Unauthenticated, "Invalid signature"));
-
-            // replay protection
-            long ts = BinaryPrimitives.ReadInt64LittleEndian(nonceSpan);
-            if (Math.Abs(DateTimeOffset.UtcNow.ToUnixTimeSeconds() - ts) > AllowedNonceSkewSeconds)
-                throw new RpcException(new Status(StatusCode.Unauthenticated, "Stale nonce"));
-        }
-        finally
-        {
-            ArrayPool<byte>.Shared.Return(buffer);
+            throw new RpcException(
+                new Status(StatusCode.Unauthenticated,
+                    "Missing security headers"));
         }
 
-        await Task.CompletedTask;
+        long timestamp =
+            BinaryPrimitives.ReadInt64LittleEndian(timestampBytes);
+
+        long now =
+            DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+
+        if (Math.Abs(now - timestamp) >
+            Constants.Security.AllowedClockSkewSeconds)
+        {
+            throw new RpcException(
+                new Status(StatusCode.Unauthenticated,
+                    "Request expired"));
+        }
+
+        if (!replayProtection.TryUseNonce(nonce, timestamp))
+        {
+            throw new RpcException(
+                new Status(StatusCode.Unauthenticated,
+                    "Replay attack detected"));
+        }
+
+        byte[] computedHash =
+            RequestSigning.ComputeSha256(proto);
+
+        if (!CryptographicOperations.FixedTimeEquals(
+                computedHash,
+                bodyHash))
+        {
+            throw new RpcException(
+                new Status(StatusCode.Unauthenticated,
+                    "Payload hash mismatch"));
+        }
+       
+
+        byte[] signedPayload =
+            RequestSigning.BuildSignedPayload(
+                timestamp,
+                nonce,
+                context.Method,
+                bodyHash);
+        
+        bool valid =
+            algorithm.Verify(
+                publicKey,
+                signedPayload,
+                signature);
+
+        CryptographicOperations.ZeroMemory(signedPayload);
+
+        if (!valid)
+        {
+            throw new RpcException(
+                new Status(StatusCode.Unauthenticated,
+                    "Invalid signature"));
+        }
+    }
+}
+
+public static class RequestSigning
+{
+    private const int FixedSize = Constants.Security.TimestampSize +
+                                  Constants.Security.NonceSize +
+                                  Constants.Security.Sha256Size;
+
+    private static readonly ConcurrentDictionary<string, byte[]> MethodCache = new();
+
+    public static byte[] BuildSignedPayload(
+    long timestamp,
+    ReadOnlySpan<byte> nonce,
+    string method,
+    ReadOnlySpan<byte> bodyHash)
+    {
+        byte[] methodBytes =
+            MethodCache.GetOrAdd(
+                method,
+                static m => Encoding.UTF8.GetBytes(m));
+
+        byte[] payload =
+            GC.AllocateUninitializedArray<byte>(
+                FixedSize + methodBytes.Length);
+
+        Span<byte> span = payload;
+
+        BinaryPrimitives.WriteInt64LittleEndian(
+            span[..8],
+            timestamp);
+
+        nonce.CopyTo(span.Slice(8, Constants.Security.NonceSize));
+
+        methodBytes.CopyTo(span.Slice(24, methodBytes.Length));
+
+        bodyHash.CopyTo(span[(24 + methodBytes.Length)..]);
+
+        return payload;
+    }
+
+    public static byte[] ComputeSha256(IMessage message)
+    {
+        using var sha = SHA256.Create();
+
+        using var cryptoStream =
+            new CryptoStream(Stream.Null, sha, CryptoStreamMode.Write);
+
+        message.WriteTo(cryptoStream);
+
+        cryptoStream.FlushFinalBlock();
+
+        return sha.Hash!;
     }
 }

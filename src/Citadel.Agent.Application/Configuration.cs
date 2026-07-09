@@ -11,6 +11,7 @@ public static class Configuration
     public static IServiceCollection RegisterSdkModule(this IServiceCollection services)
     {
         services
+            .AddSingleton<INonceReplayProtection, NonceReplayProtection>()
             .AddSingleton<AgentVerificationInterceptor>()
             .AddGrpc(options =>
             {
