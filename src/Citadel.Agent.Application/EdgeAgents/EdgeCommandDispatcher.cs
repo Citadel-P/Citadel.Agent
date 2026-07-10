@@ -60,6 +60,9 @@ internal sealed class EdgeCommandDispatcher(
                 case EdgeCommandKind.PlatformDaemonEventsStream:
                     await HandlePlatformDaemonEventsStreamAsync(command, sessionId, outgoing, cancellationToken);
                     break;
+                case EdgeCommandKind.PlatformPrune:
+                    await HandlePlatformPruneAsync(command, sessionId, outgoing, cancellationToken);
+                    break;
                 case EdgeCommandKind.ContainerList:
                     await HandleContainerListAsync(command, sessionId, outgoing, cancellationToken);
                     break;
@@ -206,6 +209,13 @@ internal sealed class EdgeCommandDispatcher(
         }
 
         await WriteCompletedAsync(command, sessionId, outgoing, cancellationToken);
+    }
+
+    private async Task HandlePlatformPruneAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
+    {
+        var request = PruneRequest.Parser.ParseFrom(command.Payload);
+        var result = await platformService.PruneAsync(request.Resource.Map(), cancellationToken);
+        await WriteResultAsync(command, sessionId, outgoing, result, value => value.Map(), cancellationToken);
     }
 
     private async Task HandleContainerListAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)

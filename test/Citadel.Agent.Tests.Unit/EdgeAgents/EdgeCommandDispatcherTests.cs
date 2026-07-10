@@ -4,10 +4,12 @@ using System.Threading.Channels;
 using Application.EdgeAgents;
 using Citadel.Containers.V1;
 using Citadel.Edge.V1;
+using Citadel.Platforms.V1;
 using Citadel.SharedModels.V1;
 using Google.Protobuf;
 using Hosting.DockerClient;
 using Hosting.DockerClient.Models.Containers;
+using Hosting.DockerClient.Models.Platforms;
 using Hosting.DockerClient.Services;
 using LightResults;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -80,6 +82,44 @@ public sealed class EdgeCommandDispatcherTests
         Assert.Equal("container-1", response.Containers["container-1"].Id);
         Assert.Equal("web", response.Containers["container-1"].Name);
         Assert.Equal(ContainerStateType.Running, response.Containers["container-1"].State);
+        Assert.Equal(command.CommandId, completed.CommandId);
+        Assert.NotNull(completed.CommandCompleted);
+    }
+
+    [Fact]
+    public async Task DispatchAsync_ShouldMapPlatformPruneCommandAndWriteOutputThenCompleted()
+    {
+        var fixture = CreateFixture();
+        var command = CreateCommand(
+            EdgeCommandKind.PlatformPrune,
+            new PruneRequest { Resource = PruneResource.Image });
+
+        fixture.PlatformService
+            .Setup(service => service.PruneAsync(
+                DockerPruneResource.Image,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success(new PlatformPruneResult(
+                DockerPruneResource.Image,
+                SpaceReclaimed: 4096,
+                VolumesDeleted: [],
+                NetworksDeleted: [],
+                ImagesDeleted: ["sha256:layer"],
+                BuildCacheDeleted: [])));
+
+        var outgoing = Channel.CreateUnbounded<AgentEnvelope>();
+        var input = Channel.CreateUnbounded<StreamInput>();
+
+        await fixture.Dispatcher.DispatchAsync(command, "session-1", outgoing.Writer, input.Reader, CancellationToken.None);
+
+        var output = await ReadEnvelopeAsync(outgoing.Reader);
+        var completed = await ReadEnvelopeAsync(outgoing.Reader);
+        var response = PruneResponse.Parser.ParseFrom(output.CommandOutput.Payload);
+
+        Assert.Equal(command.CommandId, output.CommandId);
+        Assert.NotNull(output.CommandOutput);
+        Assert.Equal(PruneResource.Image, response.Resource);
+        Assert.Equal(4096, response.SpaceReclaimed);
+        Assert.Equal("sha256:layer", Assert.Single(response.ImagesDeleted));
         Assert.Equal(command.CommandId, completed.CommandId);
         Assert.NotNull(completed.CommandCompleted);
     }

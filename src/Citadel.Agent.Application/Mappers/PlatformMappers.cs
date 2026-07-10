@@ -1,6 +1,8 @@
 ﻿using Citadel.Platforms.V1;
 using Citadel.SharedModels.V1;
 using Hosting.DockerClient.Models.Platforms;
+using DockerPruneResource = Hosting.DockerClient.Models.Platforms.DockerPruneResource;
+using DockerPruneResult = Hosting.DockerClient.Models.Platforms.PlatformPruneResult;
 namespace Application.Mappers;
 
 internal static class PlatformMappers
@@ -74,5 +76,41 @@ internal static class PlatformMappers
             AgentVersion = platform.AgentVersion,
             Stat = platform.PlatformStatistics?.Map() ?? new PlatformStatMessage()
         };
+    }
+
+    internal static DockerPruneResource Map(this PruneResource resource)
+        => resource switch
+        {
+            PruneResource.All => DockerPruneResource.All,
+            PruneResource.Volume => DockerPruneResource.Volume,
+            PruneResource.Network => DockerPruneResource.Network,
+            PruneResource.Image => DockerPruneResource.Image,
+            PruneResource.Build => DockerPruneResource.Build,
+            _ => DockerPruneResource.All
+        };
+
+    internal static PruneResource Map(this DockerPruneResource resource)
+        => resource switch
+        {
+            DockerPruneResource.All => PruneResource.All,
+            DockerPruneResource.Volume => PruneResource.Volume,
+            DockerPruneResource.Network => PruneResource.Network,
+            DockerPruneResource.Image => PruneResource.Image,
+            DockerPruneResource.Build => PruneResource.Build,
+            _ => PruneResource.Unspecified
+        };
+
+    internal static PruneResponse Map(this DockerPruneResult response)
+    {
+        var result = new PruneResponse
+        {
+            Resource = response.Resource.Map(),
+            SpaceReclaimed = response.SpaceReclaimed
+        };
+        result.VolumesDeleted.AddRange(response.VolumesDeleted);
+        result.NetworksDeleted.AddRange(response.NetworksDeleted);
+        result.ImagesDeleted.AddRange(response.ImagesDeleted);
+        result.BuildCacheDeleted.AddRange(response.BuildCacheDeleted);
+        return result;
     }
 }

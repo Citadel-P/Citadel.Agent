@@ -26,6 +26,12 @@ internal class PlatformGrpcService(
         return GrpcEndpointHandlers.HandleResult(result, PlatformMappers.Map);
     }
 
+    public override async Task<PruneResponse> Prune(PruneRequest request, ServerCallContext context)
+    {
+        var result = await platformService.PruneAsync(request.Resource.Map(), context.CancellationToken);
+        return GrpcEndpointHandlers.HandleResult(result, PlatformMappers.Map);
+    }
+
     public override async Task StreamPlatformStats(PlatformStatsRequest request, IServerStreamWriter<PlatformStatsResponse> responseStream, ServerCallContext context)
     {
         try

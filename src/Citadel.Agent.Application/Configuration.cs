@@ -19,6 +19,7 @@ public static class Configuration
                 .AddSingleton(EdgeAgentOptions.FromEnvironment())
                 .AddSingleton<EdgeAgentKeyStore>()
                 .AddSingleton<EdgeAgentIdentityStore>()
+                .AddSingleton<EdgeAgentEnrollmentState>()
                 .AddSingleton<EdgeCommandDispatcher>()
                 .AddHostedService<EdgeAgentHostedService>();
 

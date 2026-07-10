@@ -1,4 +1,5 @@
 using Application.EdgeAgents;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Tests.Unit.EdgeAgents;
 
@@ -85,10 +86,92 @@ public sealed class EdgeAgentStateTests : IDisposable
         Assert.Equal(identity, loaded);
     }
 
-    private EdgeAgentOptions CreateOptions()
+    [Fact]
+    public void EnrollmentState_ShouldSaveIdentityWithEnrollmentTokenFingerprint()
+    {
+        var options = CreateOptions();
+        using var keyStore = new EdgeAgentKeyStore(options);
+        var identityStore = new EdgeAgentIdentityStore(options);
+        var state = new EdgeAgentEnrollmentState(
+            options,
+            keyStore,
+            identityStore,
+            NullLogger<EdgeAgentEnrollmentState>.Instance);
+
+        var platformId = Guid.CreateVersion7();
+        var agentId = Guid.CreateVersion7();
+        state.SaveIdentity(platformId, agentId, "SHA256:agent");
+
+        var loaded = identityStore.Load();
+
+        Assert.NotNull(loaded);
+        Assert.Equal(platformId, loaded.PlatformId);
+        Assert.Equal(agentId, loaded.AgentId);
+        Assert.Equal("SHA256:agent", loaded.AgentFingerprint);
+        Assert.Equal(
+            EdgeAgentEnrollmentState.FingerprintEnrollmentToken("token-1"),
+            loaded.EnrollmentTokenFingerprint);
+    }
+
+    [Fact]
+    public void EnrollmentState_ShouldClearIdentityAndKey_WhenEnrollmentTokenChanges()
+    {
+        var options = CreateOptions();
+        var identityStore = new EdgeAgentIdentityStore(options);
+        identityStore.Save(new EdgeAgentIdentity(
+            Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
+            "SHA256:agent",
+            EdgeAgentEnrollmentState.FingerprintEnrollmentToken("token-1")));
+
+        using (var originalKeyStore = new EdgeAgentKeyStore(options))
+        {
+            _ = originalKeyStore.PublicKey;
+        }
+
+        var changedOptions = options with { EnrollmentToken = "token-2" };
+        using var keyStore = new EdgeAgentKeyStore(changedOptions);
+        var state = new EdgeAgentEnrollmentState(
+            changedOptions,
+            keyStore,
+            identityStore,
+            NullLogger<EdgeAgentEnrollmentState>.Instance);
+
+        var identity = state.LoadIdentity();
+
+        Assert.Null(identity);
+        Assert.False(File.Exists(options.IdentityPath));
+        Assert.False(File.Exists(options.KeyPath));
+    }
+
+    [Fact]
+    public void EnrollmentState_ShouldKeepLegacyIdentity_WhenEnrollmentTokenFingerprintIsMissing()
+    {
+        var options = CreateOptions();
+        var identityStore = new EdgeAgentIdentityStore(options);
+        var legacyIdentity = new EdgeAgentIdentity(
+            Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
+            "SHA256:agent");
+        identityStore.Save(legacyIdentity);
+
+        using var keyStore = new EdgeAgentKeyStore(options);
+        var state = new EdgeAgentEnrollmentState(
+            options with { EnrollmentToken = "token-2" },
+            keyStore,
+            identityStore,
+            NullLogger<EdgeAgentEnrollmentState>.Instance);
+
+        var identity = state.LoadIdentity();
+
+        Assert.Equal(legacyIdentity, identity);
+        Assert.True(File.Exists(options.IdentityPath));
+    }
+
+    private EdgeAgentOptions CreateOptions(string? enrollmentToken = "token-1")
         => new(
             "http://localhost:8001",
-            "token-1",
+            enrollmentToken,
             Path.Combine(tempDirectory, "edge-agent.key"),
             Path.Combine(tempDirectory, "edge-agent.identity.json"));
 

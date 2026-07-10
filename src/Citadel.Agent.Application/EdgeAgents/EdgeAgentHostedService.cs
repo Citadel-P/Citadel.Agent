@@ -17,14 +17,14 @@ namespace Application.EdgeAgents;
 internal sealed class EdgeAgentHostedService(
     EdgeAgentOptions options,
     EdgeAgentKeyStore keyStore,
-    EdgeAgentIdentityStore identityStore,
+    EdgeAgentEnrollmentState enrollmentState,
     EdgeCommandDispatcher dispatcher,
     IPlatformService platformService,
     ILogger<EdgeAgentHostedService> logger)
     : BackgroundService
 {
     private static readonly SignatureAlgorithm SignatureAlgorithm = SignatureAlgorithm.Ed25519;
-    private const string CapabilitiesJson = "{\"commands\":[\"platform.checkHealth\",\"platform.getInfo\",\"platform.stats\",\"platform.events\",\"containers.list\",\"containers.logs\",\"containers.inspect\",\"containers.create\",\"containers.patch\",\"containers.delete\",\"containers.stats\",\"containers.exec\",\"images.get\",\"images.list\",\"images.inspect\",\"images.delete\",\"images.history\",\"images.exposedPorts\",\"images.distributionInspect\",\"images.pull\",\"volumes.list\",\"volumes.inspect\",\"volumes.create\",\"volumes.delete\",\"networks.list\",\"networks.inspect\",\"networks.create\",\"networks.delete\",\"stacks.apply\",\"deployments.apply\"]}";
+    private const string CapabilitiesJson = "{\"commands\":[\"platform.checkHealth\",\"platform.getInfo\",\"platform.stats\",\"platform.events\",\"platform.prune\",\"containers.list\",\"containers.logs\",\"containers.inspect\",\"containers.create\",\"containers.patch\",\"containers.delete\",\"containers.stats\",\"containers.exec\",\"images.get\",\"images.list\",\"images.inspect\",\"images.delete\",\"images.history\",\"images.exposedPorts\",\"images.distributionInspect\",\"images.pull\",\"volumes.list\",\"volumes.inspect\",\"volumes.create\",\"volumes.delete\",\"networks.list\",\"networks.inspect\",\"networks.create\",\"networks.delete\",\"stacks.apply\",\"deployments.apply\"]}";
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -87,7 +87,9 @@ internal sealed class EdgeAgentHostedService(
         var runningCommands = new ConcurrentDictionary<string, RunningEdgeCommand>();
 
         var writer = WriteLoopAsync(outgoing.Reader, call.RequestStream, connectionCts.Token);
-        await outgoing.Writer.WriteAsync(BuildInitialEnvelope(), stoppingToken);
+        var initialEnvelope = BuildInitialEnvelope();
+        var usedPersistedIdentity = initialEnvelope.Hello is not null;
+        await outgoing.Writer.WriteAsync(initialEnvelope, stoppingToken);
 
         Task? heartbeat = null;
         var sessionId = string.Empty;
@@ -107,6 +109,11 @@ internal sealed class EdgeAgentHostedService(
 
                 if (envelope.SessionRejected is { } rejected)
                 {
+                    if (usedPersistedIdentity && enrollmentState.HasEnrollmentToken)
+                    {
+                        enrollmentState.ResetPersistedState($"Core rejected the persisted identity: {rejected.Reason}");
+                    }
+
                     throw new InvalidOperationException($"Edge Agent session rejected: {rejected.Reason}");
                 }
 
@@ -235,7 +242,7 @@ internal sealed class EdgeAgentHostedService(
 
     private AgentEnvelope BuildInitialEnvelope()
     {
-        var identity = identityStore.Load();
+        var identity = enrollmentState.LoadIdentity();
         if (identity is not null)
         {
             return new AgentEnvelope
@@ -301,7 +308,7 @@ internal sealed class EdgeAgentHostedService(
             throw new InvalidOperationException("Core accepted the Edge Agent session with invalid identity values.");
         }
 
-        identityStore.Save(new EdgeAgentIdentity(platformId, agentId, keyStore.Fingerprint));
+        enrollmentState.SaveIdentity(platformId, agentId, keyStore.Fingerprint);
     }
 
     private async Task HeartbeatLoopAsync(

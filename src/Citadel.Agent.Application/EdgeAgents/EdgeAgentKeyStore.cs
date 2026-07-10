@@ -26,6 +26,18 @@ internal sealed class EdgeAgentKeyStore(EdgeAgentOptions options) : IDisposable
     public void Dispose()
         => key?.Dispose();
 
+    public void Delete()
+    {
+        key?.Dispose();
+        key = null;
+        publicKey = null;
+
+        if (File.Exists(options.KeyPath))
+        {
+            File.Delete(options.KeyPath);
+        }
+    }
+
     private Key LoadOrCreateKey()
     {
         var directory = Path.GetDirectoryName(options.KeyPath);

@@ -27,12 +27,21 @@ internal sealed class EdgeAgentIdentityStore(EdgeAgentOptions options)
         var json = JsonSerializer.Serialize(identity, EdgeAgentJsonContext.Default.EdgeAgentIdentity);
         File.WriteAllText(options.IdentityPath, json);
     }
+
+    public void Delete()
+    {
+        if (File.Exists(options.IdentityPath))
+        {
+            File.Delete(options.IdentityPath);
+        }
+    }
 }
 
 internal sealed record EdgeAgentIdentity(
     Guid PlatformId,
     Guid AgentId,
-    string AgentFingerprint);
+    string AgentFingerprint,
+    string? EnrollmentTokenFingerprint = null);
 
 [JsonSourceGenerationOptions(GenerationMode = JsonSourceGenerationMode.Default)]
 [JsonSerializable(typeof(EdgeAgentIdentity))]
