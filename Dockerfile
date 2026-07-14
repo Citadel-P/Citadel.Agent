@@ -1,5 +1,5 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0-alpine-aot AS build
-RUN apk add --no-cache clang lld musl-dev libc6-compat docker-cli docker-cli-compose
+RUN apk add --no-cache clang lld musl-dev libc6-compat docker-cli docker-cli-compose restic
 
 WORKDIR /src
 
