@@ -522,6 +522,18 @@ internal static class ContainerMappers
             DriverOpts = endPointsConfig.DriverOpts?.ToDictionary(kv => kv.Key, kv => kv.Value) ?? []
         };
 
+    internal static ContainerMount MapToCreateMount(this Citadel.SharedModels.V1.Mount mount)
+        => new(
+            Type: mount.Type?.ToLowerInvariant() switch
+            {
+                "bind" => ContainerMountType.Bind,
+                "tmpfs" => ContainerMountType.Tmpfs,
+                _ => ContainerMountType.Volume
+            },
+            Source: mount.Source,
+            Target: mount.Target,
+            ReadOnly: mount.ReadOnly ?? false);
+
     internal static Hosting.DockerClient.EndpointIPAMConfig Map(this Citadel.SharedModels.V1.EndpointIPAMConfig ipamConfig)
         => new()
         {

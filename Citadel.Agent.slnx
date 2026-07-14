@@ -10,6 +10,7 @@
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/Citadel.Agent.Application/Citadel.Agent.Application.csproj" />
+    <Project Path="src/Citadel.Agent.VolumeHelper/Citadel.Agent.VolumeHelper.csproj" />
     <Project Path="src/Citadel.Agent.WebApi/Citadel.Agent.WebApi.csproj" />
   </Folder>
   <Folder Name="/src/submodule/">

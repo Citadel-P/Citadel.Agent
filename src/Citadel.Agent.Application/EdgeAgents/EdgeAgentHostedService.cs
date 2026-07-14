@@ -24,7 +24,7 @@ internal sealed class EdgeAgentHostedService(
     : BackgroundService
 {
     private static readonly SignatureAlgorithm SignatureAlgorithm = SignatureAlgorithm.Ed25519;
-    private const string CapabilitiesJson = "{\"commands\":[\"platform.checkHealth\",\"platform.getInfo\",\"platform.stats\",\"platform.events\",\"platform.prune\",\"containers.list\",\"containers.logs\",\"containers.inspect\",\"containers.create\",\"containers.patch\",\"containers.delete\",\"containers.stats\",\"containers.exec\",\"images.get\",\"images.list\",\"images.inspect\",\"images.delete\",\"images.history\",\"images.exposedPorts\",\"images.distributionInspect\",\"images.pull\",\"volumes.list\",\"volumes.inspect\",\"volumes.create\",\"volumes.delete\",\"networks.list\",\"networks.inspect\",\"networks.create\",\"networks.delete\",\"stacks.apply\",\"deployments.apply\"]}";
+    private const string CapabilitiesJson = "{\"commands\":[\"platform.checkHealth\",\"platform.getInfo\",\"platform.stats\",\"platform.events\",\"platform.prune\",\"containers.list\",\"containers.logs\",\"containers.inspect\",\"containers.create\",\"containers.patch\",\"containers.delete\",\"containers.stats\",\"containers.exec\",\"containers.execBinary\",\"images.get\",\"images.list\",\"images.inspect\",\"images.delete\",\"images.history\",\"images.exposedPorts\",\"images.distributionInspect\",\"images.pull\",\"volumes.list\",\"volumes.inspect\",\"volumes.create\",\"volumes.delete\",\"networks.list\",\"networks.inspect\",\"networks.create\",\"networks.delete\",\"stacks.apply\",\"deployments.apply\"]}";
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {

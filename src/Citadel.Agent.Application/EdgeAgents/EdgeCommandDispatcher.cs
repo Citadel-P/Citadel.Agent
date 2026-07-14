@@ -102,6 +102,9 @@ internal sealed class EdgeCommandDispatcher(
                 case EdgeCommandKind.ContainerExec:
                     await HandleContainerExecAsync(command, sessionId, outgoing, input, cancellationToken);
                     break;
+                case EdgeCommandKind.ContainerExecBinary:
+                    await HandleContainerExecBinaryAsync(command, sessionId, outgoing, cancellationToken);
+                    break;
                 case EdgeCommandKind.ImageGet:
                     await HandleImageGetAsync(command, sessionId, outgoing, cancellationToken);
                     break;
@@ -268,12 +271,21 @@ internal sealed class EdgeCommandDispatcher(
                 MemoryLimit: request.MemoryLimit,
                 CpuQuota: request.CpuQuota,
                 MemoryReservation: request.MemoryReservation,
+                MemorySwap: request.MemorySwap,
+                PidsLimit: request.PidsLimit,
                 AutoRemove: request.AutoRemove,
+                Privileged: request.Privileged,
+                ReadonlyRootfs: request.ReadonlyRootfs,
                 RestartPolicy: request.RestartPolicy.Map(),
                 Labels: request.Labels?.ToDictionary(),
                 EnvVars: request.EnvVars?.ToList(),
                 Ports: request.Ports?.ToList(),
                 Volumes: request.Volumes?.ToList(),
+                Mounts: request.Mounts?.Select(mount => mount.MapToCreateMount()).ToList(),
+                CapAdd: request.CapAdd?.ToList(),
+                CapDrop: request.CapDrop?.ToList(),
+                SecurityOpt: request.SecurityOpt?.ToList(),
+                NetworkMode: request.NetworkMode,
                 Networks: networks,
                 EntryPoint: request.EntryPoint?.ToList(),
                 Command: request.Command?.ToList()),
@@ -355,6 +367,74 @@ internal sealed class EdgeCommandDispatcher(
             await execCts.CancelAsync();
             await SuppressCancellationAsync(outputTask);
             await SuppressCancellationAsync(inputTask);
+        }
+
+        await WriteCompletedAsync(command, sessionId, outgoing, CancellationToken.None);
+    }
+
+    private async Task HandleContainerExecBinaryAsync(
+        EdgeCommand command,
+        string sessionId,
+        ChannelWriter<AgentEnvelope> outgoing,
+        CancellationToken cancellationToken)
+    {
+        var request = ExecBinaryRequest.Parser.ParseFrom(command.Payload);
+        if (string.IsNullOrWhiteSpace(request.ContainerId) || request.Cmd.Count == 0)
+        {
+            await WriteFailedAsync(command, sessionId, outgoing, "container_id and cmd are required", cancellationToken);
+            return;
+        }
+
+        var result = await containerService.ExecBinaryAsync(
+            new BinaryExecCommand(
+                request.ContainerId,
+                [.. request.Cmd],
+                request.Env.Count == 0 ? null : request.Env.ToDictionary(kvp => kvp.Key, kvp => kvp.Value),
+                request.AttachStdout ?? true,
+                request.AttachStderr ?? true,
+                request.Tty),
+            cancellationToken);
+
+        if (!result.IsSuccess(out var session, out var error))
+        {
+            await WriteFailedAsync(command, sessionId, outgoing, error?.Message ?? "Failed to start binary exec session.", cancellationToken);
+            return;
+        }
+
+        await using (session.ConfigureAwait(false))
+        {
+            try
+            {
+                await foreach (var chunk in session.Output.WithCancellation(cancellationToken))
+                {
+                    await WriteOutputAsync(command, sessionId, outgoing, new ExecServerMessage
+                    {
+                        Output = new ExecOutput
+                        {
+                            Data = ByteString.CopyFrom(chunk.Data.Span),
+                            Stream = chunk.Stream == BinaryExecStream.Stderr ? StreamType.Stderr : StreamType.Stdout
+                        }
+                    }.ToByteArray(), cancellationToken);
+                }
+
+                var exitCode = await session.GetExitCodeAsync(cancellationToken);
+                await WriteOutputAsync(command, sessionId, outgoing, new ExecServerMessage
+                {
+                    Exit = new ExecExit { ExitCode = exitCode ?? -1 }
+                }.ToByteArray(), cancellationToken);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                return;
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning(ex, "Edge binary exec command {CommandId} failed", command.CommandId);
+                await WriteOutputAsync(command, sessionId, outgoing, new ExecServerMessage
+                {
+                    Error = new ExecError { Message = ex.Message }
+                }.ToByteArray(), CancellationToken.None);
+            }
         }
 
         await WriteCompletedAsync(command, sessionId, outgoing, CancellationToken.None);

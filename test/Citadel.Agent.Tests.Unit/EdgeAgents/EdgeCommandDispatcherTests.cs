@@ -168,7 +168,7 @@ public sealed class EdgeCommandDispatcherTests
 
         var outgoing = Channel.CreateUnbounded<AgentEnvelope>();
         var input = Channel.CreateUnbounded<StreamInput>();
-        var dispatchTask = fixture.Dispatcher.DispatchAsync(command, "session-1", outgoing.Writer, input.Reader, CancellationToken.None);
+        var dispatchTask = fixture.Dispatcher.DispatchAsync(command, "session-1", outgoing.Writer, input.Reader, TestContext.Current.CancellationToken);
 
         await input.Writer.WriteAsync(new StreamInput
         {
@@ -176,14 +176,14 @@ public sealed class EdgeCommandDispatcherTests
             {
                 Stdin = new ExecStdin { Data = ByteString.CopyFromUtf8("hello") }
             }.ToByteArray())
-        });
+        }, TestContext.Current.CancellationToken);
         await input.Writer.WriteAsync(new StreamInput
         {
             Payload = ByteString.CopyFrom(new ExecClientMessage
             {
                 Resize = new ExecResize { Cols = 120, Rows = 40 }
             }.ToByteArray())
-        });
+        }, TestContext.Current.CancellationToken);
 
         await execSession.WaitForResizeAsync(TestContext.Current.CancellationToken);
         execSession.WriteOutput("ok");
@@ -199,6 +199,60 @@ public sealed class EdgeCommandDispatcherTests
         Assert.Equal((120, 40), execSession.LastResize);
         Assert.True(execSession.Disposed);
         Assert.Equal("ok", response.Output.Data.ToStringUtf8());
+        Assert.NotNull(completed.CommandCompleted);
+    }
+
+    [Fact]
+    public async Task DispatchAsync_ShouldPumpBinaryExecOutputAndExit()
+    {
+        var fixture = CreateFixture();
+        var disposed = false;
+        var command = CreateCommand(
+            EdgeCommandKind.ContainerExecBinary,
+            new ExecBinaryRequest
+            {
+                ContainerId = "container-1",
+                Cmd = { "volume-helper", "stream-file" },
+                Env = { ["A"] = "B" },
+                AttachStdout = true,
+                AttachStderr = true
+            });
+
+        fixture.ContainerService
+            .Setup(service => service.ExecBinaryAsync(
+                It.Is<BinaryExecCommand>(request =>
+                    request.ContainerId == "container-1" &&
+                    request.Command.SequenceEqual(new[] { "volume-helper", "stream-file" }) &&
+                    request.Environment != null &&
+                    request.Environment["A"] == "B"),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success(new BinaryExecSession
+            {
+                Output = ReadBinaryChunksAsync(),
+                GetExitCodeAsync = _ => Task.FromResult<int?>(7),
+                CleanupAsync = () =>
+                {
+                    disposed = true;
+                    return ValueTask.CompletedTask;
+                }
+            }));
+
+        var outgoing = Channel.CreateUnbounded<AgentEnvelope>();
+        var input = Channel.CreateUnbounded<StreamInput>();
+
+        await fixture.Dispatcher.DispatchAsync(command, "session-1", outgoing.Writer, input.Reader, CancellationToken.None);
+
+        var stdout = ExecServerMessage.Parser.ParseFrom((await ReadEnvelopeAsync(outgoing.Reader)).CommandOutput.Payload);
+        var stderr = ExecServerMessage.Parser.ParseFrom((await ReadEnvelopeAsync(outgoing.Reader)).CommandOutput.Payload);
+        var exit = ExecServerMessage.Parser.ParseFrom((await ReadEnvelopeAsync(outgoing.Reader)).CommandOutput.Payload);
+        var completed = await ReadEnvelopeAsync(outgoing.Reader);
+
+        Assert.Equal(StreamType.Stdout, stdout.Output.Stream);
+        Assert.Equal("out", stdout.Output.Data.ToStringUtf8());
+        Assert.Equal(StreamType.Stderr, stderr.Output.Stream);
+        Assert.Equal("err", stderr.Output.Data.ToStringUtf8());
+        Assert.Equal(7, exit.Exit.ExitCode);
+        Assert.True(disposed);
         Assert.NotNull(completed.CommandCompleted);
     }
 
@@ -222,6 +276,13 @@ public sealed class EdgeCommandDispatcherTests
         var completed = await Task.WhenAny(readTask, Task.Delay(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
         Assert.Same(readTask, completed);
         return await readTask;
+    }
+
+    private static async IAsyncEnumerable<BinaryExecChunk> ReadBinaryChunksAsync()
+    {
+        yield return new BinaryExecChunk(BinaryExecStream.Stdout, Encoding.UTF8.GetBytes("out"));
+        yield return new BinaryExecChunk(BinaryExecStream.Stderr, Encoding.UTF8.GetBytes("err"));
+        await Task.CompletedTask;
     }
 
     private static DispatcherFixture CreateFixture()

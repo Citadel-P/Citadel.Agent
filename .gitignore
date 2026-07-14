@@ -360,3 +360,6 @@ healthchecksdb
 # Verify
 *.received.*
 *.received/
+
+# Local agent runtime data
+src/Citadel.Agent.WebApi/data/

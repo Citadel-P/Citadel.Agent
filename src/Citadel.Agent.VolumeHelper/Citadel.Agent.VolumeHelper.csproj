@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+	<OutputType>Exe</OutputType>
+	<RootNamespace>Agent.VolumeHelper</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+	<ProjectReference Include="..\Citadel.Agent.Application\Citadel.Agent.Application.csproj" />
+  </ItemGroup>
+
+</Project>

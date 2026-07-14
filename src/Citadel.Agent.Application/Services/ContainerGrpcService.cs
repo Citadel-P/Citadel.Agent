@@ -85,12 +85,21 @@ internal class ContainerGrpcService(IContainerService containerService, ILogger<
             MemoryLimit: request.MemoryLimit,
             CpuQuota: request.CpuQuota,
             MemoryReservation: request.MemoryReservation,
+            MemorySwap: request.MemorySwap,
+            PidsLimit: request.PidsLimit,
             AutoRemove: request.AutoRemove,
+            Privileged: request.Privileged,
+            ReadonlyRootfs: request.ReadonlyRootfs,
             RestartPolicy: request.RestartPolicy.Map(),
             Labels: request.Labels?.ToDictionary(),
             EnvVars: request.EnvVars?.ToList(),
             Ports: request.Ports?.ToList(),
             Volumes: request.Volumes?.ToList(),
+            Mounts: request.Mounts?.Select(mount => mount.MapToCreateMount()).ToList(),
+            CapAdd: request.CapAdd?.ToList(),
+            CapDrop: request.CapDrop?.ToList(),
+            SecurityOpt: request.SecurityOpt?.ToList(),
+            NetworkMode: request.NetworkMode,
             Networks: networks,
             EntryPoint: request.EntryPoint?.ToList(),
             Command: request.Command?.ToList()
@@ -284,6 +293,65 @@ internal class ContainerGrpcService(IContainerService containerService, ILogger<
             if (outputTask is not null)
             {
                 await outputTask.ConfigureAwait(false);
+            }
+        }
+    }
+
+    public override async Task ExecBinary(
+        ExecBinaryRequest request,
+        IServerStreamWriter<ExecServerMessage> responseStream,
+        ServerCallContext context)
+    {
+        if (string.IsNullOrWhiteSpace(request.ContainerId) || request.Cmd.Count == 0)
+        {
+            throw new RpcException(new Status(StatusCode.InvalidArgument, "container_id and cmd are required"));
+        }
+
+        var result = await containerService.ExecBinaryAsync(
+            new Hosting.DockerClient.Models.Containers.BinaryExecCommand(
+                request.ContainerId,
+                [.. request.Cmd],
+                request.Env.Count == 0 ? null : request.Env.ToDictionary(kvp => kvp.Key, kvp => kvp.Value),
+                request.AttachStdout ?? true,
+                request.AttachStderr ?? true,
+                request.Tty),
+            context.CancellationToken);
+
+        var session = GrpcEndpointHandlers.HandleResult(result, s => s)!;
+        await using (session.ConfigureAwait(false))
+        {
+            try
+            {
+                await foreach (var chunk in session.Output.WithCancellation(context.CancellationToken))
+                {
+                    await responseStream.WriteAsync(new ExecServerMessage
+                    {
+                        Output = new ExecOutput
+                        {
+                            Data = ByteString.CopyFrom(chunk.Data.Span),
+                            Stream = chunk.Stream == Hosting.DockerClient.Models.Containers.BinaryExecStream.Stderr
+                                ? StreamType.Stderr
+                                : StreamType.Stdout
+                        }
+                    }, context.CancellationToken).ConfigureAwait(false);
+                }
+
+                var exitCode = await session.GetExitCodeAsync(context.CancellationToken).ConfigureAwait(false);
+                await responseStream.WriteAsync(new ExecServerMessage
+                {
+                    Exit = new ExecExit { ExitCode = exitCode ?? -1 }
+                }, context.CancellationToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (context.CancellationToken.IsCancellationRequested)
+            {
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Binary exec failed for container {ContainerId}", request.ContainerId);
+                await responseStream.WriteAsync(new ExecServerMessage
+                {
+                    Error = new ExecError { Message = ex.Message }
+                }, CancellationToken.None).ConfigureAwait(false);
             }
         }
     }

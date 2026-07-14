@@ -8,6 +8,7 @@ COPY ["Directory.Build.props", "."]
 COPY ["Directory.Packages.props", "."]
 
 COPY ["src/Citadel.Agent.WebApi/Citadel.Agent.WebApi.csproj", "Citadel.Agent.WebApi/"]
+COPY ["src/Citadel.Agent.VolumeHelper/Citadel.Agent.VolumeHelper.csproj", "Citadel.Agent.VolumeHelper/"]
 COPY ["src/Citadel.Agent.Application/Citadel.Agent.Application.csproj", "Citadel.Agent.Application/"]
 
 COPY ["src/Citadel.Contracts/Directory.Build.props", "Citadel.Contracts/"]
@@ -18,17 +19,23 @@ COPY ["src/Citadel.Contracts/src/Citadel.Hosting.Common/Citadel.Hosting.Common.c
 COPY ["src/Citadel.Contracts/src/Citadel.Hosting.DockerClient/Citadel.Hosting.DockerClient.csproj", "Citadel.Contracts/src/Citadel.Hosting.DockerClient/"]
 
 # Restore
-RUN dotnet restore "Citadel.Agent.WebApi/Citadel.Agent.WebApi.csproj"
+RUN dotnet restore "Citadel.Agent.WebApi/Citadel.Agent.WebApi.csproj" \
+    && dotnet restore "Citadel.Agent.VolumeHelper/Citadel.Agent.VolumeHelper.csproj"
 
 # Copy full source
 COPY src/ .
 
 WORKDIR /src/Citadel.Agent.WebApi
 
-# Publish
+# Publish agent and volume helper
 RUN dotnet publish Citadel.Agent.WebApi.csproj -c Release -o /app/publish \
     -r linux-musl-x64 --self-contained true /p:StripSymbols=true \
      && rm /app/publish/*.dbg
+
+WORKDIR /src/Citadel.Agent.VolumeHelper
+RUN dotnet publish Citadel.Agent.VolumeHelper.csproj -c Release -o /app/helper-publish \
+    -r linux-musl-x64 --self-contained true /p:StripSymbols=true \
+     && rm /app/helper-publish/*.dbg
 
 # Final stage
 FROM mcr.microsoft.com/dotnet/runtime-deps:10.0-alpine AS final
@@ -46,6 +53,7 @@ ENV STARSHIP_CONFIG=/root/.config/starship.toml
 
 # Copy the published self-contained binary
 COPY --from=build /app/publish .
+COPY --from=build /app/helper-publish/Citadel.Agent.VolumeHelper .
 
 EXPOSE 9000
 
