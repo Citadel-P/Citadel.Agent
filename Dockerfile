@@ -30,12 +30,12 @@ WORKDIR /src/Citadel.Agent.WebApi
 # Publish agent and volume helper
 RUN dotnet publish Citadel.Agent.WebApi.csproj -c Release -o /app/publish \
     -r linux-musl-x64 --self-contained true /p:StripSymbols=true \
-     && rm /app/publish/*.dbg
+     && rm -f /app/publish/*.dbg
 
 WORKDIR /src/Citadel.Agent.VolumeHelper
 RUN dotnet publish Citadel.Agent.VolumeHelper.csproj -c Release -o /app/helper-publish \
     -r linux-musl-x64 --self-contained true /p:StripSymbols=true \
-     && rm /app/helper-publish/*.dbg
+     && rm -f /app/helper-publish/*.dbg
 
 # Final stage
 FROM mcr.microsoft.com/dotnet/runtime-deps:10.0-alpine AS final
