@@ -26,6 +26,7 @@ internal static class PlatformMappers
             MemTotal = response.MemoryTotal,
             CpuCount = response.CpuCount,
             SwarmInfo = response.SwarmInfo?.Map(),
+            AgentRuntimeImage = response.AgentRuntimeImage ?? string.Empty
         };
     }
 

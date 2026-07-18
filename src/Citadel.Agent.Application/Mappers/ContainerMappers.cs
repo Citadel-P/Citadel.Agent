@@ -26,6 +26,7 @@ internal static class ContainerMappers
             Created = container.Created ?? DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
             Ports = { container.Ports.Map() },
             Stack = container.Labels.TryGetValue("com.docker.compose.project", out var stack) == true ? stack : null,
+            StackId = GetStackId(container.Labels),
             Status = container.Status
             //Labels = container.Labels,
             //Mounts = container.Mounts,
@@ -74,9 +75,20 @@ internal static class ContainerMappers
             Created = container.Created ?? DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
             Ports = { container.Ports?.Map() ?? [] },
             Stack = container.Stack ?? string.Empty,
+            StackId = container.StackId?.ToString("D") ?? string.Empty,
             Status = container.Status ?? string.Empty,
             ContainerStatMessage = container.ContainerStat?.Map() ?? new ContainerStatMessage()
         };
+    }
+
+    private static string GetStackId(IDictionary<string, string>? labels)
+    {
+        if (labels is null || !labels.TryGetValue("com.citadel.stack-id", out var value))
+            return string.Empty;
+
+        return Guid.TryParse(value, out var stackId)
+            ? stackId.ToString("D")
+            : string.Empty;
     }
 
     internal static MapField<string, HostPortBindingList> Map(this IDictionary<string, IReadOnlyList<PortBinding>>? ports)

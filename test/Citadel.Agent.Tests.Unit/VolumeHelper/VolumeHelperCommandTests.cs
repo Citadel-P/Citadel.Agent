@@ -1,7 +1,6 @@
 using System.Formats.Tar;
-using System.Text;
 using System.Text.Json;
-using Application.VolumeHelper;
+using Hosting.DockerClient.VolumeHelper;
 
 namespace Tests.Unit.VolumeHelper;
 
@@ -44,10 +43,9 @@ public sealed class VolumeHelperCommandTests : IDisposable
             TestContext.Current.CancellationToken);
 
         stdout.Position = 0;
-        var response = await JsonSerializer.DeserializeAsync(
+        var response = await JsonSerializer.DeserializeAsync<VolumeHelperListResponse>(
             stdout,
-            VolumeHelperJsonContext.Default.VolumeHelperListResponse,
-            TestContext.Current.CancellationToken);
+            cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(0, exitCode);
         Assert.NotNull(response);
@@ -71,10 +69,9 @@ public sealed class VolumeHelperCommandTests : IDisposable
             TestContext.Current.CancellationToken);
 
         stdout.Position = 0;
-        var response = await JsonSerializer.DeserializeAsync(
+        var response = await JsonSerializer.DeserializeAsync<VolumeHelperInspectResponse>(
             stdout,
-            VolumeHelperJsonContext.Default.VolumeHelperInspectResponse,
-            TestContext.Current.CancellationToken);
+            cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(0, exitCode);
         Assert.NotNull(response);

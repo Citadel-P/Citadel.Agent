@@ -43,6 +43,9 @@ internal static class StackMappers
         if (result.ExitCode.HasValue)
             response.ExitCode = result.ExitCode.Value;
 
+        if (result.StackStatus is not null)
+            response.StackStatus = result.StackStatus;
+
         return response;
     }
 
