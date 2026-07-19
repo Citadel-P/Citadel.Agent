@@ -32,6 +32,8 @@ public static class Configuration
             .AddGrpc(options =>
             {
                 options.Interceptors.Add<AgentVerificationInterceptor>();
+                options.MaxReceiveMessageSize = EdgeAgentDefaults.MaxEnvelopePayloadBytes;
+                options.MaxSendMessageSize = EdgeAgentDefaults.MaxEnvelopePayloadBytes;
             });
 
         return services;

@@ -73,4 +73,50 @@ internal class ImageGrpcService(IImageService imageService, ILogger<ImageGrpcSer
             await responseStream.WriteAsync(new PullImageResponse { ErrorMessage = ex.Message }, context.CancellationToken);
         }
     }
+
+    public override async Task Build(BuildImageRequest request, IServerStreamWriter<ImageBuildResponse> responseStream, ServerCallContext context)
+    {
+        try
+        {
+            var command = new BuildImageStreamCommand(
+                request.ContextDirectory,
+                request.DockerfilePath,
+                [.. request.Tags],
+                request.BuildArgs.ToDictionary(kvp => kvp.Key, kvp => kvp.Value),
+                request.Target,
+                request.RegistryAuth,
+                request.RegistryHost,
+                TimeSpan.FromSeconds(Math.Max(1, request.TimeoutSeconds)),
+                request.MaxLineBytes > 0 ? request.MaxLineBytes : 16_384,
+                request.ContextArchive.Length > 0 ? request.ContextArchive.ToByteArray() : null,
+                request.DockerfileArchivePath);
+
+            await foreach (var stream in imageService.StreamBuildImage(command, context.CancellationToken))
+            {
+                await responseStream.WriteAsync(stream.MapBuild(), context.CancellationToken);
+            }
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "{Message}", ex.Message);
+            await responseStream.WriteAsync(new ImageBuildResponse { ErrorMessage = ex.Message, Status = "error" }, context.CancellationToken);
+        }
+    }
+
+    public override async Task Push(PushImageRequest request, IServerStreamWriter<ImageBuildResponse> responseStream, ServerCallContext context)
+    {
+        try
+        {
+            var command = new PushImageStreamCommand(request.ImageReference, request.RegistryAuth);
+            await foreach (var stream in imageService.StreamPushImage(command, context.CancellationToken))
+            {
+                await responseStream.WriteAsync(stream.MapBuild(), context.CancellationToken);
+            }
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "{Message}", ex.Message);
+            await responseStream.WriteAsync(new ImageBuildResponse { ErrorMessage = ex.Message, Status = "error" }, context.CancellationToken);
+        }
+    }
 }

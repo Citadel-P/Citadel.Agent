@@ -129,6 +129,12 @@ internal sealed class EdgeCommandDispatcher(
                 case EdgeCommandKind.ImagePullStream:
                     await HandleImagePullStreamAsync(command, sessionId, outgoing, cancellationToken);
                     break;
+                case EdgeCommandKind.ImageBuildStream:
+                    await HandleImageBuildStreamAsync(command, sessionId, outgoing, cancellationToken);
+                    break;
+                case EdgeCommandKind.ImagePushStream:
+                    await HandleImagePushStreamAsync(command, sessionId, outgoing, cancellationToken);
+                    break;
                 case EdgeCommandKind.VolumeList:
                     await HandleVolumeListAsync(command, sessionId, outgoing, cancellationToken);
                     break;
@@ -496,6 +502,41 @@ internal sealed class EdgeCommandDispatcher(
         await foreach (var item in imageService.StreamPullImage(pullCommand, cancellationToken))
         {
             await WriteOutputAsync(command, sessionId, outgoing, item.Map().ToByteArray(), cancellationToken);
+        }
+
+        await WriteCompletedAsync(command, sessionId, outgoing, cancellationToken);
+    }
+
+    private async Task HandleImageBuildStreamAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
+    {
+        var request = BuildImageRequest.Parser.ParseFrom(command.Payload);
+        var buildCommand = new BuildImageStreamCommand(
+            request.ContextDirectory,
+            request.DockerfilePath,
+            [.. request.Tags],
+            request.BuildArgs.ToDictionary(kvp => kvp.Key, kvp => kvp.Value),
+            request.Target,
+            request.RegistryAuth,
+            request.RegistryHost,
+            TimeSpan.FromSeconds(Math.Max(1, request.TimeoutSeconds)),
+            request.MaxLineBytes > 0 ? request.MaxLineBytes : 16_384,
+            request.ContextArchive.Length > 0 ? request.ContextArchive.ToByteArray() : null,
+            request.DockerfileArchivePath);
+
+        await foreach (var item in imageService.StreamBuildImage(buildCommand, cancellationToken))
+        {
+            await WriteOutputAsync(command, sessionId, outgoing, item.MapBuild().ToByteArray(), cancellationToken);
+        }
+
+        await WriteCompletedAsync(command, sessionId, outgoing, cancellationToken);
+    }
+
+    private async Task HandleImagePushStreamAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
+    {
+        var request = PushImageRequest.Parser.ParseFrom(command.Payload);
+        await foreach (var item in imageService.StreamPushImage(new PushImageStreamCommand(request.ImageReference, request.RegistryAuth), cancellationToken))
+        {
+            await WriteOutputAsync(command, sessionId, outgoing, item.MapBuild().ToByteArray(), cancellationToken);
         }
 
         await WriteCompletedAsync(command, sessionId, outgoing, cancellationToken);

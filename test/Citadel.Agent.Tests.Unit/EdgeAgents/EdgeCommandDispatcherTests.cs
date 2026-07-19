@@ -4,11 +4,14 @@ using System.Threading.Channels;
 using Application.EdgeAgents;
 using Citadel.Containers.V1;
 using Citadel.Edge.V1;
+using Citadel.Images.V1;
 using Citadel.Platforms.V1;
 using Citadel.SharedModels.V1;
 using Google.Protobuf;
 using Hosting.DockerClient;
+using Hosting.DockerClient.HttpClient;
 using Hosting.DockerClient.Models.Containers;
+using Hosting.DockerClient.Models.Images;
 using Hosting.DockerClient.Models.Platforms;
 using Hosting.DockerClient.Services;
 using LightResults;
@@ -121,6 +124,108 @@ public sealed class EdgeCommandDispatcherTests
         Assert.Equal(4096, response.SpaceReclaimed);
         Assert.Equal("sha256:layer", Assert.Single(response.ImagesDeleted));
         Assert.Equal(command.CommandId, completed.CommandId);
+        Assert.NotNull(completed.CommandCompleted);
+    }
+
+    [Fact]
+    public async Task DispatchAsync_ShouldStreamImageBuildOutput()
+    {
+        var fixture = CreateFixture();
+        BuildImageStreamCommand? captured = null;
+        var command = CreateCommand(
+            EdgeCommandKind.ImageBuildStream,
+            new BuildImageRequest
+            {
+                ContextDirectory = "/work/repo",
+                DockerfilePath = "/work/repo/Dockerfile",
+                Target = "runtime",
+                RegistryAuth = "auth",
+                RegistryHost = "registry.example.com",
+                TimeoutSeconds = 120,
+                MaxLineBytes = 4096,
+                ContextArchive = ByteString.CopyFromUtf8("tar-bytes"),
+                DockerfileArchivePath = "Dockerfile",
+                Tags = { "registry.example.com/app:test" },
+                BuildArgs = { ["VERSION"] = "1.0.0" }
+            });
+
+        fixture.ImageService
+            .Setup(service => service.StreamBuildImage(
+                It.IsAny<BuildImageStreamCommand>(),
+                It.IsAny<CancellationToken>()))
+            .Callback<BuildImageStreamCommand, CancellationToken>((request, _) => captured = request)
+            .Returns(ReadJsonMessagesAsync(new JSONMessage
+            {
+                Stream = "Step 1/1 : FROM scratch",
+                Status = "building",
+                ID = "step-1"
+            }));
+
+        var outgoing = Channel.CreateUnbounded<AgentEnvelope>();
+        var input = Channel.CreateUnbounded<StreamInput>();
+
+        await fixture.Dispatcher.DispatchAsync(command, "session-1", outgoing.Writer, input.Reader, CancellationToken.None);
+
+        var output = await ReadEnvelopeAsync(outgoing.Reader);
+        var completed = await ReadEnvelopeAsync(outgoing.Reader);
+        var response = ImageBuildResponse.Parser.ParseFrom(output.CommandOutput.Payload);
+
+        Assert.NotNull(captured);
+        Assert.Equal("/work/repo", captured.ContextDirectory);
+        Assert.Equal("/work/repo/Dockerfile", captured.DockerfilePath);
+        Assert.Equal("runtime", captured.Target);
+        Assert.Equal("auth", captured.RegistryAuth);
+        Assert.Equal("registry.example.com", captured.RegistryHost);
+        Assert.Equal(TimeSpan.FromSeconds(120), captured.Timeout);
+        Assert.Equal(4096, captured.MaxLineBytes);
+        Assert.Equal("tar-bytes", Encoding.UTF8.GetString(captured.ContextArchive!));
+        Assert.Equal("Dockerfile", captured.DockerfileArchivePath);
+        Assert.Equal("registry.example.com/app:test", Assert.Single(captured.Tags));
+        Assert.Equal("1.0.0", captured.BuildArgs["VERSION"]);
+        Assert.Equal("Step 1/1 : FROM scratch", response.Stream);
+        Assert.Equal("building", response.Status);
+        Assert.Equal("step-1", response.Id);
+        Assert.NotNull(completed.CommandCompleted);
+    }
+
+    [Fact]
+    public async Task DispatchAsync_ShouldStreamImagePushOutput()
+    {
+        var fixture = CreateFixture();
+        PushImageStreamCommand? captured = null;
+        var command = CreateCommand(
+            EdgeCommandKind.ImagePushStream,
+            new PushImageRequest
+            {
+                ImageReference = "registry.example.com/app:test",
+                RegistryAuth = "auth"
+            });
+
+        fixture.ImageService
+            .Setup(service => service.StreamPushImage(
+                It.IsAny<PushImageStreamCommand>(),
+                It.IsAny<CancellationToken>()))
+            .Callback<PushImageStreamCommand, CancellationToken>((request, _) => captured = request)
+            .Returns(ReadJsonMessagesAsync(new JSONMessage
+            {
+                Status = "pushed",
+                ProgressMessage = "done"
+            }));
+
+        var outgoing = Channel.CreateUnbounded<AgentEnvelope>();
+        var input = Channel.CreateUnbounded<StreamInput>();
+
+        await fixture.Dispatcher.DispatchAsync(command, "session-1", outgoing.Writer, input.Reader, CancellationToken.None);
+
+        var output = await ReadEnvelopeAsync(outgoing.Reader);
+        var completed = await ReadEnvelopeAsync(outgoing.Reader);
+        var response = ImageBuildResponse.Parser.ParseFrom(output.CommandOutput.Payload);
+
+        Assert.NotNull(captured);
+        Assert.Equal("registry.example.com/app:test", captured.ImageReference);
+        Assert.Equal("auth", captured.RegistryAuth);
+        Assert.Equal("pushed", response.Status);
+        Assert.Equal("done", response.ProgressMessage);
         Assert.NotNull(completed.CommandCompleted);
     }
 
@@ -282,6 +387,16 @@ public sealed class EdgeCommandDispatcherTests
     {
         yield return new BinaryExecChunk(BinaryExecStream.Stdout, Encoding.UTF8.GetBytes("out"));
         yield return new BinaryExecChunk(BinaryExecStream.Stderr, Encoding.UTF8.GetBytes("err"));
+        await Task.CompletedTask;
+    }
+
+    private static async IAsyncEnumerable<JSONMessage> ReadJsonMessagesAsync(params JSONMessage[] messages)
+    {
+        foreach (var message in messages)
+        {
+            yield return message;
+        }
+
         await Task.CompletedTask;
     }
 

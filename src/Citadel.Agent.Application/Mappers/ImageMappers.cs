@@ -62,6 +62,20 @@ internal static class ImageMappers
         };
     }
 
+    internal static ImageBuildResponse MapBuild(this JSONMessage message)
+    {
+        return new ImageBuildResponse
+        {
+            Id = message.ID,
+            Progress = message.Progress?.Map(),
+            Error = message.Error?.Map(),
+            ErrorMessage = message.ErrorMessage,
+            Stream = message.Stream,
+            Status = message.Status,
+            ProgressMessage = message.ProgressMessage,
+        };
+    }
+
     internal static JSONProgressReply Map(this JSONProgress progress)
     {
         return new JSONProgressReply()
