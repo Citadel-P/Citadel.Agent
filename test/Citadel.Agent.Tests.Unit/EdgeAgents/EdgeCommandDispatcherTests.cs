@@ -146,7 +146,8 @@ public sealed class EdgeCommandDispatcherTests
                 ContextArchive = ByteString.CopyFromUtf8("tar-bytes"),
                 DockerfileArchivePath = "Dockerfile",
                 Tags = { "registry.example.com/app:test" },
-                BuildArgs = { ["VERSION"] = "1.0.0" }
+                BuildArgs = { ["VERSION"] = "1.0.0" },
+                BuildSecrets = { new Citadel.Images.V1.BuildImageSecret { Id = "npmrc", Value = "registry-token" } }
             });
 
         fixture.ImageService
@@ -182,6 +183,9 @@ public sealed class EdgeCommandDispatcherTests
         Assert.Equal("Dockerfile", captured.DockerfileArchivePath);
         Assert.Equal("registry.example.com/app:test", Assert.Single(captured.Tags));
         Assert.Equal("1.0.0", captured.BuildArgs["VERSION"]);
+        var secret = Assert.Single(captured.Secrets!);
+        Assert.Equal("npmrc", secret.Id);
+        Assert.Equal("registry-token", secret.Value);
         Assert.Equal("Step 1/1 : FROM scratch", response.Stream);
         Assert.Equal("building", response.Status);
         Assert.Equal("step-1", response.Id);

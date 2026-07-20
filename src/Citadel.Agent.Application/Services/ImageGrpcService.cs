@@ -89,7 +89,8 @@ internal class ImageGrpcService(IImageService imageService, ILogger<ImageGrpcSer
                 TimeSpan.FromSeconds(Math.Max(1, request.TimeoutSeconds)),
                 request.MaxLineBytes > 0 ? request.MaxLineBytes : 16_384,
                 request.ContextArchive.Length > 0 ? request.ContextArchive.ToByteArray() : null,
-                request.DockerfileArchivePath);
+                request.DockerfileArchivePath,
+                [.. request.BuildSecrets.Select(static secret => new Hosting.DockerClient.Models.Images.BuildImageSecret(secret.Id, secret.Value))]);
 
             await foreach (var stream in imageService.StreamBuildImage(command, context.CancellationToken))
             {
