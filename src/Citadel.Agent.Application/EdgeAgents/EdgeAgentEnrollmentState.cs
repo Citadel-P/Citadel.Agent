@@ -35,13 +35,15 @@ internal sealed class EdgeAgentEnrollmentState(
         return null;
     }
 
-    public void SaveIdentity(Guid platformId, Guid agentId, string agentFingerprint)
+    public void SaveIdentity(Guid platformId, string resourceType, Guid resourceId, Guid agentId, string agentFingerprint)
     {
         var tokenFingerprint = CurrentEnrollmentTokenFingerprint()
             ?? identityStore.Load()?.EnrollmentTokenFingerprint;
 
         identityStore.Save(new EdgeAgentIdentity(
             platformId,
+            resourceType,
+            resourceId,
             agentId,
             agentFingerprint,
             tokenFingerprint));

@@ -24,11 +24,19 @@ internal sealed class EdgeAgentHostedService(
     : BackgroundService
 {
     private static readonly SignatureAlgorithm SignatureAlgorithm = SignatureAlgorithm.Ed25519;
-    private const string CapabilitiesJson = "{\"commands\":[\"platform.checkHealth\",\"platform.getInfo\",\"platform.stats\",\"platform.events\",\"platform.prune\",\"containers.list\",\"containers.logs\",\"containers.inspect\",\"containers.create\",\"containers.patch\",\"containers.delete\",\"containers.stats\",\"containers.exec\",\"containers.execBinary\",\"images.get\",\"images.list\",\"images.inspect\",\"images.delete\",\"images.history\",\"images.exposedPorts\",\"images.distributionInspect\",\"images.pull\",\"volumes.list\",\"volumes.inspect\",\"volumes.create\",\"volumes.delete\",\"networks.list\",\"networks.inspect\",\"networks.create\",\"networks.delete\",\"stacks.apply\",\"deployments.apply\"]}";
+    private const string CapabilitiesJson = "{\"commands\":[\"platform.checkHealth\",\"platform.getInfo\",\"platform.stats\",\"platform.events\",\"platform.prune\",\"containers.list\",\"containers.logs\",\"containers.inspect\",\"containers.create\",\"containers.patch\",\"containers.delete\",\"containers.stats\",\"containers.exec\",\"containers.execBinary\",\"images.get\",\"images.list\",\"images.inspect\",\"images.delete\",\"images.history\",\"images.exposedPorts\",\"images.distributionInspect\",\"images.pull\",\"images.build\",\"images.push\",\"images.checkBuildHost\",\"volumes.list\",\"volumes.inspect\",\"volumes.create\",\"volumes.delete\",\"networks.list\",\"networks.inspect\",\"networks.create\",\"networks.delete\",\"stacks.apply\",\"deployments.apply\"]}";
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         AppContext.SetSwitch("System.Net.Http.SocketsHttpHandler.Http2UnencryptedSupport", true);
+        logger.LogInformation(
+            "Starting Citadel Edge Agent profile {Profile}; core {CoreUrl}; key path {KeyPath}; identity path {IdentityPath}; enrollment token configured: {HasEnrollmentToken}",
+            options.Profile,
+            options.CoreUrl,
+            options.KeyPath,
+            options.IdentityPath,
+            !string.IsNullOrWhiteSpace(options.EnrollmentToken));
+
         var backoffDelay = EdgeAgentDefaults.ReconnectInitialDelay;
 
         while (!stoppingToken.IsCancellationRequested)
@@ -123,7 +131,12 @@ internal sealed class EdgeAgentHostedService(
                     sessionId = accepted.SessionId;
                     SaveIdentity(accepted);
                     heartbeat = HeartbeatLoopAsync(sessionId, outgoing.Writer, connectionCts.Token);
-                    logger.LogInformation("Edge Agent session {SessionId} accepted for platform {PlatformId}", sessionId, accepted.PlatformId);
+                    logger.LogInformation(
+                        "Edge Agent profile {Profile} session {SessionId} accepted as {ResourceType} {ResourceId}",
+                        options.Profile,
+                        sessionId,
+                        accepted.ResourceType,
+                        accepted.ResourceId);
                     continue;
                 }
 
@@ -251,6 +264,8 @@ internal sealed class EdgeAgentHostedService(
                 Hello = new AgentHello
                 {
                     PlatformId = identity.PlatformId.ToString("D"),
+                    ResourceType = ParseResourceType(identity.ResourceType),
+                    ResourceId = (identity.ResourceId == Guid.Empty ? identity.PlatformId : identity.ResourceId).ToString("D"),
                     AgentId = identity.AgentId.ToString("D"),
                     AgentFingerprint = keyStore.Fingerprint,
                     Hostname = Environment.MachineName,
@@ -308,7 +323,16 @@ internal sealed class EdgeAgentHostedService(
             throw new InvalidOperationException("Core accepted the Edge Agent session with invalid identity values.");
         }
 
-        enrollmentState.SaveIdentity(platformId, agentId, keyStore.Fingerprint);
+        var resourceType = accepted.ResourceType == EdgeAgentResourceType.BuildAgentPool
+            ? "BuildAgentPool"
+            : "Platform";
+        var resourceIdText = string.IsNullOrWhiteSpace(accepted.ResourceId) ? accepted.PlatformId : accepted.ResourceId;
+        if (!Guid.TryParse(resourceIdText, out var resourceId))
+        {
+            throw new InvalidOperationException("Core accepted the Edge Agent session with invalid target values.");
+        }
+
+        enrollmentState.SaveIdentity(platformId, resourceType, resourceId, agentId, keyStore.Fingerprint);
     }
 
     private async Task HeartbeatLoopAsync(
@@ -320,11 +344,11 @@ internal sealed class EdgeAgentHostedService(
         {
             string? dockerVersion = null;
             var dockerReachable = false;
-            var platformInfo = await platformService.GetPlatformInfo(cancellationToken);
-            if (platformInfo.IsSuccess(out var platform))
+            var versionResult = await platformService.GetDockerVersion(cancellationToken);
+            if (versionResult.IsSuccess(out var version))
             {
                 dockerReachable = true;
-                dockerVersion = platform.ServerVersion;
+                dockerVersion = version;
             }
 
             await outgoing.WriteAsync(new AgentEnvelope
@@ -374,6 +398,11 @@ internal sealed class EdgeAgentHostedService(
         var jitterFactor = 0.8 + (Random.Shared.NextDouble() * 0.4);
         return TimeSpan.FromMilliseconds(delay.TotalMilliseconds * jitterFactor);
     }
+
+    private static EdgeAgentResourceType ParseResourceType(string? resourceType)
+        => string.Equals(resourceType, "BuildAgentPool", StringComparison.OrdinalIgnoreCase)
+            ? EdgeAgentResourceType.BuildAgentPool
+            : EdgeAgentResourceType.Platform;
 
     private static async Task WriteLoopAsync(
         ChannelReader<AgentEnvelope> outgoing,

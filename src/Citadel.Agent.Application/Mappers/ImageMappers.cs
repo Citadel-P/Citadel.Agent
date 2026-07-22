@@ -76,6 +76,17 @@ internal static class ImageMappers
         };
     }
 
+    internal static CheckBuildHostResponse Map(this BuildHostCheckResult result)
+        => new()
+        {
+            Available = result.Available,
+            DockerVersion = result.DockerVersion ?? string.Empty,
+            ApiVersion = result.ApiVersion ?? string.Empty,
+            OperatingSystem = result.OperatingSystem ?? string.Empty,
+            Architecture = result.Architecture ?? string.Empty,
+            BuildKitVersion = result.BuildKitVersion ?? string.Empty
+        };
+
     internal static JSONProgressReply Map(this JSONProgress progress)
     {
         return new JSONProgressReply()

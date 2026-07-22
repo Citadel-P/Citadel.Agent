@@ -135,6 +135,9 @@ internal sealed class EdgeCommandDispatcher(
                 case EdgeCommandKind.ImagePushStream:
                     await HandleImagePushStreamAsync(command, sessionId, outgoing, cancellationToken);
                     break;
+                case EdgeCommandKind.ImageCheckBuildHost:
+                    await HandleImageCheckBuildHostAsync(command, sessionId, outgoing, cancellationToken);
+                    break;
                 case EdgeCommandKind.VolumeList:
                     await HandleVolumeListAsync(command, sessionId, outgoing, cancellationToken);
                     break;
@@ -541,6 +544,12 @@ internal sealed class EdgeCommandDispatcher(
         }
 
         await WriteCompletedAsync(command, sessionId, outgoing, cancellationToken);
+    }
+
+    private async Task HandleImageCheckBuildHostAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
+    {
+        var result = await imageService.CheckBuildHostAsync(cancellationToken);
+        await WriteResultAsync(command, sessionId, outgoing, result, value => value.Map(), cancellationToken);
     }
 
     private async Task HandleVolumeListAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)

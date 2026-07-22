@@ -4,9 +4,11 @@ internal sealed record EdgeAgentOptions(
     string CoreUrl,
     string? EnrollmentToken,
     string KeyPath,
-    string IdentityPath)
+    string IdentityPath,
+    string Profile)
 {
     public const string ModeVariable = "CITADEL_AGENT_MODE";
+    public const string ProfileVariable = "CITADEL_EDGE_AGENT_PROFILE";
     public const string CoreUrlVariable = "CITADEL_CORE_URL";
     public const string EnrollmentTokenVariable = "CITADEL_EDGE_ENROLLMENT_TOKEN";
     public const string AgentKeyPathVariable = "CITADEL_EDGE_AGENT_KEY_PATH";
@@ -31,6 +33,7 @@ internal sealed record EdgeAgentOptions(
             coreUrl.TrimEnd('/'),
             Environment.GetEnvironmentVariable(EnrollmentTokenVariable),
             Environment.GetEnvironmentVariable(AgentKeyPathVariable) ?? DefaultKeyPath,
-            Environment.GetEnvironmentVariable(IdentityPathVariable) ?? DefaultIdentityPath);
+            Environment.GetEnvironmentVariable(IdentityPathVariable) ?? DefaultIdentityPath,
+            Environment.GetEnvironmentVariable(ProfileVariable) ?? "edge-agent");
     }
 }

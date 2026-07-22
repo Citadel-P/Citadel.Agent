@@ -234,6 +234,40 @@ public sealed class EdgeCommandDispatcherTests
     }
 
     [Fact]
+    public async Task DispatchAsync_ShouldCheckImageBuildHostAndWriteOutputThenCompleted()
+    {
+        var fixture = CreateFixture();
+        var command = CreateCommand(EdgeCommandKind.ImageCheckBuildHost, new Google.Protobuf.WellKnownTypes.Empty());
+        fixture.ImageService
+            .Setup(service => service.CheckBuildHostAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success(new BuildHostCheckResult(
+                Available: true,
+                DockerVersion: "28.0.0",
+                ApiVersion: "1.49",
+                OperatingSystem: "linux",
+                Architecture: "amd64",
+                BuildKitVersion: "v0.20.2")));
+
+        var outgoing = Channel.CreateUnbounded<AgentEnvelope>();
+        var input = Channel.CreateUnbounded<StreamInput>();
+
+        await fixture.Dispatcher.DispatchAsync(command, "session-1", outgoing.Writer, input.Reader, CancellationToken.None);
+
+        var output = await ReadEnvelopeAsync(outgoing.Reader);
+        var completed = await ReadEnvelopeAsync(outgoing.Reader);
+        var response = CheckBuildHostResponse.Parser.ParseFrom(output.CommandOutput.Payload);
+
+        Assert.Equal(command.CommandId, output.CommandId);
+        Assert.True(response.Available);
+        Assert.Equal("28.0.0", response.DockerVersion);
+        Assert.Equal("1.49", response.ApiVersion);
+        Assert.Equal("linux", response.OperatingSystem);
+        Assert.Equal("amd64", response.Architecture);
+        Assert.Equal("v0.20.2", response.BuildKitVersion);
+        Assert.NotNull(completed.CommandCompleted);
+    }
+
+    [Fact]
     public async Task DispatchAsync_ShouldWriteFailure_ForUnsupportedCommand()
     {
         var fixture = CreateFixture();

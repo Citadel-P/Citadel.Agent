@@ -56,6 +56,12 @@ internal class ImageGrpcService(IImageService imageService, ILogger<ImageGrpcSer
         return GrpcEndpointHandlers.HandleResult(result, ImageMappers.Map);
     }
 
+    public override async Task<CheckBuildHostResponse> CheckBuildHost(Google.Protobuf.WellKnownTypes.Empty request, ServerCallContext context)
+    {
+        var result = await imageService.CheckBuildHostAsync(context.CancellationToken);
+        return GrpcEndpointHandlers.HandleResult(result, ImageMappers.Map);
+    }
+
     public override async Task Pull(PullImageRequest request, IServerStreamWriter<PullImageResponse> responseStream, ServerCallContext context)
     {
         try

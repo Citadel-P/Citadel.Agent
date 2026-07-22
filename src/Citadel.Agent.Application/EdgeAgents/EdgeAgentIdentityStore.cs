@@ -39,6 +39,8 @@ internal sealed class EdgeAgentIdentityStore(EdgeAgentOptions options)
 
 internal sealed record EdgeAgentIdentity(
     Guid PlatformId,
+    string ResourceType,
+    Guid ResourceId,
     Guid AgentId,
     string AgentFingerprint,
     string? EnrollmentTokenFingerprint = null);

@@ -78,7 +78,8 @@ public sealed class EdgeAgentStateTests : IDisposable
     {
         var options = CreateOptions();
         var store = new EdgeAgentIdentityStore(options);
-        var identity = new EdgeAgentIdentity(Guid.CreateVersion7(), Guid.CreateVersion7(), "SHA256:test");
+        var platformId = Guid.CreateVersion7();
+        var identity = new EdgeAgentIdentity(platformId, "Platform", platformId, Guid.CreateVersion7(), "SHA256:test");
 
         store.Save(identity);
         var loaded = store.Load();
@@ -100,7 +101,7 @@ public sealed class EdgeAgentStateTests : IDisposable
 
         var platformId = Guid.CreateVersion7();
         var agentId = Guid.CreateVersion7();
-        state.SaveIdentity(platformId, agentId, "SHA256:agent");
+        state.SaveIdentity(platformId, "Platform", platformId, agentId, "SHA256:agent");
 
         var loaded = identityStore.Load();
 
@@ -119,6 +120,8 @@ public sealed class EdgeAgentStateTests : IDisposable
         var options = CreateOptions();
         var identityStore = new EdgeAgentIdentityStore(options);
         identityStore.Save(new EdgeAgentIdentity(
+            Guid.CreateVersion7(),
+            "Platform",
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             "SHA256:agent",
@@ -150,6 +153,8 @@ public sealed class EdgeAgentStateTests : IDisposable
         var options = CreateOptions();
         var identityStore = new EdgeAgentIdentityStore(options);
         var legacyIdentity = new EdgeAgentIdentity(
+            Guid.CreateVersion7(),
+            "Platform",
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             "SHA256:agent");

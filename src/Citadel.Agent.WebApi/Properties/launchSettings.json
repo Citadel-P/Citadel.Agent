@@ -11,6 +11,28 @@
                 "ASPNETCORE_ENVIRONMENT": "Development"
             }
         },
+        "Docker Build Agent": {
+            "commandName": "Docker",
+            "launchBrowser": false,
+            "launchUrl": "{Scheme}://{ServiceHost}:{ServicePort}",
+            "containerName": "citadel-agent-build",
+            "containerRunEnvironmentFiles": "{ProjectDir}..\\..\\.env.build-agent",
+            "containerRunArguments": "-p 9001:9000 -v /var/run/docker.sock:/var/run/docker.sock",
+            "environmentVariables": {
+                "ASPNETCORE_ENVIRONMENT": "Development"
+            }
+        },
+        "Docker Edge Build Agent": {
+            "commandName": "Docker",
+            "launchBrowser": false,
+            "containerName": "citadel-agent-build-edge",
+            "containerRunEnvironmentFiles": "{ProjectDir}..\\..\\.env.edge-build-agent",
+            "containerRunArguments": "-v /var/run/docker.sock:/var/run/docker.sock -v citadel_edge_build_agent_data:/app/data",
+            "environmentVariables": {
+                "ASPNETCORE_ENVIRONMENT": "Development",
+                "CITADEL_EDGE_AGENT_PROFILE": "edge-build-agent"
+            }
+        },
         "Docker Edge Agent": {
             "commandName": "Docker",
             "launchBrowser": false,
@@ -18,7 +40,8 @@
             "containerRunEnvironmentFiles": "{ProjectDir}..\\..\\.env.edge",
             "containerRunArguments": "-v /var/run/docker.sock:/var/run/docker.sock -v citadel_edge_agent_data:/app/data",
             "environmentVariables": {
-                "ASPNETCORE_ENVIRONMENT": "Development"
+                "ASPNETCORE_ENVIRONMENT": "Development",
+                "CITADEL_EDGE_AGENT_PROFILE": "edge-agent"
             }
         }
     }
