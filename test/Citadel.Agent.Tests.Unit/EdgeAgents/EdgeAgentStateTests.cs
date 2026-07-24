@@ -178,7 +178,8 @@ public sealed class EdgeAgentStateTests : IDisposable
             "http://localhost:8001",
             enrollmentToken,
             Path.Combine(tempDirectory, "edge-agent.key"),
-            Path.Combine(tempDirectory, "edge-agent.identity.json"));
+            Path.Combine(tempDirectory, "edge-agent.identity.json"),
+            "edge-agent");
 
     private void SetEnvironment(string name, string? value)
     {
