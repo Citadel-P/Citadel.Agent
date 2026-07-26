@@ -1,5 +1,6 @@
 ﻿using Citadel.Platforms.V1;
 using Citadel.SharedModels.V1;
+using Application.Services;
 using Hosting.DockerClient.Models.Platforms;
 using DockerPruneResource = Hosting.DockerClient.Models.Platforms.DockerPruneResource;
 using DockerPruneResult = Hosting.DockerClient.Models.Platforms.PlatformPruneResult;
@@ -12,7 +13,7 @@ internal static class PlatformMappers
         return new PlatformInfoResponse()
         {
             Id = response.Id,
-            AgentVersion = response.AgentVersion,
+            AgentVersion = ApplicationVersion.AgentVersion,
             NetworkCount = response.NetworkCount,
             VolumeCount = response.VolumeCount, 
             Created = response.CreatedAt,
@@ -74,7 +75,7 @@ internal static class PlatformMappers
             ImageCount = platform.ImageCount,
             NetworkCount = platform.NetworkCount,
             VolumeCount = platform.VolumeCount,
-            AgentVersion = platform.AgentVersion,
+            AgentVersion = ApplicationVersion.AgentVersion,
             Stat = platform.PlatformStatistics?.Map() ?? new PlatformStatMessage()
         };
     }

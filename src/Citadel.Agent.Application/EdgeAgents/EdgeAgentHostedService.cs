@@ -1,3 +1,4 @@
+using Application.Services;
 using Citadel.Edge.V1;
 using Google.Protobuf;
 using Grpc.Core;
@@ -8,7 +9,6 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using NSec.Cryptography;
 using System.Collections.Concurrent;
-using System.Reflection;
 using System.Security.Cryptography;
 using System.Threading.Channels;
 
@@ -269,7 +269,7 @@ internal sealed class EdgeAgentHostedService(
                     AgentId = identity.AgentId.ToString("D"),
                     AgentFingerprint = keyStore.Fingerprint,
                     Hostname = Environment.MachineName,
-                    AgentVersion = GetAgentVersion(),
+                    AgentVersion = ApplicationVersion.AgentVersion,
                     ProtocolVersion = EdgeAgentDefaults.ProtocolVersion,
                     CapabilitiesJson = CapabilitiesJson
                 }
@@ -289,7 +289,7 @@ internal sealed class EdgeAgentHostedService(
                 EnrollmentToken = options.EnrollmentToken,
                 PublicKey = ByteString.CopyFrom(keyStore.PublicKey),
                 Hostname = Environment.MachineName,
-                AgentVersion = GetAgentVersion(),
+                AgentVersion = ApplicationVersion.AgentVersion,
                 ProtocolVersion = EdgeAgentDefaults.ProtocolVersion,
                 CapabilitiesJson = CapabilitiesJson
             }
@@ -360,7 +360,7 @@ internal sealed class EdgeAgentHostedService(
                     DockerReachable = dockerReachable,
                     DockerVersion = dockerVersion ?? string.Empty,
                     Hostname = Environment.MachineName,
-                    AgentVersion = GetAgentVersion(),
+                    AgentVersion = ApplicationVersion.AgentVersion,
                     CapabilitiesJson = CapabilitiesJson
                 }
             }, cancellationToken);
@@ -438,12 +438,6 @@ internal sealed class EdgeAgentHostedService(
         {
         }
     }
-
-    private static string GetAgentVersion()
-        => typeof(EdgeAgentHostedService).Assembly
-            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
-           ?? typeof(EdgeAgentHostedService).Assembly.GetName().Version?.ToString()
-           ?? "unknown";
 
     private sealed record RunningEdgeCommand(
         CancellationTokenSource CancellationTokenSource,
