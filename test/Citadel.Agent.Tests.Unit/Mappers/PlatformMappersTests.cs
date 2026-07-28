@@ -24,11 +24,17 @@ public sealed class PlatformMappersTests
             CpuCount: 4,
             MemoryTotal: 5,
             ServerVersion: "28.0.0",
-            SwarmInfo: null);
+            SwarmInfo: null,
+            ImageUsedBytes: 2048,
+            VolumeUsedBytes: 4096);
 
         var response = source.Map();
 
         Assert.Equal(ApplicationVersion.AgentVersion, response.AgentVersion);
+        Assert.True(response.HasImageUsedBytes);
+        Assert.Equal(2048, response.ImageUsedBytes);
+        Assert.True(response.HasVolumeUsedBytes);
+        Assert.Equal(4096, response.VolumeUsedBytes);
     }
 
     [Fact]
@@ -41,10 +47,29 @@ public sealed class PlatformMappersTests
             CpuCount: 4,
             MemoryTotal: 5,
             AgentVersion: "1.0",
-            PlatformStatistics: null);
+            PlatformStatistics: new PlatformStatResult(
+                MemoryUsage: 1,
+                CpuUsage: 2,
+                RxBytes: 3,
+                TxBytes: 4,
+                ContainerCount: 5,
+                ContainersRunning: 4,
+                ContainersPaused: 0,
+                ContainersStopped: 1,
+                DiskUsedBytes: 6,
+                DiskTotalBytes: 10,
+                DiskUsage: 60),
+            ImageUsedBytes: 2048,
+            VolumeUsedBytes: 4096);
 
         var response = source.Map();
 
         Assert.Equal(ApplicationVersion.AgentVersion, response.AgentVersion);
+        Assert.True(response.HasImageUsedBytes);
+        Assert.Equal(2048, response.ImageUsedBytes);
+        Assert.True(response.HasVolumeUsedBytes);
+        Assert.Equal(4096, response.VolumeUsedBytes);
+        Assert.True(response.Stat.HasDiskUsedBytes);
+        Assert.Equal(6, response.Stat.DiskUsedBytes);
     }
 }

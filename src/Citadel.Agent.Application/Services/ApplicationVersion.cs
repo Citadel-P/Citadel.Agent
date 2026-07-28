@@ -2,10 +2,20 @@ namespace Application.Services;
 
 internal static class ApplicationVersion
 {
-    public static string AgentVersion { get; } = GetAgentVersion(ThisAssembly.AssemblyInformationalVersion);
+    public static string AgentVersion { get; } = GetAgentVersion(
+        typeof(ApplicationVersion).Assembly
+            .GetCustomAttributes(
+                typeof(System.Reflection.AssemblyInformationalVersionAttribute),
+                inherit: false)
+            .OfType<System.Reflection.AssemblyInformationalVersionAttribute>()
+            .SingleOrDefault()?
+            .InformationalVersion);
 
-    internal static string GetAgentVersion(string informationalVersion)
+    internal static string GetAgentVersion(string? informationalVersion)
     {
+        if (string.IsNullOrWhiteSpace(informationalVersion))
+            return "0.0.0";
+
         var numericVersion = informationalVersion.AsSpan();
         var suffixIndex = numericVersion.IndexOfAny('-', '+');
         if (suffixIndex >= 0)

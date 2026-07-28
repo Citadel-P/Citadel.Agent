@@ -10,7 +10,7 @@ internal static class PlatformMappers
 {
     internal static PlatformInfoResponse Map(this PlatformInfoResult response)
     {
-        return new PlatformInfoResponse()
+        var message = new PlatformInfoResponse
         {
             Id = response.Id,
             AgentVersion = ApplicationVersion.AgentVersion,
@@ -29,6 +29,13 @@ internal static class PlatformMappers
             SwarmInfo = response.SwarmInfo?.Map(),
             AgentRuntimeImage = response.AgentRuntimeImage ?? string.Empty
         };
+
+        if (response.ImageUsedBytes is { } imageUsedBytes)
+            message.ImageUsedBytes = imageUsedBytes;
+        if (response.VolumeUsedBytes is { } volumeUsedBytes)
+            message.VolumeUsedBytes = volumeUsedBytes;
+
+        return message;
     }
 
     internal static CheckHealthResponse Map(this HealthCheckResult response) 
@@ -63,12 +70,19 @@ internal static class PlatformMappers
             ContainersStopped = response.ContainersStopped
         };
 
+        if (response.DiskUsedBytes is { } diskUsedBytes)
+            message.DiskUsedBytes = diskUsedBytes;
+        if (response.DiskTotalBytes is { } diskTotalBytes)
+            message.DiskTotalBytes = diskTotalBytes;
+        if (response.DiskUsage is { } diskUsage)
+            message.DiskUsage = diskUsage;
+
         return message;
     }
 
     internal static PlatformStatsResponse Map(this PlatformStreamResult platform)
     {
-        return new PlatformStatsResponse
+        var response = new PlatformStatsResponse
         {
             CpuCount = platform.CpuCount,
             MemTotal = platform.MemoryTotal,
@@ -78,6 +92,13 @@ internal static class PlatformMappers
             AgentVersion = ApplicationVersion.AgentVersion,
             Stat = platform.PlatformStatistics?.Map() ?? new PlatformStatMessage()
         };
+
+        if (platform.ImageUsedBytes is { } imageUsedBytes)
+            response.ImageUsedBytes = imageUsedBytes;
+        if (platform.VolumeUsedBytes is { } volumeUsedBytes)
+            response.VolumeUsedBytes = volumeUsedBytes;
+
+        return response;
     }
 
     internal static DockerPruneResource Map(this PruneResource resource)

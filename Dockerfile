@@ -1,8 +1,4 @@
-FROM mcr.microsoft.com/dotnet/sdk:10.0-alpine-aot AS build
-ARG VERSION=0.0.0-local
-ARG ASSEMBLY_VERSION=0.0.0.0
-ARG FILE_VERSION=0.0.0.0
-ARG INFORMATIONAL_VERSION=0.0.0-local
+FROM mcr.microsoft.com/dotnet/sdk:10.0-alpine-aot AS restore
 ENV NBGV_GitEngine=Disabled
 RUN apk add --no-cache clang lld musl-dev libc6-compat docker-cli docker-cli-compose restic
 
@@ -24,16 +20,23 @@ COPY ["src/Citadel.Contracts/src/Citadel.Hosting.Common/Citadel.Hosting.Common.c
 COPY ["src/Citadel.Contracts/src/Citadel.Hosting.DockerClient/Citadel.Hosting.DockerClient.csproj", "Citadel.Contracts/src/Citadel.Hosting.DockerClient/"]
 
 # Restore
-RUN dotnet restore "Citadel.Agent.WebApi/Citadel.Agent.WebApi.csproj" \
-    && dotnet restore "Citadel.Agent.VolumeHelper/Citadel.Agent.VolumeHelper.csproj"
+RUN dotnet restore "Citadel.Agent.WebApi/Citadel.Agent.WebApi.csproj" -r linux-musl-x64 \
+    && dotnet restore "Citadel.Agent.VolumeHelper/Citadel.Agent.VolumeHelper.csproj" -r linux-musl-x64
+
+FROM restore AS build
 
 # Copy full source
 COPY src/ .
 
 WORKDIR /src/Citadel.Agent.WebApi
 
+ARG VERSION=0.0.0-local
+ARG ASSEMBLY_VERSION=0.0.0.0
+ARG FILE_VERSION=0.0.0.0
+ARG INFORMATIONAL_VERSION=0.0.0-local
+
 # Publish agent and volume helper
-RUN dotnet publish Citadel.Agent.WebApi.csproj -c Release -o /app/publish \
+RUN dotnet publish Citadel.Agent.WebApi.csproj --no-restore -c Release -o /app/publish \
     -r linux-musl-x64 --self-contained true /p:StripSymbols=true \
     /p:Version="${VERSION}" /p:PackageVersion="${VERSION}" \
     /p:AssemblyVersion="${ASSEMBLY_VERSION}" /p:FileVersion="${FILE_VERSION}" \
@@ -41,7 +44,7 @@ RUN dotnet publish Citadel.Agent.WebApi.csproj -c Release -o /app/publish \
      && rm -f /app/publish/*.dbg
 
 WORKDIR /src/Citadel.Agent.VolumeHelper
-RUN dotnet publish Citadel.Agent.VolumeHelper.csproj -c Release -o /app/helper-publish \
+RUN dotnet publish Citadel.Agent.VolumeHelper.csproj --no-restore -c Release -o /app/helper-publish \
     -r linux-musl-x64 --self-contained true /p:StripSymbols=true \
     /p:Version="${VERSION}" /p:PackageVersion="${VERSION}" \
     /p:AssemblyVersion="${ASSEMBLY_VERSION}" /p:FileVersion="${FILE_VERSION}" \

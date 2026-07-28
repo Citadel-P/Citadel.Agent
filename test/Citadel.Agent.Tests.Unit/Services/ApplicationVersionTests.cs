@@ -17,8 +17,9 @@ public sealed class ApplicationVersionTests
     [InlineData("2.3.4-beta.1+abcdef123", "2.3.4")]
     [InlineData("1.0", "1.0.0")]
     [InlineData("invalid", "0.0.0")]
+    [InlineData(null, "0.0.0")]
     public void GetAgentVersion_ShouldReturnThreePartReleaseVersion(
-        string informationalVersion,
+        string? informationalVersion,
         string expected)
     {
         Assert.Equal(expected, ApplicationVersion.GetAgentVersion(informationalVersion));
