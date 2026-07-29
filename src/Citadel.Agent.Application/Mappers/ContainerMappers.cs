@@ -11,11 +11,15 @@ namespace Application.Mappers;
 
 internal static class ContainerMappers
 {
+    private const string CitadelSystemLabel = "com.citadel.system";
+    private const string CitadelSystemRoleLabel = "com.citadel.system-role";
+
     internal static IEnumerable<ContainerMessage> Map(this ICollection<ContainerSummary> containers)
     => containers.Select(Map);
 
     internal static ContainerMessage Map(this ContainerSummary container)
     {
+        var isSystem = IsSystemContainer(container.Labels);
         return new ContainerMessage()
         {
             Id = container.Id,
@@ -27,6 +31,8 @@ internal static class ContainerMappers
             Ports = { container.Ports.Map() },
             Stack = container.Labels.TryGetValue("com.docker.compose.project", out var stack) == true ? stack : null,
             StackId = GetStackId(container.Labels),
+            IsSystem = isSystem,
+            SystemRole = isSystem ? GetSystemRole(container.Labels) : null,
             Status = container.Status
             //Labels = container.Labels,
             //Mounts = container.Mounts,
@@ -76,6 +82,8 @@ internal static class ContainerMappers
             Ports = { container.Ports?.Map() ?? [] },
             Stack = container.Stack ?? string.Empty,
             StackId = container.StackId?.ToString("D") ?? string.Empty,
+            IsSystem = container.IsSystem,
+            SystemRole = container.IsSystem ? container.SystemRole ?? string.Empty : string.Empty,
             Status = container.Status ?? string.Empty,
             ContainerStatMessage = container.ContainerStat?.Map() ?? new ContainerStatMessage()
         };
@@ -90,6 +98,16 @@ internal static class ContainerMappers
             ? stackId.ToString("D")
             : string.Empty;
     }
+
+    private static bool IsSystemContainer(IDictionary<string, string>? labels)
+        => labels is not null
+           && labels.TryGetValue(CitadelSystemLabel, out var value)
+           && string.Equals(value, "true", StringComparison.OrdinalIgnoreCase);
+
+    private static string? GetSystemRole(IDictionary<string, string>? labels)
+        => labels is not null && labels.TryGetValue(CitadelSystemRoleLabel, out var role)
+            ? role
+            : null;
 
     internal static MapField<string, HostPortBindingList> Map(this IDictionary<string, IReadOnlyList<PortBinding>>? ports)
     {
