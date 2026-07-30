@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Tests.Unit.EdgeAgents;
 
+[Collection(EnvironmentVariableCollection.Name)]
 public sealed class EdgeAgentStateTests : IDisposable
 {
     private readonly string tempDirectory = Path.Combine(Path.GetTempPath(), $"citadel-agent-tests-{Guid.NewGuid():N}");
@@ -25,6 +26,9 @@ public sealed class EdgeAgentStateTests : IDisposable
         SetEnvironment(EdgeAgentOptions.EnrollmentTokenVariable, "token-1");
         SetEnvironment(EdgeAgentOptions.AgentKeyPathVariable, null);
         SetEnvironment(EdgeAgentOptions.IdentityPathVariable, null);
+        SetEnvironment(
+            EdgeAgentOptions.CoreCaCertificatePathVariable,
+            null);
 
         var options = EdgeAgentOptions.FromEnvironment();
 
@@ -32,6 +36,46 @@ public sealed class EdgeAgentStateTests : IDisposable
         Assert.Equal("token-1", options.EnrollmentToken);
         Assert.Equal("/app/data/edge-agent.key", options.KeyPath);
         Assert.Equal("/app/data/edge-agent.identity.json", options.IdentityPath);
+        Assert.True(options.UsesInsecureCoreConnection);
+    }
+
+    [Fact]
+    public void FromEnvironment_ShouldRejectCaCertificateForHttp()
+    {
+        SetEnvironment(
+            EdgeAgentOptions.CoreUrlVariable,
+            "http://localhost:8001");
+        SetEnvironment(
+            EdgeAgentOptions.CoreCaCertificatePathVariable,
+            "/etc/citadel/tls/core-ca.pem");
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            EdgeAgentOptions.FromEnvironment);
+
+        Assert.Contains(
+            EdgeAgentOptions.CoreCaCertificatePathVariable,
+            ex.Message);
+    }
+
+    [Fact]
+    public void FromEnvironment_ShouldUseHttpsWithoutInsecureOverride()
+    {
+        SetEnvironment(
+            EdgeAgentOptions.CoreUrlVariable,
+            "https://citadel.example.com:8444/");
+        SetEnvironment(
+            EdgeAgentOptions.CoreCaCertificatePathVariable,
+            " /etc/citadel/tls/core-ca.pem ");
+
+        var options = EdgeAgentOptions.FromEnvironment();
+
+        Assert.Equal(
+            "https://citadel.example.com:8444",
+            options.CoreUrl);
+        Assert.Equal(
+            "/etc/citadel/tls/core-ca.pem",
+            options.CoreCaCertificatePath);
+        Assert.False(options.UsesInsecureCoreConnection);
     }
 
     [Fact]
@@ -42,6 +86,21 @@ public sealed class EdgeAgentStateTests : IDisposable
         var ex = Assert.Throws<InvalidOperationException>(EdgeAgentOptions.FromEnvironment);
 
         Assert.Contains(EdgeAgentOptions.CoreUrlVariable, ex.Message);
+    }
+
+    [Theory]
+    [InlineData("https://user:password@citadel.example.com")]
+    [InlineData("https://citadel.example.com/grpc")]
+    [InlineData("https://citadel.example.com?token=secret")]
+    public void FromEnvironment_ShouldRejectNonOriginCoreUrl(
+        string coreUrl)
+    {
+        SetEnvironment(EdgeAgentOptions.CoreUrlVariable, coreUrl);
+
+        var exception = Assert.Throws<InvalidOperationException>(
+            EdgeAgentOptions.FromEnvironment);
+
+        Assert.Contains("without credentials", exception.Message);
     }
 
     [Fact]
@@ -179,7 +238,8 @@ public sealed class EdgeAgentStateTests : IDisposable
             enrollmentToken,
             Path.Combine(tempDirectory, "edge-agent.key"),
             Path.Combine(tempDirectory, "edge-agent.identity.json"),
-            "edge-agent");
+            "edge-agent",
+            CoreCaCertificatePath: null);
 
     private void SetEnvironment(string name, string? value)
     {

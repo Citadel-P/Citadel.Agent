@@ -1,6 +1,7 @@
 using Hosting;
 using Hosting.Common;
 using Application;
+using Agent.WebApi.Transport;
 
 await CitadelWebApplicationBuilder.Create(args, new CitadelWebApplicationOptions()
 {
@@ -10,6 +11,9 @@ await CitadelWebApplicationBuilder.Create(args, new CitadelWebApplicationOptions
 
 void WithServices(WebApplicationBuilder builder)
 {
+    var transportSettings = AgentTransportSettings.Load();
+    builder.ConfigureTransport(transportSettings);
+
     builder.Services
         .AddMemoryCache()
         .AddRateLimiter()
@@ -19,6 +23,8 @@ void WithServices(WebApplicationBuilder builder)
 
 void Configure(WebApplication app)
 {
+    app.LogTransport(
+        app.Services.GetRequiredService<AgentTransportSettings>());
     app.UseSdkModule();
     app.MapHealthChecks("/health", HealthCheck.GetHealthCheckOptions());
 }

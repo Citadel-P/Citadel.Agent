@@ -23,6 +23,8 @@ namespace Application.Security;
 /// </summary>
 internal sealed class AgentVerificationInterceptor(INonceReplayProtection replayProtection) : Interceptor
 {
+    private const int Ed25519SignatureSize = 64;
+
     private readonly SignatureAlgorithm algorithm = SignatureAlgorithm.Ed25519;
     private readonly PublicKey publicKey = Helpers.LoadHubPublicKeyFromEnv();
 
@@ -82,25 +84,28 @@ internal sealed class AgentVerificationInterceptor(INonceReplayProtection replay
                     "Missing security headers"));
         }
 
+        if (!HasExpectedMetadataLengths(
+                timestampBytes,
+                nonce,
+                bodyHash,
+                signature))
+        {
+            throw new RpcException(
+                new Status(StatusCode.Unauthenticated,
+                    "Invalid security headers"));
+        }
+
         long timestamp =
             BinaryPrimitives.ReadInt64LittleEndian(timestampBytes);
 
         long now =
             DateTimeOffset.UtcNow.ToUnixTimeSeconds();
 
-        if (Math.Abs(now - timestamp) >
-            Constants.GrpcRequestMetadata.AllowedClockSkewSeconds)
+        if (!IsTimestampAllowed(timestamp, now))
         {
             throw new RpcException(
                 new Status(StatusCode.Unauthenticated,
                     "Request expired"));
-        }
-
-        if (!replayProtection.TryUseNonce(nonce, timestamp))
-        {
-            throw new RpcException(
-                new Status(StatusCode.Unauthenticated,
-                    "Replay attack detected"));
         }
 
         byte[] computedHash =
@@ -122,14 +127,20 @@ internal sealed class AgentVerificationInterceptor(INonceReplayProtection replay
                 nonce,
                 context.Method,
                 bodyHash);
-        
-        bool valid =
-            algorithm.Verify(
-                publicKey,
-                signedPayload,
-                signature);
 
-        CryptographicOperations.ZeroMemory(signedPayload);
+        bool valid;
+        try
+        {
+            valid =
+                algorithm.Verify(
+                    publicKey,
+                    signedPayload,
+                    signature);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(signedPayload);
+        }
 
         if (!valid)
         {
@@ -137,6 +148,34 @@ internal sealed class AgentVerificationInterceptor(INonceReplayProtection replay
                 new Status(StatusCode.Unauthenticated,
                     "Invalid signature"));
         }
+
+        if (!replayProtection.TryUseNonce(nonce, timestamp))
+        {
+            throw new RpcException(
+                new Status(StatusCode.Unauthenticated,
+                    "Replay attack detected"));
+        }
+    }
+
+    internal static bool HasExpectedMetadataLengths(
+        ReadOnlySpan<byte> timestamp,
+        ReadOnlySpan<byte> nonce,
+        ReadOnlySpan<byte> bodyHash,
+        ReadOnlySpan<byte> signature)
+    {
+        return timestamp.Length == Constants.GrpcRequestMetadata.TimestampSize &&
+               nonce.Length == Constants.GrpcRequestMetadata.NonceSize &&
+               bodyHash.Length == Constants.GrpcRequestMetadata.Sha256Size &&
+               signature.Length == Ed25519SignatureSize;
+    }
+
+    internal static bool IsTimestampAllowed(long timestamp, long now)
+    {
+        const long skew =
+            Constants.GrpcRequestMetadata.AllowedClockSkewSeconds;
+
+        return timestamp >= now - skew &&
+               timestamp <= now + skew;
     }
 }
 

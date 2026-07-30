@@ -1,6 +1,7 @@
 using Application.EdgeAgents;
 using Application.Security;
 using Application.Services;
+using Hosting.Common.Security;
 using Hosting.DockerClient;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
@@ -17,6 +18,9 @@ public static class Configuration
         {
             services
                 .AddSingleton(EdgeAgentOptions.FromEnvironment())
+                .AddSingleton<CertificateTrust>(sp => CertificateTrust.Load(
+                    sp.GetRequiredService<EdgeAgentOptions>()
+                        .CoreCaCertificatePath))
                 .AddSingleton<EdgeAgentKeyStore>()
                 .AddSingleton<EdgeAgentIdentityStore>()
                 .AddSingleton<EdgeAgentEnrollmentState>()

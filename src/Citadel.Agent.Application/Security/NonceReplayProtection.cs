@@ -11,17 +11,23 @@ internal interface INonceReplayProtection
 internal sealed class NonceReplayProtection(IMemoryCache cache)
     : INonceReplayProtection
 {
+    private readonly Lock gate = new();
+
     public bool TryUseNonce(ReadOnlySpan<byte> nonce, long timestamp)
     {
-        string key = Convert.ToHexString(nonce);
-
-        if (cache.TryGetValue(key, out _))
-            return false;
-
+        object key = new Guid(nonce);
         var expiration =
-            TimeSpan.FromSeconds(Constants.GrpcRequestMetadata.AllowedClockSkewSeconds);
+            DateTimeOffset.FromUnixTimeSeconds(timestamp)
+                .AddSeconds(
+                    Constants.GrpcRequestMetadata.AllowedClockSkewSeconds + 1);
 
-        cache.Set(key, true, expiration);
+        using (gate.EnterScope())
+        {
+            if (cache.TryGetValue(key, out _))
+                return false;
+
+            cache.Set(key, true, expiration);
+        }
 
         return true;
     }

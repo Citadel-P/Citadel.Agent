@@ -356,6 +356,10 @@ healthchecksdb
 .env.*
 !.env.example
 !.env.*.example
+*.pfx
+*.p12
+*.key
+/tls/
 
 # Verify
 *.received.*

@@ -15,6 +15,18 @@
 
 	<ItemGroup>
 		<Content Include="..\Citadel.Agent.Tests.Common\xunit.runner.json" Link="xunit.runner.json" />
+		<Content Include="..\..\.env.agent.example"
+		         Link="Fixtures\Environment\.env.agent.example"
+		         CopyToOutputDirectory="PreserveNewest" />
+		<Content Include="..\..\.env.build-agent.example"
+		         Link="Fixtures\Environment\.env.build-agent.example"
+		         CopyToOutputDirectory="PreserveNewest" />
+		<Content Include="..\..\.env.edge.example"
+		         Link="Fixtures\Environment\.env.edge.example"
+		         CopyToOutputDirectory="PreserveNewest" />
+		<Content Include="..\..\.env.edge-build-agent.example"
+		         Link="Fixtures\Environment\.env.edge-build-agent.example"
+		         CopyToOutputDirectory="PreserveNewest" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -28,6 +40,7 @@
 	<ItemGroup>
 		<ProjectReference Include="..\Citadel.Agent.Tests.Common\Citadel.Agent.Tests.Common.csproj" />
 		<ProjectReference Include="..\..\src\Citadel.Agent.Application\Citadel.Agent.Application.csproj" />
+		<ProjectReference Include="..\..\src\Citadel.Agent.WebApi\Citadel.Agent.WebApi.csproj" />
 	</ItemGroup>
 
 </Project>

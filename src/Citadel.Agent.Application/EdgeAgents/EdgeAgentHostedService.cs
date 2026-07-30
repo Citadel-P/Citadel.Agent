@@ -4,6 +4,7 @@ using Google.Protobuf;
 using Grpc.Core;
 using Grpc.Net.Client;
 using Hosting.Common;
+using Hosting.Common.Security;
 using Hosting.DockerClient.Services;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -19,6 +20,7 @@ internal sealed class EdgeAgentHostedService(
     EdgeAgentKeyStore keyStore,
     EdgeAgentEnrollmentState enrollmentState,
     EdgeCommandDispatcher dispatcher,
+    CertificateTrust certificateTrust,
     IPlatformService platformService,
     ILogger<EdgeAgentHostedService> logger)
     : BackgroundService
@@ -28,7 +30,15 @@ internal sealed class EdgeAgentHostedService(
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        AppContext.SetSwitch("System.Net.Http.SocketsHttpHandler.Http2UnencryptedSupport", true);
+        if (options.UsesInsecureCoreConnection)
+        {
+            AppContext.SetSwitch(
+                "System.Net.Http.SocketsHttpHandler.Http2UnencryptedSupport",
+                true);
+            logger.LogWarning(
+                "Edge Agent is connecting to {CoreUrl} without TLS. Use HTTPS when traffic leaves a trusted private network",
+                options.CoreUrl);
+        }
         logger.LogInformation(
             "Starting Citadel Edge Agent profile {Profile}; core {CoreUrl}; key path {KeyPath}; identity path {IdentityPath}; enrollment token configured: {HasEnrollmentToken}",
             options.Profile,
@@ -74,18 +84,22 @@ internal sealed class EdgeAgentHostedService(
 
     private async Task<bool> RunConnectionAsync(CancellationToken stoppingToken)
     {
+        var dockerDaemonId = await GetDockerDaemonIdAsync(stoppingToken);
+        var handler = new SocketsHttpHandler
+        {
+            EnableMultipleHttp2Connections = true,
+            KeepAlivePingDelay = EdgeAgentDefaults.KeepAlivePingDelay,
+            KeepAlivePingTimeout = EdgeAgentDefaults.KeepAlivePingTimeout,
+            KeepAlivePingPolicy = HttpKeepAlivePingPolicy.Always,
+            PooledConnectionIdleTimeout = Timeout.InfiniteTimeSpan
+        };
+        certificateTrust.Configure(handler);
+
         using var grpcChannel = GrpcChannel.ForAddress(options.CoreUrl, new GrpcChannelOptions
         {
             MaxReceiveMessageSize = EdgeAgentDefaults.MaxEnvelopePayloadBytes,
             MaxSendMessageSize = EdgeAgentDefaults.MaxEnvelopePayloadBytes,
-            HttpHandler = new SocketsHttpHandler
-            {
-                EnableMultipleHttp2Connections = true,
-                KeepAlivePingDelay = EdgeAgentDefaults.KeepAlivePingDelay,
-                KeepAlivePingTimeout = EdgeAgentDefaults.KeepAlivePingTimeout,
-                KeepAlivePingPolicy = HttpKeepAlivePingPolicy.Always,
-                PooledConnectionIdleTimeout = Timeout.InfiniteTimeSpan
-            }
+            HttpHandler = handler
         });
         var client = new EdgeAgentService.EdgeAgentServiceClient(grpcChannel);
         using var call = client.Connect(cancellationToken: stoppingToken);
@@ -95,7 +109,7 @@ internal sealed class EdgeAgentHostedService(
         var runningCommands = new ConcurrentDictionary<string, RunningEdgeCommand>();
 
         var writer = WriteLoopAsync(outgoing.Reader, call.RequestStream, connectionCts.Token);
-        var initialEnvelope = BuildInitialEnvelope();
+        var initialEnvelope = BuildInitialEnvelope(dockerDaemonId);
         var usedPersistedIdentity = initialEnvelope.Hello is not null;
         await outgoing.Writer.WriteAsync(initialEnvelope, stoppingToken);
 
@@ -253,7 +267,7 @@ internal sealed class EdgeAgentHostedService(
         return acceptedSession;
     }
 
-    private AgentEnvelope BuildInitialEnvelope()
+    private AgentEnvelope BuildInitialEnvelope(string dockerDaemonId)
     {
         var identity = enrollmentState.LoadIdentity();
         if (identity is not null)
@@ -271,7 +285,8 @@ internal sealed class EdgeAgentHostedService(
                     Hostname = Environment.MachineName,
                     AgentVersion = ApplicationVersion.AgentVersion,
                     ProtocolVersion = EdgeAgentDefaults.ProtocolVersion,
-                    CapabilitiesJson = CapabilitiesJson
+                    CapabilitiesJson = CapabilitiesJson,
+                    DaemonId = dockerDaemonId
                 }
             };
         }
@@ -291,9 +306,24 @@ internal sealed class EdgeAgentHostedService(
                 Hostname = Environment.MachineName,
                 AgentVersion = ApplicationVersion.AgentVersion,
                 ProtocolVersion = EdgeAgentDefaults.ProtocolVersion,
-                CapabilitiesJson = CapabilitiesJson
+                CapabilitiesJson = CapabilitiesJson,
+                DaemonId = dockerDaemonId
             }
         };
+    }
+
+    private async Task<string> GetDockerDaemonIdAsync(
+        CancellationToken cancellationToken)
+    {
+        var result = await platformService.GetDockerId(cancellationToken);
+        if (!result.IsSuccess(out var id, out var error)
+            || string.IsNullOrWhiteSpace(id))
+        {
+            throw new InvalidOperationException(
+                $"Edge Agent could not read the Docker daemon identity: {error?.Message ?? "Docker returned an empty daemon id."}");
+        }
+
+        return id.Trim();
     }
 
     private AgentEnvelope BuildChallengeResponse(AuthChallenge challenge)
