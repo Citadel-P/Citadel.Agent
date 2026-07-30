@@ -453,7 +453,9 @@ internal static class ContainerMappers
             Tty = containerConfig.Tty,
             User = containerConfig.User,
             Volumes = { containerConfig.Volumes?.Map() ?? [] },
-            WorkingDir = containerConfig.WorkingDir
+            WorkingDir = containerConfig.WorkingDir,
+            StopSignal = containerConfig.StopSignal,
+            StopTimeout = containerConfig.StopTimeout
         };
     internal static IEnumerable<string> Map(this IDictionary<string, EmptyStruct> pairs) => pairs.Select(s => s.Key);
     internal static IEnumerable< Citadel.SharedModels.V1.MountPoint> Map(this IEnumerable<Hosting.DockerClient.MountPoint> mounts)

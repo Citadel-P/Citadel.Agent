@@ -30,7 +30,8 @@ internal static class DeploymentMappers
         {
             StopSignal.Sigterm => "SIGTERM",
             StopSignal.Sigint => "SIGINT",
-            StopSignal.Sigkill=> "SIGKILL",
+            StopSignal.Sigkill => "SIGKILL",
+            StopSignal.Sigquit => "SIGQUIT",
             _ => null
         };
     }

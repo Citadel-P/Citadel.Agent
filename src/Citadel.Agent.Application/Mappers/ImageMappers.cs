@@ -124,6 +124,10 @@ internal static class ImageMappers
             Created = image.Created ?? "",
             Containers = { image.Containers?.Map() },
             Layers = { image.Layers?.Map() ?? [] },
+            User = image.User ?? "",
+            WorkingDir = image.WorkingDir ?? "",
+            EntryPoint = { image.EntryPoint ?? [] },
+            StopSignal = image.StopSignal ?? "",
         };
     }
 
