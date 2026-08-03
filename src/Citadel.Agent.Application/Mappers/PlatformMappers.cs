@@ -2,6 +2,7 @@
 using Citadel.SharedModels.V1;
 using Application.Services;
 using Hosting.DockerClient.Models.Platforms;
+using Google.Protobuf.WellKnownTypes;
 using DockerPruneResource = Hosting.DockerClient.Models.Platforms.DockerPruneResource;
 using DockerPruneResult = Hosting.DockerClient.Models.Platforms.PlatformPruneResult;
 namespace Application.Mappers;
@@ -26,6 +27,8 @@ internal static class PlatformMappers
             OsVersion = response.OsVersion,
             MemTotal = response.MemoryTotal,
             CpuCount = response.CpuCount,
+            ApiVersion = response.ApiVersion,
+            MinimumApiVersion = response.MinimumApiVersion,
             SwarmInfo = response.SwarmInfo?.Map(),
             AgentRuntimeImage = response.AgentRuntimeImage ?? string.Empty
         };
@@ -43,17 +46,23 @@ internal static class PlatformMappers
 
     internal static SwarmInfoMessage Map(this SwarmInfoResult response)
     {
-        return new SwarmInfoMessage()
+        var message = new SwarmInfoMessage()
         {
             NodeID = response.NodeId,
             ControlAvailable = response.ControlAvailable,
-            Error = response.Error,
+            Error = response.Error ?? string.Empty,
             NodeAddr = response.NodeAddress,
             LocalNodeState = response.LocalNodeState.ToString(),
             Nodes = response.Nodes,
             Managers = response.Managers,
+            ClusterID = response.ClusterId ?? string.Empty,
             RemoteManagers = { response.RemoteManagers?.Select(s => new SwarmPeerMessage() { Addr = s.Address, NodeID = s.NodeId }) ?? [] },
         };
+
+        if (response.ClusterCreatedAt is { } clusterCreatedAt)
+            message.ClusterCreatedAt = Timestamp.FromDateTimeOffset(clusterCreatedAt);
+
+        return message;
     }
 
     internal static PlatformStatMessage Map(this PlatformStatResult response)

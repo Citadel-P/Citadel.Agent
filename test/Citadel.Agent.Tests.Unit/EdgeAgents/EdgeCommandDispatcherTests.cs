@@ -23,6 +23,66 @@ namespace Tests.Unit.EdgeAgents;
 public sealed class EdgeCommandDispatcherTests
 {
     [Fact]
+    public async Task DispatchAsync_ShouldForwardSwarmIdentityForPlatformInfo()
+    {
+        var fixture = CreateFixture();
+        var command = CreateCommand(
+            EdgeCommandKind.PlatformGetInfo,
+            new Google.Protobuf.WellKnownTypes.Empty());
+        var clusterCreatedAt = new DateTimeOffset(2026, 8, 3, 12, 0, 0, TimeSpan.Zero);
+        fixture.PlatformService
+            .Setup(service => service.GetPlatformInfo(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success(new PlatformInfoResult(
+                Id: "daemon",
+                CreatedAt: 0,
+                NetworkCount: 1,
+                VolumeCount: 2,
+                AgentVersion: "1.0",
+                ImageCount: 3,
+                Driver: "overlay2",
+                OperatingSystem: "linux",
+                OsVersion: "1",
+                OsType: "linux",
+                Architecture: "amd64",
+                CpuCount: 4,
+                MemoryTotal: 5,
+                ServerVersion: "28.0.0",
+                ApiVersion: "1.49",
+                MinimumApiVersion: "1.41",
+                SwarmInfo: new SwarmInfoResult(
+                    NodeId: "node",
+                    NodeAddress: "10.0.0.1",
+                    LocalNodeState: "Active",
+                    ControlAvailable: true,
+                    Error: null,
+                    RemoteManagers: [],
+                    Nodes: 1,
+                    Managers: 1,
+                    ClusterId: "cluster",
+                    ClusterCreatedAt: clusterCreatedAt))));
+
+        var outgoing = Channel.CreateUnbounded<AgentEnvelope>();
+        var input = Channel.CreateUnbounded<StreamInput>();
+
+        await fixture.Dispatcher.DispatchAsync(
+            command,
+            "session-1",
+            outgoing.Writer,
+            input.Reader,
+            CancellationToken.None);
+
+        var output = await ReadEnvelopeAsync(outgoing.Reader);
+        var completed = await ReadEnvelopeAsync(outgoing.Reader);
+        var response = PlatformInfoResponse.Parser.ParseFrom(output.CommandOutput.Payload);
+
+        Assert.Equal("1.49", response.ApiVersion);
+        Assert.Equal("1.41", response.MinimumApiVersion);
+        Assert.Equal("cluster", response.SwarmInfo.ClusterID);
+        Assert.Equal(clusterCreatedAt, response.SwarmInfo.ClusterCreatedAt.ToDateTimeOffset());
+        Assert.NotNull(completed.CommandCompleted);
+    }
+
+    [Fact]
     public async Task DispatchAsync_ShouldMapContainerListCommandAndWriteOutputThenCompleted()
     {
         var fixture = CreateFixture();

@@ -24,6 +24,8 @@ public sealed class PlatformMappersTests
             CpuCount: 4,
             MemoryTotal: 5,
             ServerVersion: "28.0.0",
+            ApiVersion: "1.49",
+            MinimumApiVersion: "1.41",
             SwarmInfo: null,
             ImageUsedBytes: 2048,
             VolumeUsedBytes: 4096);
@@ -31,10 +33,54 @@ public sealed class PlatformMappersTests
         var response = source.Map();
 
         Assert.Equal(ApplicationVersion.AgentVersion, response.AgentVersion);
+        Assert.Equal("1.49", response.ApiVersion);
+        Assert.Equal("1.41", response.MinimumApiVersion);
         Assert.True(response.HasImageUsedBytes);
         Assert.Equal(2048, response.ImageUsedBytes);
         Assert.True(response.HasVolumeUsedBytes);
         Assert.Equal(4096, response.VolumeUsedBytes);
+    }
+
+    [Fact]
+    public void MapPlatformInfo_ShouldReportSwarmIdentity()
+    {
+        var clusterCreatedAt = new DateTimeOffset(2026, 8, 3, 12, 0, 0, TimeSpan.Zero);
+        var source = new PlatformInfoResult(
+            Id: "daemon",
+            CreatedAt: 0,
+            NetworkCount: 1,
+            VolumeCount: 2,
+            AgentVersion: "1.0",
+            ImageCount: 3,
+            Driver: "overlay2",
+            OperatingSystem: "linux",
+            OsVersion: "1",
+            OsType: "linux",
+            Architecture: "amd64",
+            CpuCount: 4,
+            MemoryTotal: 5,
+            ServerVersion: "28.0.0",
+            ApiVersion: "1.49",
+            MinimumApiVersion: "1.41",
+            SwarmInfo: new SwarmInfoResult(
+                NodeId: "node",
+                NodeAddress: "10.0.0.1",
+                LocalNodeState: "Active",
+                ControlAvailable: true,
+                Error: null,
+                RemoteManagers: [new SwarmPeerResult("manager", "10.0.0.2")],
+                Nodes: 2,
+                Managers: 1,
+                ClusterId: "cluster",
+                ClusterCreatedAt: clusterCreatedAt));
+
+        var response = source.Map();
+
+        Assert.Equal("cluster", response.SwarmInfo.ClusterID);
+        Assert.Equal(clusterCreatedAt, response.SwarmInfo.ClusterCreatedAt.ToDateTimeOffset());
+        var manager = Assert.Single(response.SwarmInfo.RemoteManagers);
+        Assert.Equal("manager", manager.NodeID);
+        Assert.Equal("10.0.0.2", manager.Addr);
     }
 
     [Fact]
