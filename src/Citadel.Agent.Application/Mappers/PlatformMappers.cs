@@ -61,6 +61,10 @@ internal static class PlatformMappers
 
         if (response.ClusterCreatedAt is { } clusterCreatedAt)
             message.ClusterCreatedAt = Timestamp.FromDateTimeOffset(clusterCreatedAt);
+        if (response.ServiceCount is { } serviceCount)
+            message.ServiceCount = serviceCount;
+        if (response.RunningTaskCount is { } runningTaskCount)
+            message.RunningTaskCount = runningTaskCount;
 
         return message;
     }

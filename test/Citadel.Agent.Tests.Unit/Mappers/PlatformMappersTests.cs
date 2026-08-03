@@ -72,12 +72,16 @@ public sealed class PlatformMappersTests
                 Nodes: 2,
                 Managers: 1,
                 ClusterId: "cluster",
-                ClusterCreatedAt: clusterCreatedAt));
+                ClusterCreatedAt: clusterCreatedAt,
+                ServiceCount: 4,
+                RunningTaskCount: 7));
 
         var response = source.Map();
 
         Assert.Equal("cluster", response.SwarmInfo.ClusterID);
         Assert.Equal(clusterCreatedAt, response.SwarmInfo.ClusterCreatedAt.ToDateTimeOffset());
+        Assert.Equal(4, response.SwarmInfo.ServiceCount);
+        Assert.Equal(7, response.SwarmInfo.RunningTaskCount);
         var manager = Assert.Single(response.SwarmInfo.RemoteManagers);
         Assert.Equal("manager", manager.NodeID);
         Assert.Equal("10.0.0.2", manager.Addr);

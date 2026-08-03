@@ -59,7 +59,9 @@ public sealed class EdgeCommandDispatcherTests
                     Nodes: 1,
                     Managers: 1,
                     ClusterId: "cluster",
-                    ClusterCreatedAt: clusterCreatedAt))));
+                    ClusterCreatedAt: clusterCreatedAt,
+                    ServiceCount: 4,
+                    RunningTaskCount: 7))));
 
         var outgoing = Channel.CreateUnbounded<AgentEnvelope>();
         var input = Channel.CreateUnbounded<StreamInput>();
@@ -79,6 +81,8 @@ public sealed class EdgeCommandDispatcherTests
         Assert.Equal("1.41", response.MinimumApiVersion);
         Assert.Equal("cluster", response.SwarmInfo.ClusterID);
         Assert.Equal(clusterCreatedAt, response.SwarmInfo.ClusterCreatedAt.ToDateTimeOffset());
+        Assert.Equal(4, response.SwarmInfo.ServiceCount);
+        Assert.Equal(7, response.SwarmInfo.RunningTaskCount);
         Assert.NotNull(completed.CommandCompleted);
     }
 
