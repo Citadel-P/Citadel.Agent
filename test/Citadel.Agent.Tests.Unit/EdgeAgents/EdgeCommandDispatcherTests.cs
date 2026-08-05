@@ -88,6 +88,35 @@ public sealed class EdgeCommandDispatcherTests
     }
 
     [Fact]
+    public async Task DispatchAsync_ShouldReturnSwarmConfigData()
+    {
+        var fixture = CreateFixture();
+        var command = CreateCommand(
+            EdgeCommandKind.SwarmConfigData,
+            new InspectSwarmConfigRequest { ConfigId = "config-1" });
+        fixture.SwarmService
+            .Setup(service => service.GetConfigDataAsync("config-1", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success("setting=true\n"u8.ToArray()));
+        var outgoing = Channel.CreateUnbounded<AgentEnvelope>();
+
+        await fixture.Dispatcher.DispatchAsync(
+            command,
+            "session-1",
+            outgoing.Writer,
+            Channel.CreateUnbounded<StreamInput>().Reader,
+            TestContext.Current.CancellationToken);
+
+        var output = await ReadEnvelopeAsync(outgoing.Reader);
+        var completed = await ReadEnvelopeAsync(outgoing.Reader);
+        var response = SwarmConfigDataResponse.Parser.ParseFrom(output.CommandOutput.Payload);
+        Assert.Equal("setting=true\n", response.Data.ToStringUtf8());
+        Assert.NotNull(completed.CommandCompleted);
+        fixture.SwarmService.Verify(
+            service => service.GetConfigDataAsync("config-1", It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
     public async Task DispatchAsync_ShouldRouteEverySwarmInventoryList()
     {
         var fixture = CreateFixture();
@@ -132,6 +161,96 @@ public sealed class EdgeCommandDispatcherTests
         fixture.SwarmService.Verify(service => service.ListSecretsAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Once);
         fixture.SwarmService.Verify(service => service.ListConfigsAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Once);
         Assert.Null(SwarmSecretMessage.Descriptor.FindFieldByName("data"));
+    }
+
+    [Fact]
+    public async Task DispatchAsync_ShouldRouteSwarmSecretAndConfigMutations()
+    {
+        var fixture = CreateFixture();
+        fixture.SwarmService.Setup(service => service.CreateSecretAsync(
+                It.IsAny<CreateSwarmSecretCommand>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success());
+        fixture.SwarmService.Setup(service => service.UpdateSecretLabelsAsync(
+                It.IsAny<UpdateSwarmSecretLabelsCommand>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success());
+        fixture.SwarmService.Setup(service => service.DeleteSecretAsync(
+                It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success());
+        fixture.SwarmService.Setup(service => service.CreateConfigAsync(
+                It.IsAny<CreateSwarmConfigCommand>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success());
+        fixture.SwarmService.Setup(service => service.UpdateConfigLabelsAsync(
+                It.IsAny<UpdateSwarmConfigLabelsCommand>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success());
+        fixture.SwarmService.Setup(service => service.DeleteConfigAsync(
+                It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success());
+
+        var commands = new (EdgeCommandKind Kind, IMessage Request)[]
+        {
+            (EdgeCommandKind.SwarmSecretCreate, new CreateSwarmSecretRequest
+            {
+                Name = "database-password",
+                Data = ByteString.CopyFromUtf8("sensitive"),
+                Labels = { ["team"] = "ops" }
+            }),
+            (EdgeCommandKind.SwarmSecretUpdate, new UpdateSwarmResourceLabelsRequest
+            {
+                ResourceId = "secret-1",
+                VersionIndex = 7,
+                Labels = { ["team"] = "platform" }
+            }),
+            (EdgeCommandKind.SwarmSecretDelete, new DeleteSwarmSecretRequest { SecretId = "secret-1" }),
+            (EdgeCommandKind.SwarmConfigCreate, new CreateSwarmConfigRequest
+            {
+                Name = "application-config",
+                Data = ByteString.CopyFromUtf8("setting=true")
+            }),
+            (EdgeCommandKind.SwarmConfigUpdate, new UpdateSwarmResourceLabelsRequest
+            {
+                ResourceId = "config-1",
+                VersionIndex = 9,
+                Labels = { ["team"] = "platform" }
+            }),
+            (EdgeCommandKind.SwarmConfigDelete, new DeleteSwarmConfigRequest { ConfigId = "config-1" })
+        };
+
+        foreach (var (kind, request) in commands)
+        {
+            var outgoing = Channel.CreateUnbounded<AgentEnvelope>();
+            await fixture.Dispatcher.DispatchAsync(
+                CreateCommand(kind, request),
+                "session-1",
+                outgoing.Writer,
+                Channel.CreateUnbounded<StreamInput>().Reader,
+                TestContext.Current.CancellationToken);
+
+            Assert.NotNull((await ReadEnvelopeAsync(outgoing.Reader)).CommandCompleted);
+        }
+
+        fixture.SwarmService.Verify(service => service.CreateSecretAsync(
+            It.Is<CreateSwarmSecretCommand>(command =>
+                command.Name == "database-password"
+                && Encoding.UTF8.GetString(command.Data) == "sensitive"
+                && command.Labels["team"] == "ops"),
+            It.IsAny<CancellationToken>()), Times.Once);
+        fixture.SwarmService.Verify(service => service.UpdateSecretLabelsAsync(
+            It.Is<UpdateSwarmSecretLabelsCommand>(command =>
+                command.SecretId == "secret-1" && command.VersionIndex == 7),
+            It.IsAny<CancellationToken>()), Times.Once);
+        fixture.SwarmService.Verify(service => service.DeleteSecretAsync(
+            "secret-1", It.IsAny<CancellationToken>()), Times.Once);
+        fixture.SwarmService.Verify(service => service.CreateConfigAsync(
+            It.Is<CreateSwarmConfigCommand>(command =>
+                command.Name == "application-config"
+                && Encoding.UTF8.GetString(command.Data) == "setting=true"),
+            It.IsAny<CancellationToken>()), Times.Once);
+        fixture.SwarmService.Verify(service => service.UpdateConfigLabelsAsync(
+            It.Is<UpdateSwarmConfigLabelsCommand>(command =>
+                command.ConfigId == "config-1" && command.VersionIndex == 9),
+            It.IsAny<CancellationToken>()), Times.Once);
+        fixture.SwarmService.Verify(service => service.DeleteConfigAsync(
+            "config-1", It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]

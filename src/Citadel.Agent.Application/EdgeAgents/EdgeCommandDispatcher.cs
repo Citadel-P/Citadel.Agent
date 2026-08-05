@@ -16,6 +16,7 @@ using Hosting.DockerClient.Models.Deployments;
 using Hosting.DockerClient.Models.Images;
 using Hosting.DockerClient.Models.Networks;
 using Hosting.DockerClient.Models.Stacks;
+using Hosting.DockerClient.Models.Swarm;
 using Hosting.DockerClient.Models.Volumes;
 using Hosting.DockerClient.Services;
 using LightResults;
@@ -200,11 +201,32 @@ internal sealed class EdgeCommandDispatcher(
                 case EdgeCommandKind.SwarmSecretInspect:
                     await HandleSwarmSecretInspectAsync(command, sessionId, outgoing, cancellationToken);
                     break;
+                case EdgeCommandKind.SwarmSecretCreate:
+                    await HandleSwarmSecretCreateAsync(command, sessionId, outgoing, cancellationToken);
+                    break;
+                case EdgeCommandKind.SwarmSecretUpdate:
+                    await HandleSwarmSecretUpdateAsync(command, sessionId, outgoing, cancellationToken);
+                    break;
+                case EdgeCommandKind.SwarmSecretDelete:
+                    await HandleSwarmSecretDeleteAsync(command, sessionId, outgoing, cancellationToken);
+                    break;
                 case EdgeCommandKind.SwarmConfigList:
                     await HandleSwarmConfigListAsync(command, sessionId, outgoing, cancellationToken);
                     break;
                 case EdgeCommandKind.SwarmConfigInspect:
                     await HandleSwarmConfigInspectAsync(command, sessionId, outgoing, cancellationToken);
+                    break;
+                case EdgeCommandKind.SwarmConfigData:
+                    await HandleSwarmConfigDataAsync(command, sessionId, outgoing, cancellationToken);
+                    break;
+                case EdgeCommandKind.SwarmConfigCreate:
+                    await HandleSwarmConfigCreateAsync(command, sessionId, outgoing, cancellationToken);
+                    break;
+                case EdgeCommandKind.SwarmConfigUpdate:
+                    await HandleSwarmConfigUpdateAsync(command, sessionId, outgoing, cancellationToken);
+                    break;
+                case EdgeCommandKind.SwarmConfigDelete:
+                    await HandleSwarmConfigDeleteAsync(command, sessionId, outgoing, cancellationToken);
                     break;
                 case EdgeCommandKind.SwarmServiceLogs:
                     await HandleSwarmServiceLogsAsync(command, sessionId, outgoing, cancellationToken);
@@ -776,6 +798,23 @@ internal sealed class EdgeCommandDispatcher(
         var request = InspectSwarmSecretRequest.Parser.ParseFrom(command.Payload);
         await WriteResultAsync(command, sessionId, outgoing, await swarmService.InspectSecretAsync(request.SecretId, cancellationToken), SwarmMappers.Map, cancellationToken);
     }
+    private async Task HandleSwarmSecretCreateAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
+    {
+        var request = CreateSwarmSecretRequest.Parser.ParseFrom(command.Payload);
+        var mutation = new CreateSwarmSecretCommand(request.Name, request.Data.ToByteArray(), request.Labels.ToDictionary());
+        await WriteResultAsync(command, sessionId, outgoing, await swarmService.CreateSecretAsync(mutation, cancellationToken), cancellationToken);
+    }
+    private async Task HandleSwarmSecretUpdateAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
+    {
+        var request = UpdateSwarmResourceLabelsRequest.Parser.ParseFrom(command.Payload);
+        var mutation = new UpdateSwarmSecretLabelsCommand(request.ResourceId, checked((long)request.VersionIndex), request.Labels.ToDictionary());
+        await WriteResultAsync(command, sessionId, outgoing, await swarmService.UpdateSecretLabelsAsync(mutation, cancellationToken), cancellationToken);
+    }
+    private async Task HandleSwarmSecretDeleteAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
+    {
+        var request = DeleteSwarmSecretRequest.Parser.ParseFrom(command.Payload);
+        await WriteResultAsync(command, sessionId, outgoing, await swarmService.DeleteSecretAsync(request.SecretId, cancellationToken), cancellationToken);
+    }
     private async Task HandleSwarmConfigListAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
     {
         var request = ListSwarmConfigsRequest.Parser.ParseFrom(command.Payload);
@@ -785,6 +824,34 @@ internal sealed class EdgeCommandDispatcher(
     {
         var request = InspectSwarmConfigRequest.Parser.ParseFrom(command.Payload);
         await WriteResultAsync(command, sessionId, outgoing, await swarmService.InspectConfigAsync(request.ConfigId, cancellationToken), SwarmMappers.Map, cancellationToken);
+    }
+    private async Task HandleSwarmConfigDataAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
+    {
+        var request = InspectSwarmConfigRequest.Parser.ParseFrom(command.Payload);
+        await WriteResultAsync(
+            command,
+            sessionId,
+            outgoing,
+            await swarmService.GetConfigDataAsync(request.ConfigId, cancellationToken),
+            static data => new SwarmConfigDataResponse { Data = Google.Protobuf.ByteString.CopyFrom(data) },
+            cancellationToken);
+    }
+    private async Task HandleSwarmConfigCreateAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
+    {
+        var request = CreateSwarmConfigRequest.Parser.ParseFrom(command.Payload);
+        var mutation = new CreateSwarmConfigCommand(request.Name, request.Data.ToByteArray(), request.Labels.ToDictionary());
+        await WriteResultAsync(command, sessionId, outgoing, await swarmService.CreateConfigAsync(mutation, cancellationToken), cancellationToken);
+    }
+    private async Task HandleSwarmConfigUpdateAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
+    {
+        var request = UpdateSwarmResourceLabelsRequest.Parser.ParseFrom(command.Payload);
+        var mutation = new UpdateSwarmConfigLabelsCommand(request.ResourceId, checked((long)request.VersionIndex), request.Labels.ToDictionary());
+        await WriteResultAsync(command, sessionId, outgoing, await swarmService.UpdateConfigLabelsAsync(mutation, cancellationToken), cancellationToken);
+    }
+    private async Task HandleSwarmConfigDeleteAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
+    {
+        var request = DeleteSwarmConfigRequest.Parser.ParseFrom(command.Payload);
+        await WriteResultAsync(command, sessionId, outgoing, await swarmService.DeleteConfigAsync(request.ConfigId, cancellationToken), cancellationToken);
     }
 
     private async Task HandleSwarmServiceLogsAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)

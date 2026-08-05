@@ -1,8 +1,10 @@
 using Application.Mappers;
 using Citadel.Swarm.V1;
 using Grpc.Core;
+using Google.Protobuf.WellKnownTypes;
 using Hosting.DockerClient.Services;
 using Hosting.Extensions;
+using HostingSwarm = Hosting.DockerClient.Models.Swarm;
 
 namespace Application.Services;
 
@@ -48,8 +50,38 @@ internal sealed class SwarmGrpcService(ISwarmService swarmService)
         GrpcEndpointHandlers.HandleResult(await swarmService.ListSecretsAsync(request.MaxItems, context.CancellationToken), SwarmMappers.Map);
     public override async Task<SwarmSecretMessage> InspectSecret(InspectSwarmSecretRequest request, ServerCallContext context) =>
         GrpcEndpointHandlers.HandleResult(await swarmService.InspectSecretAsync(request.SecretId, context.CancellationToken), SwarmMappers.Map);
+    public override async Task<Empty> CreateSecret(CreateSwarmSecretRequest request, ServerCallContext context) =>
+        GrpcEndpointHandlers.HandleResultForNoContent<object>(
+            await swarmService.CreateSecretAsync(
+                new HostingSwarm.CreateSwarmSecretCommand(request.Name, request.Data.ToByteArray(), request.Labels.ToDictionary()),
+                context.CancellationToken))!;
+    public override async Task<Empty> UpdateSecretLabels(UpdateSwarmResourceLabelsRequest request, ServerCallContext context) =>
+        GrpcEndpointHandlers.HandleResultForNoContent<object>(
+            await swarmService.UpdateSecretLabelsAsync(
+                new HostingSwarm.UpdateSwarmSecretLabelsCommand(request.ResourceId, checked((long)request.VersionIndex), request.Labels.ToDictionary()),
+                context.CancellationToken))!;
+    public override async Task<Empty> DeleteSecret(DeleteSwarmSecretRequest request, ServerCallContext context) =>
+        GrpcEndpointHandlers.HandleResultForNoContent<object>(
+            await swarmService.DeleteSecretAsync(request.SecretId, context.CancellationToken))!;
     public override async Task<ListSwarmConfigsResponse> ListConfigs(ListSwarmConfigsRequest request, ServerCallContext context) =>
         GrpcEndpointHandlers.HandleResult(await swarmService.ListConfigsAsync(request.MaxItems, context.CancellationToken), SwarmMappers.Map);
     public override async Task<SwarmConfigMessage> InspectConfig(InspectSwarmConfigRequest request, ServerCallContext context) =>
         GrpcEndpointHandlers.HandleResult(await swarmService.InspectConfigAsync(request.ConfigId, context.CancellationToken), SwarmMappers.Map);
+    public override async Task<SwarmConfigDataResponse> GetConfigData(InspectSwarmConfigRequest request, ServerCallContext context) =>
+        GrpcEndpointHandlers.HandleResult(
+            await swarmService.GetConfigDataAsync(request.ConfigId, context.CancellationToken),
+            static data => new SwarmConfigDataResponse { Data = Google.Protobuf.ByteString.CopyFrom(data) });
+    public override async Task<Empty> CreateConfig(CreateSwarmConfigRequest request, ServerCallContext context) =>
+        GrpcEndpointHandlers.HandleResultForNoContent<object>(
+            await swarmService.CreateConfigAsync(
+                new HostingSwarm.CreateSwarmConfigCommand(request.Name, request.Data.ToByteArray(), request.Labels.ToDictionary()),
+                context.CancellationToken))!;
+    public override async Task<Empty> UpdateConfigLabels(UpdateSwarmResourceLabelsRequest request, ServerCallContext context) =>
+        GrpcEndpointHandlers.HandleResultForNoContent<object>(
+            await swarmService.UpdateConfigLabelsAsync(
+                new HostingSwarm.UpdateSwarmConfigLabelsCommand(request.ResourceId, checked((long)request.VersionIndex), request.Labels.ToDictionary()),
+                context.CancellationToken))!;
+    public override async Task<Empty> DeleteConfig(DeleteSwarmConfigRequest request, ServerCallContext context) =>
+        GrpcEndpointHandlers.HandleResultForNoContent<object>(
+            await swarmService.DeleteConfigAsync(request.ConfigId, context.CancellationToken))!;
 }
