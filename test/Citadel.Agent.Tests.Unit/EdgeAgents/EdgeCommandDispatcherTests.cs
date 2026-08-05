@@ -7,12 +7,14 @@ using Citadel.Edge.V1;
 using Citadel.Images.V1;
 using Citadel.Platforms.V1;
 using Citadel.SharedModels.V1;
+using Citadel.Swarm.V1;
 using Google.Protobuf;
 using Hosting.DockerClient;
 using Hosting.DockerClient.HttpClient;
 using Hosting.DockerClient.Models.Containers;
 using Hosting.DockerClient.Models.Images;
 using Hosting.DockerClient.Models.Platforms;
+using Hosting.DockerClient.Models.Swarm;
 using Hosting.DockerClient.Services;
 using LightResults;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -22,6 +24,164 @@ namespace Tests.Unit.EdgeAgents;
 
 public sealed class EdgeCommandDispatcherTests
 {
+    [Fact]
+    public async Task DispatchAsync_ShouldListSwarmNodes()
+    {
+        var fixture = CreateFixture();
+        var command = CreateCommand(
+            EdgeCommandKind.SwarmNodeList,
+            new ListSwarmNodesRequest { MaxItems = 17, IncludeTaskCounts = true });
+        fixture.SwarmService
+            .Setup(service => service.ListNodesAsync(It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success<IReadOnlyList<SwarmNodeResult>>(
+            [
+                CreateSwarmNode("node-1", "manager-1")
+            ]));
+        var outgoing = Channel.CreateUnbounded<AgentEnvelope>();
+        var input = Channel.CreateUnbounded<StreamInput>();
+
+        await fixture.Dispatcher.DispatchAsync(
+            command,
+            "session-1",
+            outgoing.Writer,
+            input.Reader,
+            CancellationToken.None);
+
+        var output = await ReadEnvelopeAsync(outgoing.Reader);
+        var completed = await ReadEnvelopeAsync(outgoing.Reader);
+        var response = ListSwarmNodesResponse.Parser.ParseFrom(output.CommandOutput.Payload);
+        var node = Assert.Single(response.Nodes);
+        Assert.Equal("node-1", node.Id);
+        Assert.Equal("manager-1", node.Hostname);
+        Assert.Equal("west", node.Labels["zone"]);
+        Assert.NotNull(completed.CommandCompleted);
+        fixture.SwarmService.Verify(
+            service => service.ListNodesAsync(17, true, It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task DispatchAsync_ShouldInspectSwarmNode()
+    {
+        var fixture = CreateFixture();
+        var command = CreateCommand(
+            EdgeCommandKind.SwarmNodeInspect,
+            new InspectSwarmNodeRequest { NodeId = "node-1" });
+        fixture.SwarmService
+            .Setup(service => service.InspectNodeAsync("node-1", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success(CreateSwarmNode("node-1", "manager-1")));
+        var outgoing = Channel.CreateUnbounded<AgentEnvelope>();
+        var input = Channel.CreateUnbounded<StreamInput>();
+
+        await fixture.Dispatcher.DispatchAsync(
+            command,
+            "session-1",
+            outgoing.Writer,
+            input.Reader,
+            CancellationToken.None);
+
+        var output = await ReadEnvelopeAsync(outgoing.Reader);
+        var completed = await ReadEnvelopeAsync(outgoing.Reader);
+        var node = SwarmNodeMessage.Parser.ParseFrom(output.CommandOutput.Payload);
+        Assert.Equal("node-1", node.Id);
+        Assert.NotNull(completed.CommandCompleted);
+    }
+
+    [Fact]
+    public async Task DispatchAsync_ShouldRouteEverySwarmInventoryList()
+    {
+        var fixture = CreateFixture();
+        fixture.SwarmService.Setup(service => service.ListServicesAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success<IReadOnlyList<SwarmServiceResult>>([]));
+        fixture.SwarmService.Setup(service => service.ListTasksAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success<IReadOnlyList<SwarmTaskResult>>([]));
+        fixture.SwarmService.Setup(service => service.ListNetworksAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success<IReadOnlyList<SwarmNetworkResult>>([]));
+        fixture.SwarmService.Setup(service => service.ListSecretsAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success<IReadOnlyList<SwarmSecretResult>>([]));
+        fixture.SwarmService.Setup(service => service.ListConfigsAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success<IReadOnlyList<SwarmConfigResult>>([]));
+        var commands = new (EdgeCommandKind Kind, IMessage Request)[]
+        {
+            (EdgeCommandKind.SwarmServiceList, new ListSwarmServicesRequest()),
+            (EdgeCommandKind.SwarmTaskList, new ListSwarmTasksRequest()),
+            (EdgeCommandKind.SwarmNetworkList, new ListSwarmNetworksRequest()),
+            (EdgeCommandKind.SwarmSecretList, new ListSwarmSecretsRequest()),
+            (EdgeCommandKind.SwarmConfigList, new ListSwarmConfigsRequest())
+        };
+
+        foreach (var (kind, request) in commands)
+        {
+            var outgoing = Channel.CreateUnbounded<AgentEnvelope>();
+            var input = Channel.CreateUnbounded<StreamInput>();
+
+            await fixture.Dispatcher.DispatchAsync(
+                CreateCommand(kind, request),
+                "session-1",
+                outgoing.Writer,
+                input.Reader,
+                CancellationToken.None);
+
+            Assert.NotNull((await ReadEnvelopeAsync(outgoing.Reader)).CommandOutput);
+            Assert.NotNull((await ReadEnvelopeAsync(outgoing.Reader)).CommandCompleted);
+        }
+
+        fixture.SwarmService.Verify(service => service.ListServicesAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Once);
+        fixture.SwarmService.Verify(service => service.ListTasksAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Once);
+        fixture.SwarmService.Verify(service => service.ListNetworksAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Once);
+        fixture.SwarmService.Verify(service => service.ListSecretsAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Once);
+        fixture.SwarmService.Verify(service => service.ListConfigsAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Once);
+        Assert.Null(SwarmSecretMessage.Descriptor.FindFieldByName("data"));
+    }
+
+    [Fact]
+    public async Task DispatchAsync_ShouldRouteBoundedSwarmServiceAndTaskLogs()
+    {
+        var fixture = CreateFixture();
+        fixture.SwarmService
+            .Setup(service => service.GetServiceLogsAsync("service-1", 25, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success(new SwarmLogsResult(["service output"], false)));
+        fixture.SwarmService
+            .Setup(service => service.GetTaskLogsAsync("task-1", 12, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success(new SwarmLogsResult(["task output"], true)));
+
+        var serviceOutgoing = Channel.CreateUnbounded<AgentEnvelope>();
+        await fixture.Dispatcher.DispatchAsync(
+            CreateCommand(
+                EdgeCommandKind.SwarmServiceLogs,
+                new SwarmLogsRequest { ResourceId = "service-1", Tail = 25 }),
+            "session-1",
+            serviceOutgoing.Writer,
+            Channel.CreateUnbounded<StreamInput>().Reader,
+            TestContext.Current.CancellationToken);
+        var serviceResponse = SwarmLogsResponse.Parser.ParseFrom(
+            (await ReadEnvelopeAsync(serviceOutgoing.Reader)).CommandOutput.Payload);
+        Assert.Equal("service output", Assert.Single(serviceResponse.Lines));
+        Assert.NotNull((await ReadEnvelopeAsync(serviceOutgoing.Reader)).CommandCompleted);
+
+        var taskOutgoing = Channel.CreateUnbounded<AgentEnvelope>();
+        await fixture.Dispatcher.DispatchAsync(
+            CreateCommand(
+                EdgeCommandKind.SwarmTaskLogs,
+                new SwarmLogsRequest { ResourceId = "task-1", Tail = 12 }),
+            "session-1",
+            taskOutgoing.Writer,
+            Channel.CreateUnbounded<StreamInput>().Reader,
+            TestContext.Current.CancellationToken);
+        var taskResponse = SwarmLogsResponse.Parser.ParseFrom(
+            (await ReadEnvelopeAsync(taskOutgoing.Reader)).CommandOutput.Payload);
+        Assert.Equal("task output", Assert.Single(taskResponse.Lines));
+        Assert.True(taskResponse.Truncated);
+        Assert.NotNull((await ReadEnvelopeAsync(taskOutgoing.Reader)).CommandCompleted);
+
+        fixture.SwarmService.Verify(
+            service => service.GetServiceLogsAsync("service-1", 25, It.IsAny<CancellationToken>()),
+            Times.Once);
+        fixture.SwarmService.Verify(
+            service => service.GetTaskLogsAsync("task-1", 12, It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
     [Fact]
     public async Task DispatchAsync_ShouldForwardSwarmIdentityForPlatformInfo()
     {
@@ -463,6 +623,43 @@ public sealed class EdgeCommandDispatcherTests
         Assert.NotNull(completed.CommandCompleted);
     }
 
+    [Fact]
+    public async Task DispatchAsync_ShouldStreamSwarmDaemonResourceEvent()
+    {
+        var fixture = CreateFixture();
+        fixture.MonitorEventsService
+            .Setup(value => value.StreamEvents(It.IsAny<CancellationToken>()))
+            .Returns(ReadDaemonEventsAsync(new DaemonResourceResult
+            {
+                Type = Hosting.DockerClient.EventMessageType.Service,
+                Action = "update",
+                ResourceId = "service-1",
+                Scope = Hosting.DockerClient.EventMessageScope.Swarm
+            }));
+        var command = CreateCommand(
+            EdgeCommandKind.PlatformDaemonEventsStream,
+            new Google.Protobuf.WellKnownTypes.Empty());
+        var outgoing = Channel.CreateUnbounded<AgentEnvelope>();
+        var input = Channel.CreateUnbounded<StreamInput>();
+
+        await fixture.Dispatcher.DispatchAsync(
+            command,
+            "session-1",
+            outgoing.Writer,
+            input.Reader,
+            TestContext.Current.CancellationToken);
+
+        var daemonEvent = DaemonEventResponse.Parser.ParseFrom(
+            (await ReadEnvelopeAsync(outgoing.Reader)).CommandOutput.Payload);
+        var completed = await ReadEnvelopeAsync(outgoing.Reader);
+        Assert.Equal(DaemonEventResponse.KindOneofCase.DaemonResourceEventResponse, daemonEvent.KindCase);
+        Assert.Equal(Citadel.Platforms.V1.EventMessageType.Service, daemonEvent.DaemonResourceEventResponse.Type);
+        Assert.Equal("update", daemonEvent.DaemonResourceEventResponse.Action);
+        Assert.Equal("service-1", daemonEvent.DaemonResourceEventResponse.ResourceId);
+        Assert.Equal(DaemonEventScope.SwarmScope, daemonEvent.Scope);
+        Assert.NotNull(completed.CommandCompleted);
+    }
+
     private static EdgeCommand CreateCommand(EdgeCommandKind kind, IMessage message)
         => CreateCommand(kind, message.ToByteString());
 
@@ -502,6 +699,15 @@ public sealed class EdgeCommandDispatcherTests
         await Task.CompletedTask;
     }
 
+    private static async IAsyncEnumerable<DaemonEventResult> ReadDaemonEventsAsync(
+        params DaemonEventResult[] events)
+    {
+        foreach (var daemonEvent in events)
+            yield return daemonEvent;
+
+        await Task.CompletedTask;
+    }
+
     private static DispatcherFixture CreateFixture()
     {
         var platformService = new Mock<IPlatformService>();
@@ -511,6 +717,7 @@ public sealed class EdgeCommandDispatcherTests
         var volumeService = new Mock<IVolumeService>();
         var networkService = new Mock<INetworkService>();
         var stackService = new Mock<IStackService>();
+        var swarmService = new Mock<ISwarmService>();
         var deploymentService = new Mock<IDeploymentService>();
         var dispatcher = new EdgeCommandDispatcher(
             platformService.Object,
@@ -520,6 +727,7 @@ public sealed class EdgeCommandDispatcherTests
             volumeService.Object,
             networkService.Object,
             stackService.Object,
+            swarmService.Object,
             deploymentService.Object,
             NullLogger<EdgeCommandDispatcher>.Instance);
 
@@ -532,6 +740,7 @@ public sealed class EdgeCommandDispatcherTests
             volumeService,
             networkService,
             stackService,
+            swarmService,
             deploymentService);
     }
 
@@ -544,7 +753,29 @@ public sealed class EdgeCommandDispatcherTests
         Mock<IVolumeService> VolumeService,
         Mock<INetworkService> NetworkService,
         Mock<IStackService> StackService,
+        Mock<ISwarmService> SwarmService,
         Mock<IDeploymentService> DeploymentService);
+
+    private static SwarmNodeResult CreateSwarmNode(string id, string hostname) =>
+        new(
+            id,
+            1,
+            hostname,
+            "Manager",
+            true,
+            "Reachable",
+            "Ready",
+            null,
+            "Active",
+            "28.0",
+            "linux",
+            "x86_64",
+            "10.0.0.1",
+            new Dictionary<string, string> { ["zone"] = "west" },
+            1,
+            1,
+            null,
+            null);
 
     private sealed class TestExecSession : IExecSession
     {

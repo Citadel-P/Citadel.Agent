@@ -57,5 +57,6 @@ public static class Configuration
         app.MapGrpcService<ImageGrpcService>();
         app.MapGrpcService<VolumeGrpcService>();
         app.MapGrpcService<StackGrpcService>();
+        app.MapGrpcService<SwarmGrpcService>();
     }
 }

@@ -183,6 +183,7 @@ internal static class ContainerMappers
             DaemonImageResult imageEvent => imageEvent.Map(),
             DaemonVolumeResult volumeEvent => volumeEvent.Map(),
             DaemonNetworkResult networkEvent => networkEvent.Map(),
+            DaemonResourceResult resourceEvent => resourceEvent.Map(),
             _ => throw new NotSupportedException($"Event type {@event.GetType().Name} is not supported")
         };
     }
@@ -191,6 +192,7 @@ internal static class ContainerMappers
     {
         return new DaemonEventResponse
         {
+            Scope = result.Scope.Map(),
             DaemonContainerEventResponse = new DaemonContainerEventResponse
             {
                 Action = result.Action,
@@ -204,6 +206,7 @@ internal static class ContainerMappers
     {
         return new DaemonEventResponse
         {
+            Scope = result.Scope.Map(),
             DaemonImageEventResponse = new DaemonImageEventResponse
             {
                 Action = result.Action,
@@ -217,6 +220,7 @@ internal static class ContainerMappers
     {
         return new DaemonEventResponse
         {
+            Scope = result.Scope.Map(),
             DaemonVolumeEventResponse = new DaemonVolumeEventResponse
             {
                 Action = result.Action,
@@ -230,6 +234,7 @@ internal static class ContainerMappers
     {
         return new DaemonEventResponse
         {
+            Scope = result.Scope.Map(),
             DaemonNetworkEventResponse = new DaemonNetworkEventResponse
             {
                 Action = result.Action,
@@ -238,6 +243,28 @@ internal static class ContainerMappers
             }
         };
     }
+
+    internal static DaemonEventResponse Map(this DaemonResourceResult result) => new()
+    {
+        Scope = result.Scope.Map(),
+        DaemonResourceEventResponse = new DaemonResourceEventResponse
+        {
+            Type = result.Type.Map(),
+            Action = result.Action,
+            ResourceId = result.ResourceId
+        }
+    };
+
+    private static Citadel.Platforms.V1.DaemonEventScope Map(
+        this Hosting.DockerClient.EventMessageScope scope) =>
+        scope switch
+        {
+            Hosting.DockerClient.EventMessageScope.Local =>
+                Citadel.Platforms.V1.DaemonEventScope.LocalScope,
+            Hosting.DockerClient.EventMessageScope.Swarm =>
+                Citadel.Platforms.V1.DaemonEventScope.SwarmScope,
+            _ => Citadel.Platforms.V1.DaemonEventScope.UnknownScope
+        };
 
     private static Citadel.Platforms.V1.EventMessageType Map(this Hosting.DockerClient.EventMessageType type)
     {

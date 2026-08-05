@@ -6,6 +6,7 @@ using Citadel.Images.V1;
 using Citadel.Networks.V1;
 using Citadel.Platforms.V1;
 using Citadel.Stacks.V1;
+using Citadel.Swarm.V1;
 using Citadel.Volumes.V1;
 using Google.Protobuf;
 using Google.Protobuf.WellKnownTypes;
@@ -34,6 +35,7 @@ internal sealed class EdgeCommandDispatcher(
     IVolumeService volumeService,
     INetworkService networkService,
     IStackService stackService,
+    ISwarmService swarmService,
     IDeploymentService deploymentService,
     ILogger<EdgeCommandDispatcher> logger)
 {
@@ -167,6 +169,48 @@ internal sealed class EdgeCommandDispatcher(
                     break;
                 case EdgeCommandKind.DeploymentApply:
                     await HandleDeploymentApplyAsync(command, sessionId, outgoing, cancellationToken);
+                    break;
+                case EdgeCommandKind.SwarmNodeList:
+                    await HandleSwarmNodeListAsync(command, sessionId, outgoing, cancellationToken);
+                    break;
+                case EdgeCommandKind.SwarmNodeInspect:
+                    await HandleSwarmNodeInspectAsync(command, sessionId, outgoing, cancellationToken);
+                    break;
+                case EdgeCommandKind.SwarmServiceList:
+                    await HandleSwarmServiceListAsync(command, sessionId, outgoing, cancellationToken);
+                    break;
+                case EdgeCommandKind.SwarmServiceInspect:
+                    await HandleSwarmServiceInspectAsync(command, sessionId, outgoing, cancellationToken);
+                    break;
+                case EdgeCommandKind.SwarmTaskList:
+                    await HandleSwarmTaskListAsync(command, sessionId, outgoing, cancellationToken);
+                    break;
+                case EdgeCommandKind.SwarmTaskInspect:
+                    await HandleSwarmTaskInspectAsync(command, sessionId, outgoing, cancellationToken);
+                    break;
+                case EdgeCommandKind.SwarmNetworkList:
+                    await HandleSwarmNetworkListAsync(command, sessionId, outgoing, cancellationToken);
+                    break;
+                case EdgeCommandKind.SwarmNetworkInspect:
+                    await HandleSwarmNetworkInspectAsync(command, sessionId, outgoing, cancellationToken);
+                    break;
+                case EdgeCommandKind.SwarmSecretList:
+                    await HandleSwarmSecretListAsync(command, sessionId, outgoing, cancellationToken);
+                    break;
+                case EdgeCommandKind.SwarmSecretInspect:
+                    await HandleSwarmSecretInspectAsync(command, sessionId, outgoing, cancellationToken);
+                    break;
+                case EdgeCommandKind.SwarmConfigList:
+                    await HandleSwarmConfigListAsync(command, sessionId, outgoing, cancellationToken);
+                    break;
+                case EdgeCommandKind.SwarmConfigInspect:
+                    await HandleSwarmConfigInspectAsync(command, sessionId, outgoing, cancellationToken);
+                    break;
+                case EdgeCommandKind.SwarmServiceLogs:
+                    await HandleSwarmServiceLogsAsync(command, sessionId, outgoing, cancellationToken);
+                    break;
+                case EdgeCommandKind.SwarmTaskLogs:
+                    await HandleSwarmTaskLogsAsync(command, sessionId, outgoing, cancellationToken);
                     break;
                 default:
                     await WriteFailedAsync(command, sessionId, outgoing, $"Edge command '{command.Kind}' is not supported.", cancellationToken);
@@ -665,6 +709,94 @@ internal sealed class EdgeCommandDispatcher(
 
         var result = await deploymentService.ApplyDeploymentAsync(deploymentCommand, cancellationToken);
         await WriteResultAsync(command, sessionId, outgoing, result, value => value.Map(), cancellationToken);
+    }
+
+    private async Task HandleSwarmNodeListAsync(
+        EdgeCommand command,
+        string sessionId,
+        ChannelWriter<AgentEnvelope> outgoing,
+        CancellationToken cancellationToken)
+    {
+        var request = ListSwarmNodesRequest.Parser.ParseFrom(command.Payload);
+        var result = await swarmService.ListNodesAsync(
+            request.MaxItems,
+            request.IncludeTaskCounts,
+            cancellationToken);
+        await WriteResultAsync(command, sessionId, outgoing, result, SwarmMappers.Map, cancellationToken);
+    }
+
+    private async Task HandleSwarmNodeInspectAsync(
+        EdgeCommand command,
+        string sessionId,
+        ChannelWriter<AgentEnvelope> outgoing,
+        CancellationToken cancellationToken)
+    {
+        var request = InspectSwarmNodeRequest.Parser.ParseFrom(command.Payload);
+        var result = await swarmService.InspectNodeAsync(request.NodeId, cancellationToken);
+        await WriteResultAsync(command, sessionId, outgoing, result, SwarmMappers.Map, cancellationToken);
+    }
+
+    private async Task HandleSwarmServiceListAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
+    {
+        var request = ListSwarmServicesRequest.Parser.ParseFrom(command.Payload);
+        await WriteResultAsync(command, sessionId, outgoing, await swarmService.ListServicesAsync(request.MaxItems, cancellationToken), SwarmMappers.Map, cancellationToken);
+    }
+    private async Task HandleSwarmServiceInspectAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
+    {
+        var request = InspectSwarmServiceRequest.Parser.ParseFrom(command.Payload);
+        await WriteResultAsync(command, sessionId, outgoing, await swarmService.InspectServiceAsync(request.ServiceId, cancellationToken), SwarmMappers.Map, cancellationToken);
+    }
+    private async Task HandleSwarmTaskListAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
+    {
+        var request = ListSwarmTasksRequest.Parser.ParseFrom(command.Payload);
+        await WriteResultAsync(command, sessionId, outgoing, await swarmService.ListTasksAsync(request.MaxItems, cancellationToken), SwarmMappers.Map, cancellationToken);
+    }
+    private async Task HandleSwarmTaskInspectAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
+    {
+        var request = InspectSwarmTaskRequest.Parser.ParseFrom(command.Payload);
+        await WriteResultAsync(command, sessionId, outgoing, await swarmService.InspectTaskAsync(request.TaskId, cancellationToken), SwarmMappers.Map, cancellationToken);
+    }
+    private async Task HandleSwarmNetworkListAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
+    {
+        var request = ListSwarmNetworksRequest.Parser.ParseFrom(command.Payload);
+        await WriteResultAsync(command, sessionId, outgoing, await swarmService.ListNetworksAsync(request.MaxItems, cancellationToken), SwarmMappers.Map, cancellationToken);
+    }
+    private async Task HandleSwarmNetworkInspectAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
+    {
+        var request = InspectSwarmNetworkRequest.Parser.ParseFrom(command.Payload);
+        await WriteResultAsync(command, sessionId, outgoing, await swarmService.InspectNetworkAsync(request.NetworkId, cancellationToken), SwarmMappers.Map, cancellationToken);
+    }
+    private async Task HandleSwarmSecretListAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
+    {
+        var request = ListSwarmSecretsRequest.Parser.ParseFrom(command.Payload);
+        await WriteResultAsync(command, sessionId, outgoing, await swarmService.ListSecretsAsync(request.MaxItems, cancellationToken), SwarmMappers.Map, cancellationToken);
+    }
+    private async Task HandleSwarmSecretInspectAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
+    {
+        var request = InspectSwarmSecretRequest.Parser.ParseFrom(command.Payload);
+        await WriteResultAsync(command, sessionId, outgoing, await swarmService.InspectSecretAsync(request.SecretId, cancellationToken), SwarmMappers.Map, cancellationToken);
+    }
+    private async Task HandleSwarmConfigListAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
+    {
+        var request = ListSwarmConfigsRequest.Parser.ParseFrom(command.Payload);
+        await WriteResultAsync(command, sessionId, outgoing, await swarmService.ListConfigsAsync(request.MaxItems, cancellationToken), SwarmMappers.Map, cancellationToken);
+    }
+    private async Task HandleSwarmConfigInspectAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
+    {
+        var request = InspectSwarmConfigRequest.Parser.ParseFrom(command.Payload);
+        await WriteResultAsync(command, sessionId, outgoing, await swarmService.InspectConfigAsync(request.ConfigId, cancellationToken), SwarmMappers.Map, cancellationToken);
+    }
+
+    private async Task HandleSwarmServiceLogsAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
+    {
+        var request = SwarmLogsRequest.Parser.ParseFrom(command.Payload);
+        await WriteResultAsync(command, sessionId, outgoing, await swarmService.GetServiceLogsAsync(request.ResourceId, request.Tail, cancellationToken), SwarmMappers.Map, cancellationToken);
+    }
+
+    private async Task HandleSwarmTaskLogsAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
+    {
+        var request = SwarmLogsRequest.Parser.ParseFrom(command.Payload);
+        await WriteResultAsync(command, sessionId, outgoing, await swarmService.GetTaskLogsAsync(request.ResourceId, request.Tail, cancellationToken), SwarmMappers.Map, cancellationToken);
     }
 
     private static async Task WriteResultAsync<T>(
