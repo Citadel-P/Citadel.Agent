@@ -51,7 +51,9 @@ internal static class SwarmMappers
             Id = value.Id, VersionIndex = checked((ulong)value.VersionIndex), Name = value.Name,
             Mode = value.Mode, Image = value.Image, RunningTaskCount = value.RunningTaskCount,
             DesiredTaskCount = value.DesiredTaskCount, UpdateState = value.UpdateState,
-            UpdateMessage = value.UpdateMessage ?? string.Empty
+            UpdateMessage = value.UpdateMessage ?? string.Empty,
+            RuntimeHash = value.RuntimeHash,
+            ForceUpdate = value.ForceUpdate
         };
         message.Ports.Add(value.Ports); message.NetworkIds.Add(value.NetworkIds);
         message.SecretIds.Add(value.SecretIds); message.ConfigIds.Add(value.ConfigIds);
@@ -120,6 +122,85 @@ internal static class SwarmMappers
         response.Lines.Add(value.Lines);
         return response;
     }
+
+    internal static CreateSwarmServiceCommand Map(this CreateManagedSwarmServiceRequest request) =>
+        new(
+            Guid.Parse(request.OperationId),
+            request.DockerName,
+            request.Spec.Map(),
+            request.Labels.ToDictionary(),
+            NullIfEmpty(request.RegistryAuth));
+
+    internal static UpdateSwarmServiceCommand Map(this UpdateManagedSwarmServiceRequest request) =>
+        new(
+            Guid.Parse(request.OperationId),
+            request.ServiceId,
+            checked((long)request.VersionIndex),
+            request.Spec.Map(),
+            request.Labels.ToDictionary(),
+            NullIfEmpty(request.RegistryAuth));
+
+    internal static DeleteSwarmServiceCommand Map(this DeleteManagedSwarmServiceRequest request) =>
+        new(Guid.Parse(request.OperationId), request.ServiceId);
+
+    internal static SwarmServiceMutationResponse Map(this SwarmServiceMutationResult value)
+    {
+        var response = new SwarmServiceMutationResponse
+        {
+            ServiceId = value.ServiceId ?? string.Empty
+        };
+        response.Warnings.Add(value.Warnings);
+        return response;
+    }
+
+    private static SwarmServiceMutationSpec Map(this SwarmServiceMutationSpecMessage value) =>
+        new(
+            value.Image,
+            value.SchedulingMode,
+            value.HasReplicas ? value.Replicas : null,
+            value.Command.ToArray(),
+            value.Arguments.ToArray(),
+            value.Environment.ToArray(),
+            NullIfEmpty(value.User),
+            NullIfEmpty(value.WorkingDirectory),
+            value.HealthCheck is null ? null : new SwarmHealthCheckSpec(
+                value.HealthCheck.Test.ToArray(),
+                value.HealthCheck.HasIntervalNanoseconds ? value.HealthCheck.IntervalNanoseconds : null,
+                value.HealthCheck.HasTimeoutNanoseconds ? value.HealthCheck.TimeoutNanoseconds : null,
+                value.HealthCheck.HasRetries ? value.HealthCheck.Retries : null,
+                value.HealthCheck.HasStartPeriodNanoseconds ? value.HealthCheck.StartPeriodNanoseconds : null),
+            value.HasStopGracePeriodNanoseconds ? value.StopGracePeriodNanoseconds : null,
+            value.Ports.Select(static port => new SwarmPortSpec(
+                port.TargetPort,
+                port.HasPublishedPort ? port.PublishedPort : null,
+                port.Protocol,
+                port.PublishMode)).ToArray(),
+            value.NetworkIds.ToArray(),
+            value.Mounts.Select(static mount => new SwarmMountSpec(
+                mount.Kind, mount.Source, mount.Target, mount.ReadOnly)).ToArray(),
+            value.Secrets.Select(static secret => new SwarmSecretReferenceSpec(
+                secret.Id, secret.Name, secret.TargetName)).ToArray(),
+            value.Configs.Select(static config => new SwarmConfigReferenceSpec(
+                config.Id, config.Name, config.TargetName)).ToArray(),
+            value.Resources is null ? null : new SwarmResourceSpec(
+                value.Resources.HasLimitNanoCpus ? value.Resources.LimitNanoCpus : null,
+                value.Resources.HasLimitMemoryBytes ? value.Resources.LimitMemoryBytes : null,
+                value.Resources.HasReservationNanoCpus ? value.Resources.ReservationNanoCpus : null,
+                value.Resources.HasReservationMemoryBytes ? value.Resources.ReservationMemoryBytes : null),
+            value.PlacementConstraints.ToArray(),
+            value.RestartPolicy is null ? null : new SwarmRestartPolicySpec(
+                value.RestartPolicy.Condition,
+                value.RestartPolicy.HasDelayNanoseconds ? value.RestartPolicy.DelayNanoseconds : null,
+                value.RestartPolicy.HasMaximumAttempts ? value.RestartPolicy.MaximumAttempts : null,
+                value.RestartPolicy.HasWindowNanoseconds ? value.RestartPolicy.WindowNanoseconds : null),
+            value.UpdatePolicy is null ? null : new SwarmUpdatePolicySpec(
+                value.UpdatePolicy.Parallelism,
+                value.UpdatePolicy.HasDelayNanoseconds ? value.UpdatePolicy.DelayNanoseconds : null,
+                value.UpdatePolicy.Order,
+                value.UpdatePolicy.FailureAction),
+            value.ForceUpdate);
+
+    private static string? NullIfEmpty(string value) => string.IsNullOrEmpty(value) ? null : value;
 
     private static TResponse Add<TResponse, TValue>(TResponse response, IReadOnlyList<TValue> values, Action<TResponse, TValue> add)
     {

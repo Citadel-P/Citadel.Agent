@@ -34,6 +34,17 @@ internal sealed class SwarmGrpcService(ISwarmService swarmService)
         GrpcEndpointHandlers.HandleResult(await swarmService.ListServicesAsync(request.MaxItems, context.CancellationToken), SwarmMappers.Map);
     public override async Task<SwarmServiceMessage> InspectService(InspectSwarmServiceRequest request, ServerCallContext context) =>
         GrpcEndpointHandlers.HandleResult(await swarmService.InspectServiceAsync(request.ServiceId, context.CancellationToken), SwarmMappers.Map);
+    public override async Task<SwarmServiceMutationResponse> CreateService(CreateManagedSwarmServiceRequest request, ServerCallContext context) =>
+        GrpcEndpointHandlers.HandleResult(
+            await swarmService.CreateServiceAsync(request.Map(), context.CancellationToken),
+            SwarmMappers.Map);
+    public override async Task<SwarmServiceMutationResponse> UpdateService(UpdateManagedSwarmServiceRequest request, ServerCallContext context) =>
+        GrpcEndpointHandlers.HandleResult(
+            await swarmService.UpdateServiceAsync(request.Map(), context.CancellationToken),
+            SwarmMappers.Map);
+    public override async Task<Empty> DeleteService(DeleteManagedSwarmServiceRequest request, ServerCallContext context) =>
+        GrpcEndpointHandlers.HandleResultForNoContent<object>(
+            await swarmService.DeleteServiceAsync(request.Map(), context.CancellationToken))!;
     public override async Task<SwarmLogsResponse> GetServiceLogs(SwarmLogsRequest request, ServerCallContext context) =>
         GrpcEndpointHandlers.HandleResult(await swarmService.GetServiceLogsAsync(request.ResourceId, request.Tail, context.CancellationToken), SwarmMappers.Map);
     public override async Task<ListSwarmTasksResponse> ListTasks(ListSwarmTasksRequest request, ServerCallContext context) =>

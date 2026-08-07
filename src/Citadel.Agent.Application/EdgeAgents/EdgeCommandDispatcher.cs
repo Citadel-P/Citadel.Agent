@@ -234,6 +234,15 @@ internal sealed class EdgeCommandDispatcher(
                 case EdgeCommandKind.SwarmTaskLogs:
                     await HandleSwarmTaskLogsAsync(command, sessionId, outgoing, cancellationToken);
                     break;
+                case EdgeCommandKind.SwarmServiceCreate:
+                    await HandleSwarmServiceCreateAsync(command, sessionId, outgoing, cancellationToken);
+                    break;
+                case EdgeCommandKind.SwarmServiceUpdate:
+                    await HandleSwarmServiceUpdateAsync(command, sessionId, outgoing, cancellationToken);
+                    break;
+                case EdgeCommandKind.SwarmServiceDelete:
+                    await HandleSwarmServiceDeleteAsync(command, sessionId, outgoing, cancellationToken);
+                    break;
                 default:
                     await WriteFailedAsync(command, sessionId, outgoing, $"Edge command '{command.Kind}' is not supported.", cancellationToken);
                     break;
@@ -767,6 +776,21 @@ internal sealed class EdgeCommandDispatcher(
     {
         var request = InspectSwarmServiceRequest.Parser.ParseFrom(command.Payload);
         await WriteResultAsync(command, sessionId, outgoing, await swarmService.InspectServiceAsync(request.ServiceId, cancellationToken), SwarmMappers.Map, cancellationToken);
+    }
+    private async Task HandleSwarmServiceCreateAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
+    {
+        var request = CreateManagedSwarmServiceRequest.Parser.ParseFrom(command.Payload);
+        await WriteResultAsync(command, sessionId, outgoing, await swarmService.CreateServiceAsync(request.Map(), cancellationToken), SwarmMappers.Map, cancellationToken);
+    }
+    private async Task HandleSwarmServiceUpdateAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
+    {
+        var request = UpdateManagedSwarmServiceRequest.Parser.ParseFrom(command.Payload);
+        await WriteResultAsync(command, sessionId, outgoing, await swarmService.UpdateServiceAsync(request.Map(), cancellationToken), SwarmMappers.Map, cancellationToken);
+    }
+    private async Task HandleSwarmServiceDeleteAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
+    {
+        var request = DeleteManagedSwarmServiceRequest.Parser.ParseFrom(command.Payload);
+        await WriteResultAsync(command, sessionId, outgoing, await swarmService.DeleteServiceAsync(request.Map(), cancellationToken), cancellationToken);
     }
     private async Task HandleSwarmTaskListAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
     {

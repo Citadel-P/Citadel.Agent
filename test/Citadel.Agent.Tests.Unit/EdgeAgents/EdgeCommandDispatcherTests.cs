@@ -88,6 +88,52 @@ public sealed class EdgeCommandDispatcherTests
     }
 
     [Fact]
+    public async Task DispatchAsync_ShouldRouteManagedSwarmServiceUpdateOnce()
+    {
+        var fixture = CreateFixture();
+        var operationId = Guid.CreateVersion7();
+        var request = new UpdateManagedSwarmServiceRequest
+        {
+            OperationId = operationId.ToString("D"),
+            ServiceId = "service-1",
+            VersionIndex = 7,
+            Spec = new SwarmServiceMutationSpecMessage
+            {
+                Image = "nginx@sha256:applied",
+                SchedulingMode = "Replicated",
+                Replicas = 4
+            }
+        };
+        request.Labels["com.citadel.operation-id"] = operationId.ToString("D");
+        var command = CreateCommand(EdgeCommandKind.SwarmServiceUpdate, request);
+        fixture.SwarmService
+            .Setup(service => service.UpdateServiceAsync(
+                It.Is<UpdateSwarmServiceCommand>(value =>
+                    value.OperationId == operationId
+                    && value.ServiceId == "service-1"
+                    && value.VersionIndex == 7
+                    && value.Spec.Replicas == 4),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success(new SwarmServiceMutationResult(null, ["accepted warning"])));
+        var outgoing = Channel.CreateUnbounded<AgentEnvelope>();
+
+        await fixture.Dispatcher.DispatchAsync(
+            command,
+            "session-1",
+            outgoing.Writer,
+            Channel.CreateUnbounded<StreamInput>().Reader,
+            TestContext.Current.CancellationToken);
+
+        var output = await ReadEnvelopeAsync(outgoing.Reader);
+        var completed = await ReadEnvelopeAsync(outgoing.Reader);
+        var response = SwarmServiceMutationResponse.Parser.ParseFrom(output.CommandOutput.Payload);
+        Assert.Equal("accepted warning", Assert.Single(response.Warnings));
+        Assert.NotNull(completed.CommandCompleted);
+        fixture.SwarmService.Verify(service => service.UpdateServiceAsync(
+            It.IsAny<UpdateSwarmServiceCommand>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
     public async Task DispatchAsync_ShouldReturnSwarmConfigData()
     {
         var fixture = CreateFixture();
