@@ -33,6 +33,8 @@ internal static class ContainerMappers
             StackId = GetStackId(container.Labels),
             IsSystem = isSystem,
             SystemRole = isSystem ? GetSystemRole(container.Labels) : null,
+            HasCitadelOwnershipLabels = HasCitadelOwnershipLabels(container.Labels),
+            IsSwarmTask = IsSwarmTask(container.Labels),
             Status = container.Status
             //Labels = container.Labels,
             //Mounts = container.Mounts,
@@ -84,6 +86,8 @@ internal static class ContainerMappers
             StackId = container.StackId?.ToString("D") ?? string.Empty,
             IsSystem = container.IsSystem,
             SystemRole = container.IsSystem ? container.SystemRole ?? string.Empty : string.Empty,
+            HasCitadelOwnershipLabels = container.HasCitadelOwnershipLabels,
+            IsSwarmTask = container.IsSwarmTask,
             Status = container.Status ?? string.Empty,
             ContainerStatMessage = container.ContainerStat?.Map() ?? new ContainerStatMessage()
         };
@@ -103,6 +107,14 @@ internal static class ContainerMappers
         => labels is not null
            && labels.TryGetValue(CitadelSystemLabel, out var value)
            && string.Equals(value, "true", StringComparison.OrdinalIgnoreCase);
+
+    private static bool HasCitadelOwnershipLabels(IDictionary<string, string>? labels)
+        => labels?.Keys.Any(label =>
+            label.StartsWith("com.citadel.", StringComparison.OrdinalIgnoreCase)
+            || label.StartsWith("x-citadel.", StringComparison.OrdinalIgnoreCase)) == true;
+
+    private static bool IsSwarmTask(IDictionary<string, string>? labels)
+        => labels?.ContainsKey("com.docker.swarm.task.id") == true;
 
     private static string? GetSystemRole(IDictionary<string, string>? labels)
         => labels is not null && labels.TryGetValue(CitadelSystemRoleLabel, out var role)

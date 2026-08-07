@@ -33,6 +33,60 @@ public sealed class SwarmMapperTests
     }
 
     [Fact]
+    public void ServiceMapper_ShouldPreserveTheAdoptionDefinitionAndWarnings()
+    {
+        var service = new SwarmServiceResult(
+            "service-1",
+            7,
+            "web",
+            "Replicated",
+            "nginx:latest",
+            2,
+            2,
+            "Completed",
+            null,
+            [],
+            ["network-1"],
+            [],
+            [],
+            new Dictionary<string, string>(),
+            null,
+            null,
+            "runtime-hash",
+            0,
+            new SwarmServiceMutationSpec(
+                "nginx:latest",
+                "Replicated",
+                2,
+                ["nginx"],
+                [],
+                ["APP_ENV=production"],
+                null,
+                null,
+                null,
+                null,
+                [],
+                ["network-1"],
+                [],
+                [],
+                [],
+                null,
+                [],
+                null,
+                null),
+            ["Custom log driver settings are not represented by managed Services."]);
+
+        var message = service.Map();
+
+        Assert.NotNull(message.Definition);
+        Assert.Equal("nginx:latest", message.Definition.Image);
+        Assert.Equal(2, message.Definition.Replicas);
+        Assert.Equal("network-1", Assert.Single(message.Definition.NetworkIds));
+        Assert.Equal("APP_ENV=production", Assert.Single(message.Definition.Environment));
+        Assert.Equal(service.AdoptionWarnings, message.AdoptionWarnings);
+    }
+
+    [Fact]
     public void ManagedServiceUpdateMapper_ShouldPreserveCompleteTypedMutationSpec()
     {
         var operationId = Guid.CreateVersion7();

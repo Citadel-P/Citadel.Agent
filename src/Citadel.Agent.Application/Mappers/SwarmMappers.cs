@@ -57,6 +57,8 @@ internal static class SwarmMappers
         };
         message.Ports.Add(value.Ports); message.NetworkIds.Add(value.NetworkIds);
         message.SecretIds.Add(value.SecretIds); message.ConfigIds.Add(value.ConfigIds);
+        if (value.Definition is not null) message.Definition = value.Definition.Map();
+        message.AdoptionWarnings.Add(value.AdoptionWarnings ?? []);
         AddLabels(message.Labels, value.Labels);
         SetTimestamps(value.CreatedAt, value.UpdatedAt, created => message.CreatedAt = created, updated => message.UpdatedAt = updated);
         return message;
@@ -199,6 +201,98 @@ internal static class SwarmMappers
                 value.UpdatePolicy.Order,
                 value.UpdatePolicy.FailureAction),
             value.ForceUpdate);
+
+    private static SwarmServiceMutationSpecMessage Map(this SwarmServiceMutationSpec value)
+    {
+        var message = new SwarmServiceMutationSpecMessage
+        {
+            Image = value.Image,
+            SchedulingMode = value.SchedulingMode,
+            User = value.User ?? string.Empty,
+            WorkingDirectory = value.WorkingDirectory ?? string.Empty,
+            ForceUpdate = value.ForceUpdate
+        };
+        if (value.Replicas is not null) message.Replicas = value.Replicas.Value;
+        if (value.StopGracePeriodNanoseconds is not null)
+            message.StopGracePeriodNanoseconds = value.StopGracePeriodNanoseconds.Value;
+        message.Command.Add(value.Command);
+        message.Arguments.Add(value.Arguments);
+        message.Environment.Add(value.Environment);
+        message.NetworkIds.Add(value.NetworkIds);
+        message.PlacementConstraints.Add(value.PlacementConstraints);
+
+        if (value.HealthCheck is not null)
+        {
+            message.HealthCheck = new SwarmHealthCheckSpecMessage();
+            message.HealthCheck.Test.Add(value.HealthCheck.Test);
+            if (value.HealthCheck.IntervalNanoseconds is not null)
+                message.HealthCheck.IntervalNanoseconds = value.HealthCheck.IntervalNanoseconds.Value;
+            if (value.HealthCheck.TimeoutNanoseconds is not null)
+                message.HealthCheck.TimeoutNanoseconds = value.HealthCheck.TimeoutNanoseconds.Value;
+            if (value.HealthCheck.Retries is not null) message.HealthCheck.Retries = value.HealthCheck.Retries.Value;
+            if (value.HealthCheck.StartPeriodNanoseconds is not null)
+                message.HealthCheck.StartPeriodNanoseconds = value.HealthCheck.StartPeriodNanoseconds.Value;
+        }
+
+        foreach (var port in value.Ports)
+        {
+            var item = new SwarmPortSpecMessage
+            {
+                TargetPort = port.TargetPort,
+                Protocol = port.Protocol,
+                PublishMode = port.PublishMode
+            };
+            if (port.PublishedPort is not null) item.PublishedPort = port.PublishedPort.Value;
+            message.Ports.Add(item);
+        }
+        message.Mounts.Add(value.Mounts.Select(static mount => new SwarmMountSpecMessage
+        {
+            Kind = mount.Kind, Source = mount.Source, Target = mount.Target, ReadOnly = mount.ReadOnly
+        }));
+        message.Secrets.Add(value.Secrets.Select(static secret => new SwarmSecretReferenceSpecMessage
+        {
+            Id = secret.Id, Name = secret.Name, TargetName = secret.TargetName
+        }));
+        message.Configs.Add(value.Configs.Select(static config => new SwarmConfigReferenceSpecMessage
+        {
+            Id = config.Id, Name = config.Name, TargetName = config.TargetName
+        }));
+
+        if (value.Resources is not null)
+        {
+            message.Resources = new SwarmResourceSpecMessage();
+            if (value.Resources.LimitNanoCpus is not null)
+                message.Resources.LimitNanoCpus = value.Resources.LimitNanoCpus.Value;
+            if (value.Resources.LimitMemoryBytes is not null)
+                message.Resources.LimitMemoryBytes = value.Resources.LimitMemoryBytes.Value;
+            if (value.Resources.ReservationNanoCpus is not null)
+                message.Resources.ReservationNanoCpus = value.Resources.ReservationNanoCpus.Value;
+            if (value.Resources.ReservationMemoryBytes is not null)
+                message.Resources.ReservationMemoryBytes = value.Resources.ReservationMemoryBytes.Value;
+        }
+        if (value.RestartPolicy is not null)
+        {
+            message.RestartPolicy = new SwarmRestartPolicySpecMessage { Condition = value.RestartPolicy.Condition };
+            if (value.RestartPolicy.DelayNanoseconds is not null)
+                message.RestartPolicy.DelayNanoseconds = value.RestartPolicy.DelayNanoseconds.Value;
+            if (value.RestartPolicy.MaximumAttempts is not null)
+                message.RestartPolicy.MaximumAttempts = value.RestartPolicy.MaximumAttempts.Value;
+            if (value.RestartPolicy.WindowNanoseconds is not null)
+                message.RestartPolicy.WindowNanoseconds = value.RestartPolicy.WindowNanoseconds.Value;
+        }
+        if (value.UpdatePolicy is not null)
+        {
+            message.UpdatePolicy = new SwarmUpdatePolicySpecMessage
+            {
+                Parallelism = value.UpdatePolicy.Parallelism,
+                Order = value.UpdatePolicy.Order,
+                FailureAction = value.UpdatePolicy.FailureAction
+            };
+            if (value.UpdatePolicy.DelayNanoseconds is not null)
+                message.UpdatePolicy.DelayNanoseconds = value.UpdatePolicy.DelayNanoseconds.Value;
+        }
+        return message;
+    }
 
     private static string? NullIfEmpty(string value) => string.IsNullOrEmpty(value) ? null : value;
 

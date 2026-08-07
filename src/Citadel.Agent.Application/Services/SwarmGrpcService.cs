@@ -42,6 +42,9 @@ internal sealed class SwarmGrpcService(ISwarmService swarmService)
         GrpcEndpointHandlers.HandleResult(
             await swarmService.UpdateServiceAsync(request.Map(), context.CancellationToken),
             SwarmMappers.Map);
+    public override async Task<Empty> RestartService(RestartSwarmServiceRequest request, ServerCallContext context) =>
+        GrpcEndpointHandlers.HandleResultForNoContent<object>(
+            await swarmService.RestartServiceAsync(request.ServiceId, context.CancellationToken))!;
     public override async Task<Empty> DeleteService(DeleteManagedSwarmServiceRequest request, ServerCallContext context) =>
         GrpcEndpointHandlers.HandleResultForNoContent<object>(
             await swarmService.DeleteServiceAsync(request.Map(), context.CancellationToken))!;

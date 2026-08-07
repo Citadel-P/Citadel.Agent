@@ -44,4 +44,23 @@ public sealed class ContainerMappersTests
         Assert.True(result.IsSystem);
         Assert.Equal("future-role", result.SystemRole);
     }
+
+    [Fact]
+    public void MapContainerSummary_ShouldCopySwarmTaskClassificationToTransport()
+    {
+        var source = new ContainerSummary
+        {
+            Id = "container-id",
+            Names = ["/service.1.task"],
+            Ports = [],
+            Labels = new Dictionary<string, string>
+            {
+                ["com.docker.swarm.task.id"] = "task-id"
+            }
+        };
+
+        var result = source.Map();
+
+        Assert.True(result.IsSwarmTask);
+    }
 }

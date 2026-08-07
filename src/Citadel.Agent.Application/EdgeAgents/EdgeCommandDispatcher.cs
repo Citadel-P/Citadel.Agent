@@ -243,6 +243,9 @@ internal sealed class EdgeCommandDispatcher(
                 case EdgeCommandKind.SwarmServiceDelete:
                     await HandleSwarmServiceDeleteAsync(command, sessionId, outgoing, cancellationToken);
                     break;
+                case EdgeCommandKind.SwarmServiceRestart:
+                    await HandleSwarmServiceRestartAsync(command, sessionId, outgoing, cancellationToken);
+                    break;
                 default:
                     await WriteFailedAsync(command, sessionId, outgoing, $"Edge command '{command.Kind}' is not supported.", cancellationToken);
                     break;
@@ -791,6 +794,11 @@ internal sealed class EdgeCommandDispatcher(
     {
         var request = DeleteManagedSwarmServiceRequest.Parser.ParseFrom(command.Payload);
         await WriteResultAsync(command, sessionId, outgoing, await swarmService.DeleteServiceAsync(request.Map(), cancellationToken), cancellationToken);
+    }
+    private async Task HandleSwarmServiceRestartAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
+    {
+        var request = RestartSwarmServiceRequest.Parser.ParseFrom(command.Payload);
+        await WriteResultAsync(command, sessionId, outgoing, await swarmService.RestartServiceAsync(request.ServiceId, cancellationToken), cancellationToken);
     }
     private async Task HandleSwarmTaskListAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
     {
