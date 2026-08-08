@@ -53,6 +53,9 @@ public sealed class ContainerMappersTests
             Id = "container-id",
             Names = ["/service.1.task"],
             Ports = [],
+            Image = "image-1",
+            ImageID = "random-sha1",
+            Status = "running",
             Labels = new Dictionary<string, string>
             {
                 ["com.docker.swarm.task.id"] = "task-id"
