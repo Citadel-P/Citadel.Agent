@@ -88,6 +88,40 @@ public sealed class EdgeCommandDispatcherTests
     }
 
     [Fact]
+    public async Task DispatchAsync_ShouldUpdateSwarmNode()
+    {
+        var fixture = CreateFixture();
+        var request = new UpdateSwarmNodeRequest
+        {
+            NodeId = "node-1",
+            VersionIndex = 8,
+            Availability = "Drain",
+            Labels = { ["zone"] = "maintenance" }
+        };
+        fixture.SwarmService
+            .Setup(service => service.UpdateNodeAsync(
+                It.Is<UpdateSwarmNodeCommand>(command =>
+                    command.NodeId == "node-1"
+                    && command.VersionIndex == 8
+                    && command.Availability == "Drain"
+                    && command.Labels["zone"] == "maintenance"),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success());
+        var outgoing = Channel.CreateUnbounded<AgentEnvelope>();
+
+        await fixture.Dispatcher.DispatchAsync(
+            CreateCommand(EdgeCommandKind.SwarmNodeUpdate, request),
+            "session-1",
+            outgoing.Writer,
+            Channel.CreateUnbounded<StreamInput>().Reader,
+            TestContext.Current.CancellationToken);
+
+        Assert.NotNull((await ReadEnvelopeAsync(outgoing.Reader)).CommandCompleted);
+        fixture.SwarmService.Verify(service => service.UpdateNodeAsync(
+            It.IsAny<UpdateSwarmNodeCommand>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
     public async Task DispatchAsync_ShouldRouteManagedSwarmServiceUpdateOnce()
     {
         var fixture = CreateFixture();

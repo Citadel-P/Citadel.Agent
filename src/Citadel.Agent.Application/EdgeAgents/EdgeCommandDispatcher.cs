@@ -177,6 +177,9 @@ internal sealed class EdgeCommandDispatcher(
                 case EdgeCommandKind.SwarmNodeInspect:
                     await HandleSwarmNodeInspectAsync(command, sessionId, outgoing, cancellationToken);
                     break;
+                case EdgeCommandKind.SwarmNodeUpdate:
+                    await HandleSwarmNodeUpdateAsync(command, sessionId, outgoing, cancellationToken);
+                    break;
                 case EdgeCommandKind.SwarmServiceList:
                     await HandleSwarmServiceListAsync(command, sessionId, outgoing, cancellationToken);
                     break;
@@ -768,6 +771,23 @@ internal sealed class EdgeCommandDispatcher(
         var request = InspectSwarmNodeRequest.Parser.ParseFrom(command.Payload);
         var result = await swarmService.InspectNodeAsync(request.NodeId, cancellationToken);
         await WriteResultAsync(command, sessionId, outgoing, result, SwarmMappers.Map, cancellationToken);
+    }
+
+    private async Task HandleSwarmNodeUpdateAsync(
+        EdgeCommand command,
+        string sessionId,
+        ChannelWriter<AgentEnvelope> outgoing,
+        CancellationToken cancellationToken)
+    {
+        var request = UpdateSwarmNodeRequest.Parser.ParseFrom(command.Payload);
+        var result = await swarmService.UpdateNodeAsync(
+            new UpdateSwarmNodeCommand(
+                request.NodeId,
+                checked((long)request.VersionIndex),
+                request.Availability,
+                request.Labels.ToDictionary()),
+            cancellationToken);
+        await WriteResultAsync(command, sessionId, outgoing, result, cancellationToken);
     }
 
     private async Task HandleSwarmServiceListAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)

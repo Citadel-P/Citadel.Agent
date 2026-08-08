@@ -30,6 +30,18 @@ internal sealed class SwarmGrpcService(ISwarmService swarmService)
         return GrpcEndpointHandlers.HandleResult(result, SwarmMappers.Map);
     }
 
+    public override async Task<Empty> UpdateNode(
+        UpdateSwarmNodeRequest request,
+        ServerCallContext context) =>
+        GrpcEndpointHandlers.HandleResultForNoContent<object>(
+            await swarmService.UpdateNodeAsync(
+                new HostingSwarm.UpdateSwarmNodeCommand(
+                    request.NodeId,
+                    checked((long)request.VersionIndex),
+                    request.Availability,
+                    request.Labels.ToDictionary()),
+                context.CancellationToken))!;
+
     public override async Task<ListSwarmServicesResponse> ListServices(ListSwarmServicesRequest request, ServerCallContext context) =>
         GrpcEndpointHandlers.HandleResult(await swarmService.ListServicesAsync(request.MaxItems, context.CancellationToken), SwarmMappers.Map);
     public override async Task<SwarmServiceMessage> InspectService(InspectSwarmServiceRequest request, ServerCallContext context) =>
