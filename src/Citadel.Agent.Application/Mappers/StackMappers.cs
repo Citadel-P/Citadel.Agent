@@ -28,7 +28,36 @@ internal static class StackMappers
             LabelsOverrideFilePath: request.HasLabelsOverrideFilePath ? request.LabelsOverrideFilePath : null,
             GeneratedFilesDirectory: request.HasGeneratedFilesDirectory ? request.GeneratedFilesDirectory : null,
             SecretFiles: request.SecretFiles.Count == 0 ? null : request.SecretFiles.Select(Map).ToArray(),
-            SecretTargetServiceNames: request.SecretTargetServiceNames.Count == 0 ? null : request.SecretTargetServiceNames.ToArray());
+            SecretTargetServiceNames: request.SecretTargetServiceNames.Count == 0 ? null : request.SecretTargetServiceNames.ToArray(),
+            OrchestrationMode: request.OrchestrationMode == Citadel.Stacks.V1.StackOrchestrationMode.DockerSwarm
+                ? Hosting.DockerClient.Models.Stacks.StackOrchestrationMode.DockerSwarm
+                : Hosting.DockerClient.Models.Stacks.StackOrchestrationMode.DockerCompose,
+            SourceFiles: request.SourceFiles.Count == 0
+                ? null
+                : request.SourceFiles.Select(file => new Hosting.DockerClient.Models.Stacks.StackSourceFile(
+                    file.RelativePath,
+                    file.Content.ToByteArray())).ToArray(),
+            RetainedSwarmSecrets: request.RetainedSwarmSecrets.Count == 0
+                ? null
+                : request.RetainedSwarmSecrets.Select(secret =>
+                    new Hosting.DockerClient.Models.Stacks.StackRetainedSwarmSecret(
+                        secret.ComposeResourceName,
+                        secret.DockerResourceName,
+                        secret.Mounts.Select(static mount =>
+                            new Hosting.DockerClient.Models.Stacks.StackRetainedSwarmSecretMount(
+                                mount.ServiceName,
+                                mount.TargetName)).ToArray())).ToArray(),
+            RetainedSwarmConfigs: request.RetainedSwarmConfigs.Count == 0
+                ? null
+                : request.RetainedSwarmConfigs.Select(config =>
+                    new Hosting.DockerClient.Models.Stacks.StackRetainedSwarmConfig(
+                        config.ComposeResourceName,
+                        config.DockerResourceName,
+                        config.Mounts.Select(static mount =>
+                            new Hosting.DockerClient.Models.Stacks.StackRetainedSwarmConfigMount(
+                                mount.ServiceName,
+                                mount.TargetName)).ToArray())).ToArray(),
+            ConvertComposeProjectToSwarm: request.ConvertComposeProjectToSwarm);
 
     internal static StackApplyResponse Map(this Hosting.DockerClient.Models.Stacks.StackApplyResult result)
     {
