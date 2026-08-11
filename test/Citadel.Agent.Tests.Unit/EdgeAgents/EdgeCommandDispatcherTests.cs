@@ -33,14 +33,9 @@ public sealed class EdgeCommandDispatcherTests
             EdgeCommandKind.SwarmNodeList,
             EdgeCommandKind.StackApplyStream,
             EdgeCommandKind.DeploymentApply,
-            EdgeCommandKind.ContainerCreate,
-            EdgeCommandKind.ContainerExecBinary,
-            EdgeCommandKind.ImageList,
             EdgeCommandKind.ImageBuildStream,
             EdgeCommandKind.ImagePullStream,
-            EdgeCommandKind.VolumeList,
             EdgeCommandKind.VolumeDelete,
-            EdgeCommandKind.NetworkList,
             EdgeCommandKind.NetworkDelete
         };
 
@@ -65,6 +60,158 @@ public sealed class EdgeCommandDispatcherTests
         fixture.ImageService.VerifyNoOtherCalls();
         fixture.VolumeService.VerifyNoOtherCalls();
         fixture.NetworkService.VerifyNoOtherCalls();
+    }
+
+    [Theory]
+    [InlineData(EdgeCommandKind.ContainerCreate)]
+    [InlineData(EdgeCommandKind.ContainerExecBinary)]
+    public async Task DispatchAsync_SwarmNodeProfile_ShouldRejectUnscopedHelperCommands(
+        EdgeCommandKind kind)
+    {
+        var fixture = CreateFixture("swarm-node");
+        var outgoing = Channel.CreateUnbounded<AgentEnvelope>();
+
+        await fixture.Dispatcher.DispatchAsync(
+            CreateCommand(kind, new Google.Protobuf.WellKnownTypes.Empty()),
+            "session-1",
+            outgoing.Writer,
+            Channel.CreateUnbounded<StreamInput>().Reader,
+            TestContext.Current.CancellationToken);
+
+        Assert.NotNull((await ReadEnvelopeAsync(outgoing.Reader)).CommandFailed);
+        fixture.ContainerService.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task DispatchAsync_SwarmNodeProfile_ShouldCreateOnlyConstrainedVolumeHelper()
+    {
+        var fixture = CreateFixture("swarm-node");
+        var request = new CreateContainerRequest
+        {
+            ImageId = "citadel-agent:1.0",
+            Name = "citadel-volume-helper-test",
+            WorkingDir = "/app",
+            User = "0",
+            MemoryLimit = 128L * 1024 * 1024,
+            MemorySwap = 128L * 1024 * 1024,
+            PidsLimit = 64,
+            Privileged = false,
+            ReadonlyRootfs = true,
+            NetworkMode = "none",
+            Labels =
+            {
+                ["citadel.volume-browser"] = "true",
+                ["citadel.volume-name"] = "data"
+            },
+            EntryPoint = { "/app/Citadel.Agent.VolumeHelper" },
+            Command = { "volume-helper", "idle" },
+            CapAdd = { "DAC_READ_SEARCH" },
+            CapDrop = { "ALL" },
+            SecurityOpt = { "no-new-privileges" },
+            Mounts =
+            {
+                new Citadel.SharedModels.V1.Mount
+                {
+                    Target = "/data",
+                    Source = "data",
+                    Type = "volume",
+                    ReadOnly = true
+                }
+            }
+        };
+        fixture.ContainerService
+            .Setup(service => service.CreateAsync(
+                It.Is<CreateContainersCommand>(value =>
+                    value.Name == request.Name
+                    && value.Mounts != null
+                    && value.Mounts.Single().Source == "data"),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success("helper-id"));
+        var outgoing = Channel.CreateUnbounded<AgentEnvelope>();
+
+        await fixture.Dispatcher.DispatchAsync(
+            CreateCommand(EdgeCommandKind.ContainerCreate, request),
+            "session-1",
+            outgoing.Writer,
+            Channel.CreateUnbounded<StreamInput>().Reader,
+            TestContext.Current.CancellationToken);
+
+        var output = CreateContainerResponse.Parser.ParseFrom(
+            (await ReadEnvelopeAsync(outgoing.Reader)).CommandOutput.Payload);
+        Assert.Equal("helper-id", output.ContainerId);
+        Assert.NotNull((await ReadEnvelopeAsync(outgoing.Reader)).CommandCompleted);
+        fixture.ContainerService.Verify(
+            service => service.CreateAsync(It.IsAny<CreateContainersCommand>(), It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task DispatchAsync_SwarmNodeProfile_ShouldExecOnlyConstrainedVolumeHelperCommand()
+    {
+        var fixture = CreateFixture("swarm-node");
+        fixture.ContainerService
+            .Setup(service => service.InspectAsync("helper-1", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success(new ContainerInspectResponse
+            {
+                Config = new Hosting.DockerClient.ContainerConfig
+                {
+                    Labels = new Dictionary<string, string>
+                    {
+                        ["citadel.volume-browser"] = "true"
+                    }
+                }
+            }));
+        fixture.ContainerService
+            .Setup(service => service.ExecBinaryAsync(
+                It.Is<BinaryExecCommand>(request =>
+                    request.ContainerId == "helper-1"
+                    && request.Command.SequenceEqual(new[]
+                    {
+                        "/app/Citadel.Agent.VolumeHelper",
+                        "volume-helper",
+                        "inspect",
+                        "--root",
+                        "/data",
+                        "--path",
+                        "/"
+                    })),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success(new BinaryExecSession
+            {
+                Output = ReadBinaryChunksAsync(),
+                GetExitCodeAsync = _ => Task.FromResult<int?>(0),
+                CleanupAsync = () => ValueTask.CompletedTask
+            }));
+        var request = new ExecBinaryRequest
+        {
+            ContainerId = "helper-1",
+            Cmd =
+            {
+                "/app/Citadel.Agent.VolumeHelper",
+                "volume-helper",
+                "inspect",
+                "--root",
+                "/data",
+                "--path",
+                "/"
+            },
+            AttachStdout = true,
+            AttachStderr = true
+        };
+        var outgoing = Channel.CreateUnbounded<AgentEnvelope>();
+
+        await fixture.Dispatcher.DispatchAsync(
+            CreateCommand(EdgeCommandKind.ContainerExecBinary, request),
+            "session-1",
+            outgoing.Writer,
+            Channel.CreateUnbounded<StreamInput>().Reader,
+            TestContext.Current.CancellationToken);
+
+        Assert.NotNull((await ReadEnvelopeAsync(outgoing.Reader)).CommandOutput);
+        Assert.NotNull((await ReadEnvelopeAsync(outgoing.Reader)).CommandOutput);
+        Assert.NotNull((await ReadEnvelopeAsync(outgoing.Reader)).CommandOutput);
+        Assert.NotNull((await ReadEnvelopeAsync(outgoing.Reader)).CommandCompleted);
+        fixture.ContainerService.VerifyAll();
     }
 
     [Fact]

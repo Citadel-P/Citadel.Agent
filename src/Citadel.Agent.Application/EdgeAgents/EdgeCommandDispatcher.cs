@@ -300,7 +300,15 @@ internal sealed class EdgeCommandDispatcher(
             EdgeCommandKind.ContainerDelete or
             EdgeCommandKind.ContainerStatsStream or
             EdgeCommandKind.ContainersStatsStream or
-            EdgeCommandKind.ContainerExec;
+            EdgeCommandKind.ContainerExec or
+            EdgeCommandKind.ContainerCreate or
+            EdgeCommandKind.ContainerExecBinary or
+            EdgeCommandKind.ImageList or
+            EdgeCommandKind.ImageInspect or
+            EdgeCommandKind.VolumeList or
+            EdgeCommandKind.VolumeInspect or
+            EdgeCommandKind.NetworkList or
+            EdgeCommandKind.NetworkInspect;
 
     private async Task HandlePlatformCheckHealthAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
     {
@@ -389,6 +397,17 @@ internal sealed class EdgeCommandDispatcher(
     private async Task HandleContainerCreateAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
     {
         var request = CreateContainerRequest.Parser.ParseFrom(command.Payload);
+        if (options.IsSwarmNodeProfile && !IsAllowedVolumeHelper(request))
+        {
+            await WriteFailedAsync(
+                command,
+                sessionId,
+                outgoing,
+                "Only a constrained Citadel volume helper can be created by the swarm-node Agent profile.",
+                cancellationToken);
+            return;
+        }
+
         Dictionary<string, EndpointSettings>? networks = [];
         foreach (var (key, value) in request.Networks ?? [])
         {
@@ -518,6 +537,25 @@ internal sealed class EdgeCommandDispatcher(
             return;
         }
 
+        if (options.IsSwarmNodeProfile)
+        {
+            var inspection = await containerService.InspectAsync(request.ContainerId, cancellationToken);
+            if (!inspection.IsSuccess(out var container)
+                || container.Config?.Labels is null
+                || !container.Config.Labels.TryGetValue("citadel.volume-browser", out var owned)
+                || !string.Equals(owned, "true", StringComparison.OrdinalIgnoreCase)
+                || !IsAllowedVolumeHelperExec(request))
+            {
+                await WriteFailedAsync(
+                    command,
+                    sessionId,
+                    outgoing,
+                    "Binary exec is restricted to Citadel volume helper containers on the swarm-node Agent profile.",
+                    cancellationToken);
+                return;
+            }
+        }
+
         var result = await containerService.ExecBinaryAsync(
             new BinaryExecCommand(
                 request.ContainerId,
@@ -571,6 +609,76 @@ internal sealed class EdgeCommandDispatcher(
         }
 
         await WriteCompletedAsync(command, sessionId, outgoing, CancellationToken.None);
+    }
+
+    private static bool IsAllowedVolumeHelper(CreateContainerRequest request)
+    {
+        if (!request.Labels.TryGetValue("citadel.volume-browser", out var browserLabel)
+            || !string.Equals(browserLabel, "true", StringComparison.OrdinalIgnoreCase)
+            || string.IsNullOrWhiteSpace(request.Name)
+            || !request.Name.StartsWith("citadel-volume-helper-", StringComparison.Ordinal)
+            || request.Privileged == true
+            || request.ReadonlyRootfs != true
+            || !string.Equals(request.User, "0", StringComparison.Ordinal)
+            || !string.Equals(request.NetworkMode, "none", StringComparison.Ordinal)
+            || request.EnvVars.Count != 0
+            || request.Ports.Count != 0
+            || request.Volumes.Count != 0
+            || request.Networks.Count != 0
+            || request.Mounts.Count != 1
+            || request.EntryPoint.Count != 1
+            || !string.Equals(request.EntryPoint[0], "/app/Citadel.Agent.VolumeHelper", StringComparison.Ordinal)
+            || request.Command.Count != 2
+            || !string.Equals(request.Command[0], "volume-helper", StringComparison.Ordinal)
+            || !string.Equals(request.Command[1], "idle", StringComparison.Ordinal)
+            || request.CapAdd.Count != 1
+            || !string.Equals(request.CapAdd[0], "DAC_READ_SEARCH", StringComparison.Ordinal)
+            || request.CapDrop.Count != 1
+            || !string.Equals(request.CapDrop[0], "ALL", StringComparison.Ordinal)
+            || request.SecurityOpt.Count != 1
+            || !string.Equals(request.SecurityOpt[0], "no-new-privileges", StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        var mounts = request.Mounts.Select(static mount => mount.MapToCreateMount()).ToArray();
+        var data = mounts.SingleOrDefault(static mount => string.Equals(mount.Target, "/data", StringComparison.Ordinal));
+        if (data is null
+            || data.Type != ContainerMountType.Volume
+            || !data.ReadOnly
+            || string.IsNullOrWhiteSpace(data.Source))
+        {
+            return false;
+        }
+
+        return true;
+    }
+
+    private static bool IsAllowedVolumeHelperExec(ExecBinaryRequest request)
+    {
+        if (request.Env.Count != 0
+            || request.Tty == true
+            || request.Cmd.Count < 7
+            || !string.Equals(request.Cmd[0], "/app/Citadel.Agent.VolumeHelper", StringComparison.Ordinal)
+            || !string.Equals(request.Cmd[1], "volume-helper", StringComparison.Ordinal)
+            || !string.Equals(request.Cmd[3], "--root", StringComparison.Ordinal)
+            || !string.Equals(request.Cmd[4], "/data", StringComparison.Ordinal)
+            || !string.Equals(request.Cmd[5], "--path", StringComparison.Ordinal)
+            || string.IsNullOrWhiteSpace(request.Cmd[6]))
+        {
+            return false;
+        }
+
+        return request.Cmd[2] switch
+        {
+            "inspect" or "stream-directory" or "stream-file" => request.Cmd.Count == 7,
+            "list" => request.Cmd.Count == 11
+                      && string.Equals(request.Cmd[7], "--max-entries", StringComparison.Ordinal)
+                      && string.Equals(request.Cmd[8], "1000", StringComparison.Ordinal)
+                      && string.Equals(request.Cmd[9], "--max-payload-bytes", StringComparison.Ordinal)
+                      && string.Equals(request.Cmd[10], "1048576", StringComparison.Ordinal),
+            _ => false
+        };
     }
 
     private async Task HandleImageGetAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)

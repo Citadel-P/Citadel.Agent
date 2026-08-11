@@ -21,9 +21,14 @@ public sealed class EdgeAgentCapabilitiesTests
         Assert.Contains("containers.exec", commands);
         Assert.DoesNotContain("containers.create", commands);
         Assert.DoesNotContain("containers.execBinary", commands);
-        Assert.DoesNotContain("images.list", commands);
-        Assert.DoesNotContain("volumes.list", commands);
-        Assert.DoesNotContain("networks.list", commands);
+        Assert.Contains("containers.createHelper", commands);
+        Assert.Contains("containers.execBinaryHelper", commands);
+        Assert.Contains("images.list", commands);
+        Assert.Contains("images.inspect", commands);
+        Assert.Contains("volumes.list", commands);
+        Assert.Contains("volumes.inspect", commands);
+        Assert.Contains("networks.list", commands);
+        Assert.Contains("networks.inspect", commands);
         Assert.DoesNotContain(commands, static command => command?.StartsWith("swarm.", StringComparison.Ordinal) == true);
     }
 
