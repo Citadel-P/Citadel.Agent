@@ -12,8 +12,17 @@ internal sealed class EdgeAgentIdentityStore(EdgeAgentOptions options)
             return null;
         }
 
-        var json = File.ReadAllText(options.IdentityPath);
-        return JsonSerializer.Deserialize(json, EdgeAgentJsonContext.Default.EdgeAgentIdentity);
+        try
+        {
+            var json = File.ReadAllText(options.IdentityPath);
+            return JsonSerializer.Deserialize(json, EdgeAgentJsonContext.Default.EdgeAgentIdentity)
+                   ?? throw new JsonException("Edge Agent identity file was empty.");
+        }
+        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
+        {
+            var quarantinePath = Quarantine(options.IdentityPath);
+            throw new InvalidDataException($"The persisted Edge Agent identity is corrupt and was quarantined at '{quarantinePath}'.", ex);
+        }
     }
 
     public void Save(EdgeAgentIdentity identity)
@@ -25,7 +34,17 @@ internal sealed class EdgeAgentIdentityStore(EdgeAgentOptions options)
         }
 
         var json = JsonSerializer.Serialize(identity, EdgeAgentJsonContext.Default.EdgeAgentIdentity);
-        File.WriteAllText(options.IdentityPath, json);
+        var temporaryPath = options.IdentityPath + ".tmp-" + Guid.NewGuid().ToString("N");
+        try
+        {
+            File.WriteAllText(temporaryPath, json);
+            File.Move(temporaryPath, options.IdentityPath, overwrite: true);
+        }
+        finally
+        {
+            if (File.Exists(temporaryPath))
+                File.Delete(temporaryPath);
+        }
     }
 
     public void Delete()
@@ -34,6 +53,13 @@ internal sealed class EdgeAgentIdentityStore(EdgeAgentOptions options)
         {
             File.Delete(options.IdentityPath);
         }
+    }
+
+    private static string Quarantine(string path)
+    {
+        var quarantinePath = path + ".corrupt-" + DateTime.UtcNow.ToString("yyyyMMddHHmmssfff");
+        File.Move(path, quarantinePath, overwrite: false);
+        return quarantinePath;
     }
 }
 

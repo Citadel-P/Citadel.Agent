@@ -25,6 +25,49 @@ namespace Tests.Unit.EdgeAgents;
 public sealed class EdgeCommandDispatcherTests
 {
     [Fact]
+    public async Task DispatchAsync_SwarmNodeProfile_ShouldRejectManagerAndUndeliveredMutationCommands()
+    {
+        var fixture = CreateFixture("swarm-node");
+        var deniedKinds = new[]
+        {
+            EdgeCommandKind.SwarmNodeList,
+            EdgeCommandKind.StackApplyStream,
+            EdgeCommandKind.DeploymentApply,
+            EdgeCommandKind.ContainerCreate,
+            EdgeCommandKind.ContainerExecBinary,
+            EdgeCommandKind.ImageList,
+            EdgeCommandKind.ImageBuildStream,
+            EdgeCommandKind.ImagePullStream,
+            EdgeCommandKind.VolumeList,
+            EdgeCommandKind.VolumeDelete,
+            EdgeCommandKind.NetworkList,
+            EdgeCommandKind.NetworkDelete
+        };
+
+        foreach (var kind in deniedKinds)
+        {
+            var outgoing = Channel.CreateUnbounded<AgentEnvelope>();
+            await fixture.Dispatcher.DispatchAsync(
+                CreateCommand(kind, new Google.Protobuf.WellKnownTypes.Empty()),
+                "session-1",
+                outgoing.Writer,
+                Channel.CreateUnbounded<StreamInput>().Reader,
+                TestContext.Current.CancellationToken);
+
+            var response = await ReadEnvelopeAsync(outgoing.Reader);
+            Assert.NotNull(response.CommandFailed);
+            Assert.Contains("not allowed", response.CommandFailed.Message, StringComparison.OrdinalIgnoreCase);
+        }
+
+        fixture.SwarmService.VerifyNoOtherCalls();
+        fixture.StackService.VerifyNoOtherCalls();
+        fixture.DeploymentService.VerifyNoOtherCalls();
+        fixture.ImageService.VerifyNoOtherCalls();
+        fixture.VolumeService.VerifyNoOtherCalls();
+        fixture.NetworkService.VerifyNoOtherCalls();
+    }
+
+    [Fact]
     public async Task DispatchAsync_ShouldListSwarmNodes()
     {
         var fixture = CreateFixture();
@@ -249,7 +292,7 @@ public sealed class EdgeCommandDispatcherTests
         var fixture = CreateFixture();
         fixture.SwarmService.Setup(service => service.CreateSecretAsync(
                 It.IsAny<CreateSwarmSecretCommand>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result.Success());
+            .ReturnsAsync(new SwarmResourceCreateResult("secret-1"));
         fixture.SwarmService.Setup(service => service.UpdateSecretLabelsAsync(
                 It.IsAny<UpdateSwarmSecretLabelsCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success());
@@ -258,7 +301,7 @@ public sealed class EdgeCommandDispatcherTests
             .ReturnsAsync(Result.Success());
         fixture.SwarmService.Setup(service => service.CreateConfigAsync(
                 It.IsAny<CreateSwarmConfigCommand>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result.Success());
+            .ReturnsAsync(new SwarmResourceCreateResult("config-1"));
         fixture.SwarmService.Setup(service => service.UpdateConfigLabelsAsync(
                 It.IsAny<UpdateSwarmConfigLabelsCommand>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success());
@@ -305,7 +348,12 @@ public sealed class EdgeCommandDispatcherTests
                 Channel.CreateUnbounded<StreamInput>().Reader,
                 TestContext.Current.CancellationToken);
 
-            Assert.NotNull((await ReadEnvelopeAsync(outgoing.Reader)).CommandCompleted);
+            var response = await ReadEnvelopeAsync(outgoing.Reader);
+            if (response.CommandOutput is not null)
+                response = await ReadEnvelopeAsync(outgoing.Reader);
+            Assert.True(
+                response.CommandCompleted is not null,
+                response.CommandFailed?.Message ?? $"{kind} returned no completion envelope.");
         }
 
         fixture.SwarmService.Verify(service => service.CreateSecretAsync(
@@ -907,7 +955,7 @@ public sealed class EdgeCommandDispatcherTests
         await Task.CompletedTask;
     }
 
-    private static DispatcherFixture CreateFixture()
+    private static DispatcherFixture CreateFixture(string profile = "edge-agent")
     {
         var platformService = new Mock<IPlatformService>();
         var monitorEventsService = new Mock<IMonitorEventsService>();
@@ -928,6 +976,13 @@ public sealed class EdgeCommandDispatcherTests
             stackService.Object,
             swarmService.Object,
             deploymentService.Object,
+            new EdgeAgentOptions(
+                "https://core.example.test",
+                "token",
+                "agent.key",
+                "agent.identity.json",
+                profile,
+                null),
             NullLogger<EdgeCommandDispatcher>.Instance);
 
         return new DispatcherFixture(

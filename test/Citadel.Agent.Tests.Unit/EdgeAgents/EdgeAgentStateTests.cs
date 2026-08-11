@@ -232,6 +232,81 @@ public sealed class EdgeAgentStateTests : IDisposable
         Assert.True(File.Exists(options.IdentityPath));
     }
 
+    [Fact]
+    public void EnrollmentState_ShouldKeepSwarmNodeIdentityAndKey_WhenBootstrapRotates()
+    {
+        var bootstrapPath = Path.Combine(tempDirectory, "bootstrap-token");
+        Directory.CreateDirectory(tempDirectory);
+        File.WriteAllText(bootstrapPath, "bootstrap-1");
+        var options = CreateOptions() with
+        {
+            Profile = "swarm-node",
+            EnrollmentToken = null,
+            BootstrapFilePath = bootstrapPath,
+            PlatformId = Guid.CreateVersion7().ToString("D"),
+            ServiceId = "service-1",
+            TaskId = "task-1",
+            InjectedNodeId = "node-1",
+            InjectedNodeHostname = "worker-1"
+        };
+        var identityStore = new EdgeAgentIdentityStore(options);
+
+        byte[] originalPublicKey;
+        using (var keyStore = new EdgeAgentKeyStore(options))
+        {
+            originalPublicKey = keyStore.PublicKey;
+            var state = new EdgeAgentEnrollmentState(
+                options,
+                keyStore,
+                identityStore,
+                NullLogger<EdgeAgentEnrollmentState>.Instance);
+            var platformId = Guid.Parse(options.PlatformId);
+            state.SaveIdentity(platformId, "Platform", platformId, Guid.CreateVersion7(), keyStore.Fingerprint);
+        }
+
+        File.WriteAllText(bootstrapPath, "bootstrap-2");
+
+        using var rotatedKeyStore = new EdgeAgentKeyStore(options);
+        var rotatedState = new EdgeAgentEnrollmentState(
+            options,
+            rotatedKeyStore,
+            identityStore,
+            NullLogger<EdgeAgentEnrollmentState>.Instance);
+
+        Assert.NotNull(rotatedState.LoadIdentity());
+        Assert.Equal(originalPublicKey, rotatedKeyStore.PublicKey);
+        Assert.True(File.Exists(options.IdentityPath));
+        Assert.True(File.Exists(options.KeyPath));
+    }
+
+    [Fact]
+    public void IdentityStore_ShouldQuarantineCorruptIdentity()
+    {
+        var options = CreateOptions();
+        Directory.CreateDirectory(tempDirectory);
+        File.WriteAllText(options.IdentityPath, "not-json");
+
+        var store = new EdgeAgentIdentityStore(options);
+
+        Assert.Throws<InvalidDataException>(store.Load);
+        Assert.False(File.Exists(options.IdentityPath));
+        Assert.Single(Directory.GetFiles(tempDirectory, "edge-agent.identity.json.corrupt-*"));
+    }
+
+    [Fact]
+    public void KeyStore_ShouldQuarantineCorruptKey()
+    {
+        var options = CreateOptions();
+        Directory.CreateDirectory(tempDirectory);
+        File.WriteAllBytes(options.KeyPath, [1, 2, 3]);
+
+        using var keyStore = new EdgeAgentKeyStore(options);
+
+        Assert.Throws<InvalidDataException>(() => _ = keyStore.PublicKey);
+        Assert.False(File.Exists(options.KeyPath));
+        Assert.Single(Directory.GetFiles(tempDirectory, "edge-agent.key.corrupt-*"));
+    }
+
     private EdgeAgentOptions CreateOptions(string? enrollmentToken = "token-1")
         => new(
             "http://localhost:8001",

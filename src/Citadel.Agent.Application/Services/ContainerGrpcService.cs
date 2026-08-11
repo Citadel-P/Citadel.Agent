@@ -118,7 +118,11 @@ internal class ContainerGrpcService(IContainerService containerService, ILogger<
     {
         try
         {
-            await foreach (var log in containerService.StreamLogsAsync(request.ContainerId, context.CancellationToken))
+            await foreach (var log in containerService.StreamLogsAsync(
+                               request.ContainerId,
+                               context.CancellationToken,
+                               follow: !request.HasFollow || request.Follow,
+                               tail: request.Tail > 0 ? request.Tail : 100))
             {
                 await responseStream.WriteAsync(new ContainerLogResponse { Log = ByteString.CopyFrom(log.Span) }, context.CancellationToken);
             }

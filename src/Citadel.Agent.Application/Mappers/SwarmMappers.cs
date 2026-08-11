@@ -155,6 +155,39 @@ internal static class SwarmMappers
         return response;
     }
 
+    internal static CreateSystemSwarmServiceCommand Map(this CreateSystemSwarmServiceRequest request) =>
+        new(
+            Guid.Parse(request.OperationId),
+            request.DockerName,
+            request.Spec.Map(),
+            request.Labels.ToDictionary(),
+            request.ContainerLabels.ToDictionary());
+
+    internal static UpdateSystemSwarmServiceCommand Map(this UpdateSystemSwarmServiceRequest request) =>
+        new(
+            Guid.Parse(request.OperationId),
+            request.ServiceId,
+            checked((long)request.VersionIndex),
+            request.Spec.Map(),
+            request.Labels.ToDictionary(),
+            request.ContainerLabels.ToDictionary());
+
+    private static SystemSwarmServiceSpec Map(this SystemSwarmServiceSpecMessage value) =>
+        new(
+            value.Image,
+            value.Environment.ToArray(),
+            value.ManagerNodeId,
+            value.StateVolumeName,
+            value.BootstrapSecretId,
+            value.BootstrapSecretName,
+            NullIfEmpty(value.CaConfigId),
+            NullIfEmpty(value.CaConfigName),
+            value.LimitNanoCpus,
+            value.LimitMemoryBytes,
+            value.PidsLimit,
+            value.StopGracePeriodNanoseconds,
+            value.SupportedArchitectures.ToArray());
+
     private static SwarmServiceMutationSpec Map(this SwarmServiceMutationSpecMessage value) =>
         new(
             value.Image,

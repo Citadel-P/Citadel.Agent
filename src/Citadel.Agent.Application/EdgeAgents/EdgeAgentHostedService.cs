@@ -27,6 +27,7 @@ internal sealed class EdgeAgentHostedService(
 {
     private static readonly SignatureAlgorithm SignatureAlgorithm = SignatureAlgorithm.Ed25519;
     internal const string CapabilitiesJson = "{\"commands\":[\"platform.checkHealth\",\"platform.getInfo\",\"platform.stats\",\"platform.events\",\"platform.prune\",\"containers.list\",\"containers.logs\",\"containers.inspect\",\"containers.create\",\"containers.patch\",\"containers.delete\",\"containers.stats\",\"containers.exec\",\"containers.execBinary\",\"images.get\",\"images.list\",\"images.inspect\",\"images.delete\",\"images.history\",\"images.exposedPorts\",\"images.distributionInspect\",\"images.pull\",\"images.build\",\"images.push\",\"images.checkBuildHost\",\"volumes.list\",\"volumes.inspect\",\"volumes.create\",\"volumes.delete\",\"networks.list\",\"networks.inspect\",\"networks.create\",\"networks.delete\",\"stacks.apply\",\"deployments.apply\",\"swarm.nodes.list\",\"swarm.nodes.inspect\",\"swarm.services.list\",\"swarm.services.inspect\",\"swarm.services.logs\",\"swarm.tasks.list\",\"swarm.tasks.inspect\",\"swarm.tasks.logs\",\"swarm.networks.list\",\"swarm.networks.inspect\",\"swarm.secrets.list\",\"swarm.secrets.inspect\",\"swarm.configs.list\",\"swarm.configs.inspect\"]}";
+    internal const string SwarmNodeCapabilitiesJson = "{\"commands\":[\"platform.checkHealth\",\"platform.getInfo\",\"platform.stats\",\"platform.events\",\"containers.list\",\"containers.logs\",\"containers.inspect\",\"containers.patch\",\"containers.delete\",\"containers.stats\",\"containers.exec\"]}";
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -84,7 +85,7 @@ internal sealed class EdgeAgentHostedService(
 
     private async Task<bool> RunConnectionAsync(CancellationToken stoppingToken)
     {
-        var dockerDaemonId = await GetDockerDaemonIdAsync(stoppingToken);
+        var dockerIdentity = await GetDockerIdentityAsync(stoppingToken);
         var handler = new SocketsHttpHandler
         {
             EnableMultipleHttp2Connections = true,
@@ -109,7 +110,7 @@ internal sealed class EdgeAgentHostedService(
         var runningCommands = new ConcurrentDictionary<string, RunningEdgeCommand>();
 
         var writer = WriteLoopAsync(outgoing.Reader, call.RequestStream, connectionCts.Token);
-        var initialEnvelope = BuildInitialEnvelope(dockerDaemonId);
+        var initialEnvelope = BuildInitialEnvelope(dockerIdentity);
         var usedPersistedIdentity = initialEnvelope.Hello is not null;
         await outgoing.Writer.WriteAsync(initialEnvelope, stoppingToken);
 
@@ -131,7 +132,10 @@ internal sealed class EdgeAgentHostedService(
 
                 if (envelope.SessionRejected is { } rejected)
                 {
-                    if (usedPersistedIdentity && enrollmentState.HasEnrollmentToken)
+                    if (usedPersistedIdentity
+                        && enrollmentState.HasEnrollmentToken
+                        && (!options.IsSwarmNodeProfile
+                            || rejected.Reason.Contains("revoked", StringComparison.OrdinalIgnoreCase)))
                     {
                         enrollmentState.ResetPersistedState($"Core rejected the persisted identity: {rejected.Reason}");
                     }
@@ -144,7 +148,7 @@ internal sealed class EdgeAgentHostedService(
                     acceptedSession = true;
                     sessionId = accepted.SessionId;
                     SaveIdentity(accepted);
-                    heartbeat = HeartbeatLoopAsync(sessionId, outgoing.Writer, connectionCts.Token);
+                    heartbeat = HeartbeatLoopAsync(sessionId, dockerIdentity, outgoing.Writer, connectionCts.Token);
                     logger.LogInformation(
                         "Edge Agent profile {Profile} session {SessionId} accepted as {ResourceType} {ResourceId}",
                         options.Profile,
@@ -267,8 +271,12 @@ internal sealed class EdgeAgentHostedService(
         return acceptedSession;
     }
 
-    private AgentEnvelope BuildInitialEnvelope(string dockerDaemonId)
+    private AgentEnvelope BuildInitialEnvelope(LocalDockerIdentity dockerIdentity)
     {
+        var capabilitiesJson = options.IsSwarmNodeProfile ? SwarmNodeCapabilitiesJson : CapabilitiesJson;
+        var profile = options.IsSwarmNodeProfile
+            ? Citadel.Edge.V1.EdgeAgentProfile.SwarmNode
+            : Citadel.Edge.V1.EdgeAgentProfile.Ordinary;
         var identity = enrollmentState.LoadIdentity();
         if (identity is not null)
         {
@@ -282,18 +290,29 @@ internal sealed class EdgeAgentHostedService(
                     ResourceId = (identity.ResourceId == Guid.Empty ? identity.PlatformId : identity.ResourceId).ToString("D"),
                     AgentId = identity.AgentId.ToString("D"),
                     AgentFingerprint = keyStore.Fingerprint,
-                    Hostname = Environment.MachineName,
+                    Hostname = dockerIdentity.DockerHostname,
                     AgentVersion = ApplicationVersion.AgentVersion,
                     ProtocolVersion = EdgeAgentDefaults.ProtocolVersion,
-                    CapabilitiesJson = CapabilitiesJson,
-                    DaemonId = dockerDaemonId
+                    CapabilitiesJson = capabilitiesJson,
+                    DaemonId = dockerIdentity.DockerDaemonId,
+                    Profile = profile,
+                    ClusterId = dockerIdentity.ClusterId ?? string.Empty,
+                    NodeId = dockerIdentity.DockerNodeId ?? string.Empty,
+                    DockerHostname = dockerIdentity.DockerHostname,
+                    SwarmRole = dockerIdentity.SwarmRole ?? string.Empty,
+                    ServiceId = options.ServiceId ?? string.Empty,
+                    TaskId = options.TaskId ?? string.Empty
                 }
             };
         }
 
-        if (string.IsNullOrWhiteSpace(options.EnrollmentToken))
+        var enrollmentCredential = options.ReadEnrollmentCredential();
+        if (string.IsNullOrWhiteSpace(enrollmentCredential))
         {
-            throw new InvalidOperationException($"{EdgeAgentOptions.EnrollmentTokenVariable} is required until the Edge Agent identity is enrolled.");
+            var source = options.IsSwarmNodeProfile
+                ? EdgeAgentOptions.BootstrapFilePathVariable
+                : EdgeAgentOptions.EnrollmentTokenVariable;
+            throw new InvalidOperationException($"{source} must provide a credential until the Edge Agent identity is enrolled.");
         }
 
         return new AgentEnvelope
@@ -301,29 +320,58 @@ internal sealed class EdgeAgentHostedService(
             EnvelopeId = Guid.CreateVersion7().ToString("D"),
             EnrollmentRequest = new EnrollmentRequest
             {
-                EnrollmentToken = options.EnrollmentToken,
+                EnrollmentToken = enrollmentCredential,
                 PublicKey = ByteString.CopyFrom(keyStore.PublicKey),
-                Hostname = Environment.MachineName,
+                Hostname = dockerIdentity.DockerHostname,
                 AgentVersion = ApplicationVersion.AgentVersion,
                 ProtocolVersion = EdgeAgentDefaults.ProtocolVersion,
-                CapabilitiesJson = CapabilitiesJson,
-                DaemonId = dockerDaemonId
+                CapabilitiesJson = capabilitiesJson,
+                DaemonId = dockerIdentity.DockerDaemonId,
+                Profile = profile,
+                ClusterId = dockerIdentity.ClusterId ?? string.Empty,
+                NodeId = dockerIdentity.DockerNodeId ?? string.Empty,
+                DockerHostname = dockerIdentity.DockerHostname,
+                SwarmRole = dockerIdentity.SwarmRole ?? string.Empty,
+                ServiceId = options.ServiceId ?? string.Empty,
+                TaskId = options.TaskId ?? string.Empty
             }
         };
     }
 
-    private async Task<string> GetDockerDaemonIdAsync(
+    private async Task<LocalDockerIdentity> GetDockerIdentityAsync(
         CancellationToken cancellationToken)
     {
-        var result = await platformService.GetDockerId(cancellationToken);
-        if (!result.IsSuccess(out var id, out var error)
-            || string.IsNullOrWhiteSpace(id))
+        var result = await platformService.GetPlatformInfo(cancellationToken);
+        if (!result.IsSuccess(out var info, out var error)
+            || string.IsNullOrWhiteSpace(info.Id)
+            || string.IsNullOrWhiteSpace(info.Hostname))
         {
             throw new InvalidOperationException(
-                $"Edge Agent could not read the Docker daemon identity: {error?.Message ?? "Docker returned an empty daemon id."}");
+                $"Edge Agent could not read the Docker daemon identity: {error?.Message ?? "Docker returned incomplete system information."}");
         }
 
-        return id.Trim();
+        if (!options.IsSwarmNodeProfile)
+            return new LocalDockerIdentity(info.Id.Trim(), info.Hostname.Trim(), null, null, null);
+
+        if (info.SwarmInfo is not { } swarm
+            || !string.Equals(swarm.LocalNodeState, "active", StringComparison.OrdinalIgnoreCase)
+            || string.IsNullOrWhiteSpace(swarm.ClusterId)
+            || string.IsNullOrWhiteSpace(swarm.NodeId))
+        {
+            throw new InvalidOperationException("The swarm-node Agent profile requires an active local Docker Swarm membership.");
+        }
+        if (!string.Equals(swarm.NodeId, options.InjectedNodeId, StringComparison.Ordinal)
+            || !string.Equals(info.Hostname, options.InjectedNodeHostname, StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException("Docker node identity does not match the Swarm Service task templates.");
+        }
+
+        return new LocalDockerIdentity(
+            info.Id.Trim(),
+            info.Hostname.Trim(),
+            swarm.ClusterId.Trim(),
+            swarm.NodeId.Trim(),
+            swarm.ControlAvailable ? "manager" : "worker");
     }
 
     private AgentEnvelope BuildChallengeResponse(AuthChallenge challenge)
@@ -367,6 +415,7 @@ internal sealed class EdgeAgentHostedService(
 
     private async Task HeartbeatLoopAsync(
         string sessionId,
+        LocalDockerIdentity dockerIdentity,
         ChannelWriter<AgentEnvelope> outgoing,
         CancellationToken cancellationToken)
     {
@@ -389,9 +438,16 @@ internal sealed class EdgeAgentHostedService(
                 {
                     DockerReachable = dockerReachable,
                     DockerVersion = dockerVersion ?? string.Empty,
-                    Hostname = Environment.MachineName,
+                    Hostname = dockerIdentity.DockerHostname,
                     AgentVersion = ApplicationVersion.AgentVersion,
-                    CapabilitiesJson = CapabilitiesJson
+                    CapabilitiesJson = options.IsSwarmNodeProfile ? SwarmNodeCapabilitiesJson : CapabilitiesJson,
+                    DaemonId = dockerIdentity.DockerDaemonId,
+                    ClusterId = dockerIdentity.ClusterId ?? string.Empty,
+                    NodeId = dockerIdentity.DockerNodeId ?? string.Empty,
+                    DockerHostname = dockerIdentity.DockerHostname,
+                    ServiceId = options.ServiceId ?? string.Empty,
+                    TaskId = options.TaskId ?? string.Empty,
+                    SwarmRole = dockerIdentity.SwarmRole ?? string.Empty
                 }
             }, cancellationToken);
 
@@ -472,4 +528,11 @@ internal sealed class EdgeAgentHostedService(
     private sealed record RunningEdgeCommand(
         CancellationTokenSource CancellationTokenSource,
         Channel<StreamInput> Input);
+
+    private sealed record LocalDockerIdentity(
+        string DockerDaemonId,
+        string DockerHostname,
+        string? ClusterId,
+        string? DockerNodeId,
+        string? SwarmRole);
 }

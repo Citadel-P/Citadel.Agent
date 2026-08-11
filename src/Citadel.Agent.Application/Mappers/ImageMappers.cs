@@ -352,6 +352,13 @@ internal static class ImageMappers
             },
         };
 
-        return new DistributionInspectResponse() { Descriptor_ = descriptor };
+        var response = new DistributionInspectResponse { Descriptor_ = descriptor };
+        response.Platforms.AddRange(result.Platforms.Select(static platform => new OCIPlatformResponse
+        {
+            Architecture = platform.Architecture,
+            Os = platform.Os,
+            OsVersion = platform.OsVersion
+        }));
+        return response;
     }
 }

@@ -10,7 +10,7 @@ internal sealed class EdgeAgentEnrollmentState(
     EdgeAgentIdentityStore identityStore,
     ILogger<EdgeAgentEnrollmentState> logger)
 {
-    public bool HasEnrollmentToken => !string.IsNullOrWhiteSpace(options.EnrollmentToken);
+    public bool HasEnrollmentToken => !string.IsNullOrWhiteSpace(options.ReadEnrollmentCredential());
 
     public EdgeAgentIdentity? LoadIdentity()
     {
@@ -18,6 +18,11 @@ internal sealed class EdgeAgentEnrollmentState(
         if (identity is null)
         {
             return null;
+        }
+
+        if (options.IsSwarmNodeProfile)
+        {
+            return identity;
         }
 
         var tokenFingerprint = CurrentEnrollmentTokenFingerprint();
@@ -57,9 +62,12 @@ internal sealed class EdgeAgentEnrollmentState(
     }
 
     private string? CurrentEnrollmentTokenFingerprint()
-        => string.IsNullOrWhiteSpace(options.EnrollmentToken)
+    {
+        var credential = options.ReadEnrollmentCredential();
+        return string.IsNullOrWhiteSpace(credential)
             ? null
-            : FingerprintEnrollmentToken(options.EnrollmentToken);
+            : FingerprintEnrollmentToken(credential);
+    }
 
     public static string FingerprintEnrollmentToken(string token)
     {

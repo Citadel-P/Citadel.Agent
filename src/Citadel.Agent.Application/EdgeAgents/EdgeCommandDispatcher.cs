@@ -38,6 +38,7 @@ internal sealed class EdgeCommandDispatcher(
     IStackService stackService,
     ISwarmService swarmService,
     IDeploymentService deploymentService,
+    EdgeAgentOptions options,
     ILogger<EdgeCommandDispatcher> logger)
 {
     public async Task DispatchAsync(
@@ -47,6 +48,17 @@ internal sealed class EdgeCommandDispatcher(
         ChannelReader<StreamInput> input,
         CancellationToken cancellationToken)
     {
+        if (options.IsSwarmNodeProfile && !IsAllowedForSwarmNode(command.Kind))
+        {
+            await WriteFailedAsync(
+                command,
+                sessionId,
+                outgoing,
+                "Command is not allowed for the swarm-node Agent profile.",
+                cancellationToken);
+            return;
+        }
+
         try
         {
             switch (command.Kind)
@@ -249,6 +261,12 @@ internal sealed class EdgeCommandDispatcher(
                 case EdgeCommandKind.SwarmServiceRestart:
                     await HandleSwarmServiceRestartAsync(command, sessionId, outgoing, cancellationToken);
                     break;
+                case EdgeCommandKind.SwarmSystemServiceCreate:
+                    await HandleSwarmSystemServiceCreateAsync(command, sessionId, outgoing, cancellationToken);
+                    break;
+                case EdgeCommandKind.SwarmSystemServiceUpdate:
+                    await HandleSwarmSystemServiceUpdateAsync(command, sessionId, outgoing, cancellationToken);
+                    break;
                 default:
                     await WriteFailedAsync(command, sessionId, outgoing, $"Edge command '{command.Kind}' is not supported.", cancellationToken);
                     break;
@@ -264,6 +282,25 @@ internal sealed class EdgeCommandDispatcher(
             await WriteFailedAsync(command, sessionId, outgoing, ex.Message, CancellationToken.None);
         }
     }
+
+    private static bool IsAllowedForSwarmNode(EdgeCommandKind kind)
+        => kind is
+            EdgeCommandKind.PlatformCheckHealth or
+            EdgeCommandKind.PlatformGetInfo or
+            EdgeCommandKind.PlatformStatsStream or
+            EdgeCommandKind.PlatformDaemonEventsStream or
+            EdgeCommandKind.ContainerList or
+            EdgeCommandKind.ContainerLogsStream or
+            EdgeCommandKind.ContainerInspect or
+            EdgeCommandKind.ContainerStart or
+            EdgeCommandKind.ContainerStop or
+            EdgeCommandKind.ContainerPause or
+            EdgeCommandKind.ContainerUnpause or
+            EdgeCommandKind.ContainerRestart or
+            EdgeCommandKind.ContainerDelete or
+            EdgeCommandKind.ContainerStatsStream or
+            EdgeCommandKind.ContainersStatsStream or
+            EdgeCommandKind.ContainerExec;
 
     private async Task HandlePlatformCheckHealthAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
     {
@@ -295,10 +332,12 @@ internal sealed class EdgeCommandDispatcher(
         _ = Google.Protobuf.WellKnownTypes.Empty.Parser.ParseFrom(command.Payload);
         await foreach (var daemonEvent in monitorEventsService.StreamEvents(cancellationToken))
         {
-            if (daemonEvent is not null)
-            {
-                await WriteOutputAsync(command, sessionId, outgoing, daemonEvent.Map().ToByteArray(), cancellationToken);
-            }
+            if (daemonEvent is null
+                || (options.IsSwarmNodeProfile
+                    && daemonEvent.Scope != EventMessageScope.Local))
+                continue;
+
+            await WriteOutputAsync(command, sessionId, outgoing, daemonEvent.Map().ToByteArray(), cancellationToken);
         }
 
         await WriteCompletedAsync(command, sessionId, outgoing, cancellationToken);
@@ -327,7 +366,11 @@ internal sealed class EdgeCommandDispatcher(
     private async Task HandleContainerLogsStreamAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
     {
         var request = ContainerLogRequest.Parser.ParseFrom(command.Payload);
-        await foreach (var log in containerService.StreamLogsAsync(request.ContainerId, cancellationToken))
+        await foreach (var log in containerService.StreamLogsAsync(
+                           request.ContainerId,
+                           cancellationToken,
+                           follow: !request.HasFollow || request.Follow,
+                           tail: request.Tail > 0 ? request.Tail : 100))
         {
             var response = new ContainerLogResponse { Log = ByteString.CopyFrom(log.Span) };
             await WriteOutputAsync(command, sessionId, outgoing, response.ToByteArray(), cancellationToken);
@@ -854,7 +897,13 @@ internal sealed class EdgeCommandDispatcher(
     {
         var request = CreateSwarmSecretRequest.Parser.ParseFrom(command.Payload);
         var mutation = new CreateSwarmSecretCommand(request.Name, request.Data.ToByteArray(), request.Labels.ToDictionary());
-        await WriteResultAsync(command, sessionId, outgoing, await swarmService.CreateSecretAsync(mutation, cancellationToken), cancellationToken);
+        await WriteResultAsync(
+            command,
+            sessionId,
+            outgoing,
+            await swarmService.CreateSecretAsync(mutation, cancellationToken),
+            static value => new SwarmResourceCreateResponse { ResourceId = value.ResourceId },
+            cancellationToken);
     }
     private async Task HandleSwarmSecretUpdateAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
     {
@@ -892,7 +941,13 @@ internal sealed class EdgeCommandDispatcher(
     {
         var request = CreateSwarmConfigRequest.Parser.ParseFrom(command.Payload);
         var mutation = new CreateSwarmConfigCommand(request.Name, request.Data.ToByteArray(), request.Labels.ToDictionary());
-        await WriteResultAsync(command, sessionId, outgoing, await swarmService.CreateConfigAsync(mutation, cancellationToken), cancellationToken);
+        await WriteResultAsync(
+            command,
+            sessionId,
+            outgoing,
+            await swarmService.CreateConfigAsync(mutation, cancellationToken),
+            static value => new SwarmResourceCreateResponse { ResourceId = value.ResourceId },
+            cancellationToken);
     }
     private async Task HandleSwarmConfigUpdateAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
     {
@@ -904,6 +959,30 @@ internal sealed class EdgeCommandDispatcher(
     {
         var request = DeleteSwarmConfigRequest.Parser.ParseFrom(command.Payload);
         await WriteResultAsync(command, sessionId, outgoing, await swarmService.DeleteConfigAsync(request.ConfigId, cancellationToken), cancellationToken);
+    }
+
+    private async Task HandleSwarmSystemServiceCreateAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
+    {
+        var request = CreateSystemSwarmServiceRequest.Parser.ParseFrom(command.Payload);
+        await WriteResultAsync(
+            command,
+            sessionId,
+            outgoing,
+            await swarmService.CreateSystemServiceAsync(request.Map(), cancellationToken),
+            SwarmMappers.Map,
+            cancellationToken);
+    }
+
+    private async Task HandleSwarmSystemServiceUpdateAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
+    {
+        var request = UpdateSystemSwarmServiceRequest.Parser.ParseFrom(command.Payload);
+        await WriteResultAsync(
+            command,
+            sessionId,
+            outgoing,
+            await swarmService.UpdateSystemServiceAsync(request.Map(), cancellationToken),
+            SwarmMappers.Map,
+            cancellationToken);
     }
 
     private async Task HandleSwarmServiceLogsAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)

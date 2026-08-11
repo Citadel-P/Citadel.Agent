@@ -48,8 +48,23 @@ internal sealed class EdgeAgentKeyStore(EdgeAgentOptions options) : IDisposable
 
         if (File.Exists(options.KeyPath))
         {
-            var privateBytes = File.ReadAllBytes(options.KeyPath);
-            return Key.Import(algorithm, privateBytes, KeyBlobFormat.RawPrivateKey);
+            try
+            {
+                var privateBytes = File.ReadAllBytes(options.KeyPath);
+                try
+                {
+                    return Key.Import(algorithm, privateBytes, KeyBlobFormat.RawPrivateKey);
+                }
+                finally
+                {
+                    CryptographicOperations.ZeroMemory(privateBytes);
+                }
+            }
+            catch (Exception ex) when (ex is CryptographicException or FormatException or IOException or UnauthorizedAccessException)
+            {
+                var quarantinePath = Quarantine(options.KeyPath);
+                throw new InvalidDataException($"The persisted Edge Agent key is corrupt and was quarantined at '{quarantinePath}'.", ex);
+            }
         }
 
         using var generated = new Key(algorithm, new KeyCreationParameters
@@ -57,7 +72,29 @@ internal sealed class EdgeAgentKeyStore(EdgeAgentOptions options) : IDisposable
             ExportPolicy = KeyExportPolicies.AllowPlaintextExport
         });
         var bytes = generated.Export(KeyBlobFormat.RawPrivateKey);
-        File.WriteAllBytes(options.KeyPath, bytes);
-        return Key.Import(algorithm, bytes, KeyBlobFormat.RawPrivateKey);
+        var temporaryPath = options.KeyPath + ".tmp-" + Guid.NewGuid().ToString("N");
+        try
+        {
+            File.WriteAllBytes(temporaryPath, bytes);
+            if (!OperatingSystem.IsWindows())
+            {
+                File.SetUnixFileMode(temporaryPath, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+            }
+            File.Move(temporaryPath, options.KeyPath, overwrite: false);
+            return Key.Import(algorithm, bytes, KeyBlobFormat.RawPrivateKey);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(bytes);
+            if (File.Exists(temporaryPath))
+                File.Delete(temporaryPath);
+        }
+    }
+
+    private static string Quarantine(string path)
+    {
+        var quarantinePath = path + ".corrupt-" + DateTime.UtcNow.ToString("yyyyMMddHHmmssfff");
+        File.Move(path, quarantinePath, overwrite: false);
+        return quarantinePath;
     }
 }
