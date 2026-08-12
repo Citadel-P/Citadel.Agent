@@ -79,6 +79,28 @@ public sealed class EdgeAgentStateTests : IDisposable
     }
 
     [Fact]
+    public void FromEnvironment_ShouldRequireAndReadSwarmClusterIdentity()
+    {
+        SetEnvironment(EdgeAgentOptions.CoreUrlVariable, "https://citadel.example.com");
+        SetEnvironment(EdgeAgentOptions.ProfileVariable, "swarm-node");
+        SetEnvironment(EdgeAgentOptions.BootstrapFilePathVariable, "/run/secrets/bootstrap");
+        SetEnvironment(EdgeAgentOptions.PlatformIdVariable, Guid.CreateVersion7().ToString("D"));
+        SetEnvironment(EdgeAgentOptions.ServiceIdVariable, "service-1");
+        SetEnvironment(EdgeAgentOptions.TaskIdVariable, "task-1");
+        SetEnvironment(EdgeAgentOptions.NodeIdVariable, "node-1");
+        SetEnvironment(EdgeAgentOptions.NodeHostnameVariable, "worker-1");
+        SetEnvironment(EdgeAgentOptions.ClusterIdVariable, null);
+
+        var exception = Assert.Throws<InvalidOperationException>(EdgeAgentOptions.FromEnvironment);
+        Assert.Contains(EdgeAgentOptions.ClusterIdVariable, exception.Message);
+
+        SetEnvironment(EdgeAgentOptions.ClusterIdVariable, " cluster-1 ");
+        var options = EdgeAgentOptions.FromEnvironment();
+
+        Assert.Equal("cluster-1", options.InjectedClusterId);
+    }
+
+    [Fact]
     public void FromEnvironment_ShouldThrow_WhenCoreUrlIsMissing()
     {
         SetEnvironment(EdgeAgentOptions.CoreUrlVariable, null);

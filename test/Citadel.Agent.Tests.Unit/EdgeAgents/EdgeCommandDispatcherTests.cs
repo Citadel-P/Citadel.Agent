@@ -8,6 +8,7 @@ using Citadel.Images.V1;
 using Citadel.Platforms.V1;
 using Citadel.SharedModels.V1;
 using Citadel.Swarm.V1;
+using Citadel.Volumes.V1;
 using Google.Protobuf;
 using Hosting.DockerClient;
 using Hosting.DockerClient.HttpClient;
@@ -15,6 +16,7 @@ using Hosting.DockerClient.Models.Containers;
 using Hosting.DockerClient.Models.Images;
 using Hosting.DockerClient.Models.Platforms;
 using Hosting.DockerClient.Models.Swarm;
+using Hosting.DockerClient.Models.Volumes;
 using Hosting.DockerClient.Services;
 using LightResults;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -35,7 +37,6 @@ public sealed class EdgeCommandDispatcherTests
             EdgeCommandKind.DeploymentApply,
             EdgeCommandKind.ImageBuildStream,
             EdgeCommandKind.ImagePullStream,
-            EdgeCommandKind.VolumeDelete,
             EdgeCommandKind.NetworkDelete
         };
 
@@ -143,6 +144,226 @@ public sealed class EdgeCommandDispatcherTests
         fixture.ContainerService.Verify(
             service => service.CreateAsync(It.IsAny<CreateContainersCommand>(), It.IsAny<CancellationToken>()),
             Times.Once);
+    }
+
+    [Fact]
+    public async Task DispatchAsync_SwarmNodeProfile_ShouldCreateConstrainedBackupHelper()
+    {
+        var fixture = CreateFixture("swarm-node");
+        var request = new CreateContainerRequest
+        {
+            ImageId = "citadel-core:1.0",
+            Name = "citadel-backup-helper-test",
+            WorkingDir = "/tmp",
+            User = "0",
+            MemoryLimit = 512L * 1024 * 1024,
+            MemorySwap = 512L * 1024 * 1024,
+            PidsLimit = 128,
+            AutoRemove = true,
+            Privileged = false,
+            ReadonlyRootfs = false,
+            Labels =
+            {
+                ["citadel.backup-helper"] = "true",
+                ["citadel.platform-id"] = "platform-1"
+            },
+            EntryPoint = { "/bin/sh" },
+            Command = { "-c", "trap 'exit 0' TERM INT; sleep 600" },
+            CapAdd = { "DAC_READ_SEARCH", "FOWNER" },
+            CapDrop = { "ALL" },
+            SecurityOpt = { "no-new-privileges" },
+            Mounts =
+            {
+                new Citadel.SharedModels.V1.Mount
+                {
+                    Target = "/source",
+                    Source = "data",
+                    Type = "volume",
+                    ReadOnly = true
+                }
+            }
+        };
+        fixture.ContainerService
+            .Setup(service => service.CreateAsync(
+                It.Is<CreateContainersCommand>(value =>
+                    value.Name == request.Name
+                    && value.Mounts != null
+                    && value.Mounts.Single().Source == "data"),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success("backup-helper-id"));
+        var outgoing = Channel.CreateUnbounded<AgentEnvelope>();
+
+        await fixture.Dispatcher.DispatchAsync(
+            CreateCommand(EdgeCommandKind.ContainerCreate, request),
+            "session-1",
+            outgoing.Writer,
+            Channel.CreateUnbounded<StreamInput>().Reader,
+            TestContext.Current.CancellationToken);
+
+        var output = CreateContainerResponse.Parser.ParseFrom(
+            (await ReadEnvelopeAsync(outgoing.Reader)).CommandOutput.Payload);
+        Assert.Equal("backup-helper-id", output.ContainerId);
+        Assert.NotNull((await ReadEnvelopeAsync(outgoing.Reader)).CommandCompleted);
+    }
+
+    [Fact]
+    public async Task DispatchAsync_SwarmNodeProfile_ShouldExecResticOnlyInOwnedBackupHelper()
+    {
+        var fixture = CreateFixture("swarm-node");
+        fixture.ContainerService
+            .Setup(service => service.InspectAsync("backup-helper-1", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success(new ContainerInspectResponse
+            {
+                Config = new Hosting.DockerClient.ContainerConfig
+                {
+                    Labels = new Dictionary<string, string>
+                    {
+                        ["citadel.backup-helper"] = "true",
+                        ["citadel.platform-id"] = "platform-1"
+                    }
+                }
+            }));
+        fixture.ContainerService
+            .Setup(service => service.ExecBinaryAsync(
+                It.Is<BinaryExecCommand>(request =>
+                    request.ContainerId == "backup-helper-1"
+                    && request.Command.SequenceEqual(new[] { "restic", "backup", "--json", "/source" })),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success(new BinaryExecSession
+            {
+                Output = ReadBinaryChunksAsync(),
+                GetExitCodeAsync = _ => Task.FromResult<int?>(0),
+                CleanupAsync = () => ValueTask.CompletedTask
+            }));
+        var request = new ExecBinaryRequest
+        {
+            ContainerId = "backup-helper-1",
+            Cmd = { "restic", "backup", "--json", "/source" },
+            Env =
+            {
+                ["RESTIC_REPOSITORY"] = "s3:http://storage/bucket",
+                ["RESTIC_PASSWORD"] = "password",
+                ["AWS_ACCESS_KEY_ID"] = "access",
+                ["AWS_SECRET_ACCESS_KEY"] = "secret"
+            },
+            AttachStdout = true,
+            AttachStderr = true
+        };
+        var outgoing = Channel.CreateUnbounded<AgentEnvelope>();
+
+        await fixture.Dispatcher.DispatchAsync(
+            CreateCommand(EdgeCommandKind.ContainerExecBinary, request),
+            "session-1",
+            outgoing.Writer,
+            Channel.CreateUnbounded<StreamInput>().Reader,
+            TestContext.Current.CancellationToken);
+
+        Assert.NotNull((await ReadEnvelopeAsync(outgoing.Reader)).CommandOutput);
+        Assert.NotNull((await ReadEnvelopeAsync(outgoing.Reader)).CommandOutput);
+        Assert.NotNull((await ReadEnvelopeAsync(outgoing.Reader)).CommandOutput);
+        Assert.NotNull((await ReadEnvelopeAsync(outgoing.Reader)).CommandCompleted);
+        fixture.ContainerService.Verify(
+            service => service.ExecBinaryAsync(It.IsAny<BinaryExecCommand>(), It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task DispatchAsync_SwarmNodeProfile_ShouldCreateOwnedBackupRestoreVolume()
+    {
+        var fixture = CreateFixture("swarm-node");
+        var restoreRunId = Guid.CreateVersion7();
+        var request = new CreateVolumeRequest
+        {
+            Name = "restored-data",
+            Driver = "local",
+            Labels =
+            {
+                ["citadel.backup.restoreRunId"] = restoreRunId.ToString(),
+                ["citadel.platform-id"] = "platform-1"
+            }
+        };
+        fixture.VolumeService
+            .Setup(service => service.CreateAsync(
+                It.Is<CreateVolumeCommand>(value =>
+                    value.Name == "restored-data"
+                    && value.Driver == "local"
+                    && value.Labels["citadel.backup.restoreRunId"] == restoreRunId.ToString()),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success(CreateRestoreVolume(restoreRunId)));
+        var outgoing = Channel.CreateUnbounded<AgentEnvelope>();
+
+        await fixture.Dispatcher.DispatchAsync(
+            CreateCommand(EdgeCommandKind.VolumeCreate, request),
+            "session-1",
+            outgoing.Writer,
+            Channel.CreateUnbounded<StreamInput>().Reader,
+            TestContext.Current.CancellationToken);
+
+        Assert.NotNull((await ReadEnvelopeAsync(outgoing.Reader)).CommandOutput);
+        Assert.NotNull((await ReadEnvelopeAsync(outgoing.Reader)).CommandCompleted);
+        fixture.VolumeService.Verify(
+            service => service.CreateAsync(It.IsAny<CreateVolumeCommand>(), It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task DispatchAsync_SwarmNodeProfile_ShouldDeleteOnlyUnusedOwnedBackupRestoreVolume()
+    {
+        var fixture = CreateFixture("swarm-node");
+        var restoreRunId = Guid.CreateVersion7();
+        fixture.VolumeService
+            .Setup(service => service.InspectAsync("restored-data", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success(CreateRestoreVolume(restoreRunId)));
+        fixture.VolumeService
+            .Setup(service => service.DeleteAsync(
+                It.Is<DeleteVolumeCommand>(value =>
+                    value.Names.SequenceEqual(new[] { "restored-data" })
+                    && !value.Force),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success(new DeleteVolumeResult()));
+        var outgoing = Channel.CreateUnbounded<AgentEnvelope>();
+
+        await fixture.Dispatcher.DispatchAsync(
+            CreateCommand(
+                EdgeCommandKind.VolumeDelete,
+                new RemoveVolumeRequest { Names = { "restored-data" }, Force = false }),
+            "session-1",
+            outgoing.Writer,
+            Channel.CreateUnbounded<StreamInput>().Reader,
+            TestContext.Current.CancellationToken);
+
+        Assert.NotNull((await ReadEnvelopeAsync(outgoing.Reader)).CommandCompleted);
+        fixture.VolumeService.Verify(
+            service => service.DeleteAsync(It.IsAny<DeleteVolumeCommand>(), It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task DispatchAsync_SwarmNodeProfile_ShouldRejectUnownedVolumeDeletion()
+    {
+        var fixture = CreateFixture("swarm-node");
+        fixture.VolumeService
+            .Setup(service => service.InspectAsync("user-data", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success(CreateRestoreVolume(Guid.CreateVersion7()) with
+            {
+                Name = "user-data",
+                Labels = new Dictionary<string, string>()
+            }));
+        var outgoing = Channel.CreateUnbounded<AgentEnvelope>();
+
+        await fixture.Dispatcher.DispatchAsync(
+            CreateCommand(
+                EdgeCommandKind.VolumeDelete,
+                new RemoveVolumeRequest { Names = { "user-data" }, Force = false }),
+            "session-1",
+            outgoing.Writer,
+            Channel.CreateUnbounded<StreamInput>().Reader,
+            TestContext.Current.CancellationToken);
+
+        Assert.NotNull((await ReadEnvelopeAsync(outgoing.Reader)).CommandFailed);
+        fixture.VolumeService.Verify(
+            service => service.DeleteAsync(It.IsAny<DeleteVolumeCommand>(), It.IsAny<CancellationToken>()),
+            Times.Never);
     }
 
     [Fact]
@@ -1102,6 +1323,25 @@ public sealed class EdgeCommandDispatcherTests
         await Task.CompletedTask;
     }
 
+    private static VolumeResult CreateRestoreVolume(Guid restoreRunId) =>
+        new(
+            InUse: false,
+            Name: "restored-data",
+            Scope: "local",
+            Driver: "local",
+            CreatedAt: DateTimeOffset.UtcNow.ToString("O"),
+            Mountpoint: "/var/lib/docker/volumes/restored-data/_data",
+            UsageData: null,
+            ClusterVolume: null,
+            Containers: [],
+            Status: new Dictionary<string, string>(),
+            Labels: new Dictionary<string, string>
+            {
+                ["citadel.backup.restoreRunId"] = restoreRunId.ToString(),
+                ["citadel.platform-id"] = "platform-1"
+            },
+            Options: new Dictionary<string, string>());
+
     private static DispatcherFixture CreateFixture(string profile = "edge-agent")
     {
         var platformService = new Mock<IPlatformService>();
@@ -1129,7 +1369,8 @@ public sealed class EdgeCommandDispatcherTests
                 "agent.key",
                 "agent.identity.json",
                 profile,
-                null),
+                null,
+                PlatformId: "platform-1"),
             NullLogger<EdgeCommandDispatcher>.Instance);
 
         return new DispatcherFixture(

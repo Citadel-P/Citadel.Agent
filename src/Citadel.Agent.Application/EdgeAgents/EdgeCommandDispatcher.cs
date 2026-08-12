@@ -307,6 +307,8 @@ internal sealed class EdgeCommandDispatcher(
             EdgeCommandKind.ImageInspect or
             EdgeCommandKind.VolumeList or
             EdgeCommandKind.VolumeInspect or
+            EdgeCommandKind.VolumeCreate or
+            EdgeCommandKind.VolumeDelete or
             EdgeCommandKind.NetworkList or
             EdgeCommandKind.NetworkInspect;
 
@@ -397,13 +399,15 @@ internal sealed class EdgeCommandDispatcher(
     private async Task HandleContainerCreateAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
     {
         var request = CreateContainerRequest.Parser.ParseFrom(command.Payload);
-        if (options.IsSwarmNodeProfile && !IsAllowedVolumeHelper(request))
+        if (options.IsSwarmNodeProfile
+            && !IsAllowedVolumeHelper(request)
+            && !IsAllowedBackupHelper(request))
         {
             await WriteFailedAsync(
                 command,
                 sessionId,
                 outgoing,
-                "Only a constrained Citadel volume helper can be created by the swarm-node Agent profile.",
+                "Only a constrained Citadel helper can be created by the swarm-node Agent profile.",
                 cancellationToken);
             return;
         }
@@ -540,17 +544,21 @@ internal sealed class EdgeCommandDispatcher(
         if (options.IsSwarmNodeProfile)
         {
             var inspection = await containerService.InspectAsync(request.ContainerId, cancellationToken);
-            if (!inspection.IsSuccess(out var container)
-                || container.Config?.Labels is null
-                || !container.Config.Labels.TryGetValue("citadel.volume-browser", out var owned)
-                || !string.Equals(owned, "true", StringComparison.OrdinalIgnoreCase)
-                || !IsAllowedVolumeHelperExec(request))
+            var labels = inspection.IsSuccess(out var container)
+                ? container.Config?.Labels
+                : null;
+            var volumeHelper = HasLabel(labels, "citadel.volume-browser")
+                               && IsAllowedVolumeHelperExec(request);
+            var backupHelper = HasLabel(labels, "citadel.backup-helper")
+                               && HasPlatformOwnership(labels)
+                               && IsAllowedBackupHelperExec(request);
+            if (!volumeHelper && !backupHelper)
             {
                 await WriteFailedAsync(
                     command,
                     sessionId,
                     outgoing,
-                    "Binary exec is restricted to Citadel volume helper containers on the swarm-node Agent profile.",
+                    "Binary exec is restricted to constrained Citadel helper containers on the swarm-node Agent profile.",
                     cancellationToken);
                 return;
             }
@@ -654,6 +662,68 @@ internal sealed class EdgeCommandDispatcher(
         return true;
     }
 
+    private bool IsAllowedBackupHelper(CreateContainerRequest request)
+    {
+        if (!HasLabel(request.Labels, "citadel.backup-helper")
+            || !HasPlatformOwnership(request.Labels)
+            || string.IsNullOrWhiteSpace(request.Name)
+            || !request.Name.StartsWith("citadel-backup-helper-", StringComparison.Ordinal)
+            || !string.Equals(request.WorkingDir, "/tmp", StringComparison.Ordinal)
+            || !string.Equals(request.User, "0", StringComparison.Ordinal)
+            || request.MemoryLimit != 512L * 1024 * 1024
+            || request.MemorySwap != 512L * 1024 * 1024
+            || request.PidsLimit != 128
+            || request.AutoRemove != true
+            || request.Privileged == true
+            || request.ReadonlyRootfs == true
+            || !string.IsNullOrWhiteSpace(request.NetworkMode)
+            || request.EnvVars.Count != 0
+            || request.Ports.Count != 0
+            || request.Volumes.Count != 0
+            || request.Networks.Count != 0
+            || request.Mounts.Count != 1
+            || request.EntryPoint.Count != 1
+            || !string.Equals(request.EntryPoint[0], "/bin/sh", StringComparison.Ordinal)
+            || request.Command.Count != 2
+            || !string.Equals(request.Command[0], "-c", StringComparison.Ordinal)
+            || !IsBoundedHelperLifetime(request.Command[1])
+            || request.CapAdd.Count != 2
+            || !request.CapAdd.Contains("DAC_READ_SEARCH")
+            || !request.CapAdd.Contains("FOWNER")
+            || request.CapDrop.Count != 1
+            || !string.Equals(request.CapDrop[0], "ALL", StringComparison.Ordinal)
+            || request.SecurityOpt.Count != 1
+            || !string.Equals(request.SecurityOpt[0], "no-new-privileges", StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        var mount = request.Mounts[0].MapToCreateMount();
+        return mount.Type == ContainerMountType.Volume
+               && !string.IsNullOrWhiteSpace(mount.Source)
+               && ((string.Equals(mount.Target, "/source", StringComparison.Ordinal) && mount.ReadOnly)
+                   || (string.Equals(mount.Target, "/target", StringComparison.Ordinal) && !mount.ReadOnly));
+    }
+
+    private bool HasPlatformOwnership(IDictionary<string, string>? labels)
+        => labels is not null
+           && !string.IsNullOrWhiteSpace(options.PlatformId)
+           && labels.TryGetValue("citadel.platform-id", out var platformId)
+           && string.Equals(platformId, options.PlatformId, StringComparison.OrdinalIgnoreCase);
+
+    private static bool HasLabel(IDictionary<string, string>? labels, string name)
+        => labels is not null
+           && labels.TryGetValue(name, out var value)
+           && string.Equals(value, "true", StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsBoundedHelperLifetime(string command)
+    {
+        const string prefix = "trap 'exit 0' TERM INT; sleep ";
+        return command.StartsWith(prefix, StringComparison.Ordinal)
+               && long.TryParse(command.AsSpan(prefix.Length), out var seconds)
+               && seconds is >= 300 and <= 86_700;
+    }
+
     private static bool IsAllowedVolumeHelperExec(ExecBinaryRequest request)
     {
         if (request.Env.Count != 0
@@ -677,6 +747,51 @@ internal sealed class EdgeCommandDispatcher(
                       && string.Equals(request.Cmd[8], "1000", StringComparison.Ordinal)
                       && string.Equals(request.Cmd[9], "--max-payload-bytes", StringComparison.Ordinal)
                       && string.Equals(request.Cmd[10], "1048576", StringComparison.Ordinal),
+            _ => false
+        };
+    }
+
+    private static bool IsAllowedBackupHelperExec(ExecBinaryRequest request)
+    {
+        if (request.Tty == true
+            || request.Cmd.Count < 2
+            || request.Cmd.Count > 256
+            || !string.Equals(request.Cmd[0], "restic", StringComparison.Ordinal)
+            || !request.Env.ContainsKey("RESTIC_REPOSITORY")
+            || !request.Env.ContainsKey("RESTIC_PASSWORD")
+            || !request.Env.ContainsKey("AWS_ACCESS_KEY_ID")
+            || !request.Env.ContainsKey("AWS_SECRET_ACCESS_KEY")
+            || request.Env.Keys.Any(static key => key is not (
+                "RESTIC_REPOSITORY" or
+                "RESTIC_PASSWORD" or
+                "AWS_ACCESS_KEY_ID" or
+                "AWS_SECRET_ACCESS_KEY" or
+                "AWS_SESSION_TOKEN" or
+                "AWS_DEFAULT_REGION")))
+        {
+            return false;
+        }
+
+        var argumentIndex = 1;
+        while (argumentIndex < request.Cmd.Count
+               && string.Equals(request.Cmd[argumentIndex], "-o", StringComparison.Ordinal))
+        {
+            if (++argumentIndex >= request.Cmd.Count
+                || !request.Cmd[argumentIndex].StartsWith("s3.bucket-lookup=", StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            argumentIndex++;
+        }
+
+        if (argumentIndex >= request.Cmd.Count)
+            return false;
+
+        return request.Cmd[argumentIndex] switch
+        {
+            "backup" => request.Cmd.Contains("/source"),
+            "restore" => request.Cmd.Contains("/target"),
             _ => false
         };
     }
@@ -801,6 +916,17 @@ internal sealed class EdgeCommandDispatcher(
     private async Task HandleVolumeCreateAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
     {
         var request = CreateVolumeRequest.Parser.ParseFrom(command.Payload);
+        if (options.IsSwarmNodeProfile && !IsAllowedBackupRestoreVolumeCreate(request))
+        {
+            await WriteFailedAsync(
+                command,
+                sessionId,
+                outgoing,
+                "Only a Citadel-owned backup restore Volume can be created by the swarm-node Agent profile.",
+                cancellationToken);
+            return;
+        }
+
         var result = await volumeService.CreateAsync(new CreateVolumeCommand(request.Name, request.Driver, request.Options, request.Labels), cancellationToken);
         await WriteResultAsync(command, sessionId, outgoing, result, value => value.Map(), cancellationToken);
     }
@@ -808,9 +934,53 @@ internal sealed class EdgeCommandDispatcher(
     private async Task HandleVolumeDeleteAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
     {
         var request = RemoveVolumeRequest.Parser.ParseFrom(command.Payload);
+        if (options.IsSwarmNodeProfile)
+        {
+            if (request.Force || request.Names.Count != 1)
+            {
+                await WriteFailedAsync(
+                    command,
+                    sessionId,
+                    outgoing,
+                    "Only one unused Citadel-owned backup restore Volume can be deleted by the swarm-node Agent profile.",
+                    cancellationToken);
+                return;
+            }
+
+            var inspection = await volumeService.InspectAsync(request.Names[0], cancellationToken);
+            if (!inspection.IsSuccess(out var volume)
+                || !IsOwnedBackupRestoreVolume(volume.Labels)
+                || !string.Equals(volume.Driver, "local", StringComparison.Ordinal)
+                || volume.Options.Count != 0
+                || volume.InUse
+                || volume.Containers?.Any() == true)
+            {
+                await WriteFailedAsync(
+                    command,
+                    sessionId,
+                    outgoing,
+                    "Only one unused Citadel-owned backup restore Volume can be deleted by the swarm-node Agent profile.",
+                    cancellationToken);
+                return;
+            }
+        }
+
         var result = await volumeService.DeleteAsync(new DeleteVolumeCommand([.. request.Names], request.Force), cancellationToken);
         await WriteResultWithoutPayloadAsync(command, sessionId, outgoing, result, cancellationToken);
     }
+
+    private bool IsAllowedBackupRestoreVolumeCreate(CreateVolumeRequest request)
+        => !string.IsNullOrWhiteSpace(request.Name)
+           && string.Equals(request.Driver, "local", StringComparison.Ordinal)
+           && request.Options.Count == 0
+           && request.Labels.Count == 2
+           && IsOwnedBackupRestoreVolume(request.Labels);
+
+    private bool IsOwnedBackupRestoreVolume(IDictionary<string, string>? labels)
+        => HasPlatformOwnership(labels)
+           && labels is not null
+           && labels.TryGetValue("citadel.backup.restoreRunId", out var restoreRunId)
+           && Guid.TryParse(restoreRunId, out _);
 
     private async Task HandleNetworkListAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
     {

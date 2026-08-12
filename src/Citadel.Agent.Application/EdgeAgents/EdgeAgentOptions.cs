@@ -12,7 +12,8 @@ public sealed record EdgeAgentOptions(
     string? ServiceId = null,
     string? TaskId = null,
     string? InjectedNodeId = null,
-    string? InjectedNodeHostname = null)
+    string? InjectedNodeHostname = null,
+    string? InjectedClusterId = null)
 {
     public const string ModeVariable = "CITADEL_AGENT_MODE";
     public const string ProfileVariable = "CITADEL_EDGE_AGENT_PROFILE";
@@ -24,6 +25,7 @@ public sealed record EdgeAgentOptions(
     public const string TaskIdVariable = "CITADEL_SWARM_TASK_ID";
     public const string NodeIdVariable = "CITADEL_SWARM_NODE_ID";
     public const string NodeHostnameVariable = "CITADEL_SWARM_NODE_HOSTNAME";
+    public const string ClusterIdVariable = "CITADEL_SWARM_CLUSTER_ID";
     public const string AgentKeyPathVariable = "CITADEL_EDGE_AGENT_KEY_PATH";
     public const string IdentityPathVariable = "CITADEL_EDGE_IDENTITY_PATH";
     public const string CoreCaCertificatePathVariable =
@@ -81,11 +83,12 @@ public sealed record EdgeAgentOptions(
         var taskId = NormalizeOptional(Environment.GetEnvironmentVariable(TaskIdVariable));
         var nodeId = NormalizeOptional(Environment.GetEnvironmentVariable(NodeIdVariable));
         var nodeHostname = NormalizeOptional(Environment.GetEnvironmentVariable(NodeHostnameVariable));
+        var clusterId = NormalizeOptional(Environment.GetEnvironmentVariable(ClusterIdVariable));
         if (string.Equals(profile, "swarm-node", StringComparison.OrdinalIgnoreCase)
-            && (bootstrapFilePath is null || platformId is null || serviceId is null || taskId is null || nodeId is null || nodeHostname is null))
+            && (bootstrapFilePath is null || platformId is null || serviceId is null || taskId is null || nodeId is null || nodeHostname is null || clusterId is null))
         {
             throw new InvalidOperationException(
-                $"{BootstrapFilePathVariable}, {PlatformIdVariable}, {ServiceIdVariable}, {TaskIdVariable}, {NodeIdVariable}, and {NodeHostnameVariable} are required for the swarm-node profile.");
+                $"{BootstrapFilePathVariable}, {PlatformIdVariable}, {ServiceIdVariable}, {TaskIdVariable}, {NodeIdVariable}, {NodeHostnameVariable}, and {ClusterIdVariable} are required for the swarm-node profile.");
         }
 
         return new EdgeAgentOptions(
@@ -100,7 +103,8 @@ public sealed record EdgeAgentOptions(
             serviceId,
             taskId,
             nodeId,
-            nodeHostname);
+            nodeHostname,
+            clusterId);
     }
 
     public bool UsesInsecureCoreConnection

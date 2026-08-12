@@ -355,10 +355,15 @@ internal sealed class EdgeAgentHostedService(
 
         if (info.SwarmInfo is not { } swarm
             || !string.Equals(swarm.LocalNodeState, "active", StringComparison.OrdinalIgnoreCase)
-            || string.IsNullOrWhiteSpace(swarm.ClusterId)
             || string.IsNullOrWhiteSpace(swarm.NodeId))
         {
             throw new InvalidOperationException("The swarm-node Agent profile requires an active local Docker Swarm membership.");
+        }
+        if (string.IsNullOrWhiteSpace(options.InjectedClusterId)
+            || (!string.IsNullOrWhiteSpace(swarm.ClusterId)
+                && !string.Equals(swarm.ClusterId, options.InjectedClusterId, StringComparison.Ordinal)))
+        {
+            throw new InvalidOperationException("Docker cluster identity does not match the Swarm Service configuration.");
         }
         if (!string.Equals(swarm.NodeId, options.InjectedNodeId, StringComparison.Ordinal)
             || !string.Equals(info.Hostname, options.InjectedNodeHostname, StringComparison.Ordinal))
@@ -369,7 +374,7 @@ internal sealed class EdgeAgentHostedService(
         return new LocalDockerIdentity(
             info.Id.Trim(),
             info.Hostname.Trim(),
-            swarm.ClusterId.Trim(),
+            options.InjectedClusterId.Trim(),
             swarm.NodeId.Trim(),
             swarm.ControlAvailable ? "manager" : "worker");
     }
