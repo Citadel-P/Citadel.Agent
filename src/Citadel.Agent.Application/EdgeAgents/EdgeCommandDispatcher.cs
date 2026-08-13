@@ -1180,7 +1180,7 @@ internal sealed class EdgeCommandDispatcher(
             sessionId,
             outgoing,
             await swarmService.CreateSecretAsync(mutation, cancellationToken),
-            static value => new SwarmResourceCreateResponse { ResourceId = value.ResourceId },
+            static value => new Citadel.Swarm.V1.SwarmResourceCreateResponse { ResourceId = value.ResourceId },
             cancellationToken);
     }
     private async Task HandleSwarmSecretUpdateAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
@@ -1224,7 +1224,7 @@ internal sealed class EdgeCommandDispatcher(
             sessionId,
             outgoing,
             await swarmService.CreateConfigAsync(mutation, cancellationToken),
-            static value => new SwarmResourceCreateResponse { ResourceId = value.ResourceId },
+            static value => new Citadel.Swarm.V1.SwarmResourceCreateResponse { ResourceId = value.ResourceId },
             cancellationToken);
     }
     private async Task HandleSwarmConfigUpdateAsync(EdgeCommand command, string sessionId, ChannelWriter<AgentEnvelope> outgoing, CancellationToken cancellationToken)
