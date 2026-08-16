@@ -49,6 +49,7 @@ RUN dotnet publish Citadel.Agent.VolumeHelper.csproj --no-restore -c Release -o 
     /p:Version="${VERSION}" /p:PackageVersion="${VERSION}" \
     /p:AssemblyVersion="${ASSEMBLY_VERSION}" /p:FileVersion="${FILE_VERSION}" \
     /p:InformationalVersion="${INFORMATIONAL_VERSION}" \
+     && rm -rf /app/publish/refs \
      && rm -f /app/helper-publish/*.dbg
 
 # Final stage

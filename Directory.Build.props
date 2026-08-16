@@ -10,7 +10,7 @@
 	<PublishSingleFile>true</PublishSingleFile>
 	<PublishTrimmed>true</PublishTrimmed>
 	<IlcGenerateCompleteTypeMetadata>false</IlcGenerateCompleteTypeMetadata>
-	<IlcOptimizationPreference>Speed</IlcOptimizationPreference>
+	<OptimizationPreference>Size</OptimizationPreference>
 	<UseAppHost>true</UseAppHost>
 	<InvariantGlobalization>true</InvariantGlobalization>
 	<RepositoryType>git</RepositoryType>
